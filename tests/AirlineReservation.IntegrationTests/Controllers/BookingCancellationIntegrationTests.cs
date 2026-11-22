@@ -490,4 +490,60 @@ public class BookingCancellationIntegrationTests : IClassFixture<CustomWebApplic
         Assert.Equal(checkoutResult.TotalAmount, recordingGateway.ReversalCalls[0].Amount);
         Assert.Equal(booking.Payment.TransactionReference, recordingGateway.ReversalCalls[0].TransactionReference);
     }
+
+    private sealed class ReversalThrowingPaymentGateway : IPaymentGateway
+    {
+        public Task<PaymentProcessResult> ProcessPaymentAsync(PaymentProcessRequest request, CancellationToken ct = default) => throw new NotImplementedException();
+        public Task<PaymentReversalResult> ReverseAsync(PaymentReversalRequest request, CancellationToken ct = default)
+        {
+            throw new HttpRequestException("Upstream banking network timeout.");
+        }
+    }
+
+    [Fact]
+    public async Task CancelBooking_WhenPaymentGatewayThrows_RollsBackTransactionKeepsBookingConfirmedAndReturns502()
+    {
+        var targetSeat = _testSeats[1];
+        var (_, token) = await CreateUserAndTokenAsync("reversal_throw@airline.test");
+
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        // 1. Create booking with normal factory
+        var checkoutResult = await CreateBookingViaCheckoutAsync(client, _testFlightId, targetSeat.Id);
+        var bookingId = checkoutResult.BookingId;
+
+        // 2. Now use custom factory with throwing payment gateway for reversal
+        var throwingGateway = new ReversalThrowingPaymentGateway();
+        using var customFactory = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IPaymentGateway>();
+                services.AddSingleton<IPaymentGateway>(throwingGateway);
+            });
+        });
+
+        var cancelClient = customFactory.CreateClient();
+        cancelClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        // 3. Attempt cancel -> gateway throws -> returns 502 Bad Gateway
+        var cancelResp = await cancelClient.PostAsync($"/api/v1/bookings/{bookingId}/cancel", null);
+        Assert.Equal(HttpStatusCode.BadGateway, cancelResp.StatusCode);
+
+        // 4. Assert DB state: transaction rolled back, booking is still Confirmed, tickets active, payment Success
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var booking = await db.Bookings
+            .Include(b => b.Tickets)
+            .Include(b => b.Payment)
+            .FirstOrDefaultAsync(b => b.Id == bookingId);
+
+        Assert.NotNull(booking);
+        Assert.Equal(BookingStatus.Confirmed, booking.Status);
+        Assert.Null(booking.RefundAmount);
+        Assert.All(booking.Tickets, t => Assert.False(t.IsCancelled));
+        Assert.NotNull(booking.Payment);
+        Assert.Equal(PaymentStatus.Success, booking.Payment.Status);
+    }
 }

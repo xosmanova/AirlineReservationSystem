@@ -231,6 +231,56 @@ public class CancelBookingCommandHandlerTests
         Assert.False(uow.TransactionCommitted);
     }
 
+    private sealed class ReversalFailingPaymentGateway : IPaymentGateway
+    {
+        public bool ThrowException { get; set; } = true;
+        public Task<PaymentProcessResult> ProcessPaymentAsync(PaymentProcessRequest request, CancellationToken ct = default) => throw new NotImplementedException();
+        public Task<PaymentReversalResult> ReverseAsync(PaymentReversalRequest request, CancellationToken ct = default)
+        {
+            if (ThrowException)
+            {
+                throw new HttpRequestException("Payment gateway unreachable.");
+            }
+            return Task.FromResult(new PaymentReversalResult(false, "Declined by bank"));
+        }
+    }
+
+    [Fact]
+    public async Task Handle_WhenPaymentReversalThrows_RollsBackTransactionAndThrowsBadGateway()
+    {
+        var departureTime = _timeProvider.GetUtcNow().UtcDateTime.AddHours(48);
+        var booking = CreateTestBooking(8, OwnerUserId, BookingStatus.Confirmed, 100.00m, departureTime);
+
+        var uow = new FakeTransactionalUnitOfWork(new FakeBookingRepository(booking));
+        var failingGateway = new ReversalFailingPaymentGateway { ThrowException = true };
+        var handler = new CancelBookingCommandHandler(uow, _policyService, _timeProvider, failingGateway);
+
+        var command = new CancelBookingCommand(8, OwnerUserId, IsAdmin: false);
+
+        var ex = await Assert.ThrowsAsync<BadGatewayException>(() => handler.Handle(command, CancellationToken.None));
+        Assert.Contains("Failed to process payment refund", ex.Message);
+        Assert.True(uow.TransactionRolledBack);
+        Assert.False(uow.TransactionCommitted);
+    }
+
+    [Fact]
+    public async Task Handle_WhenPaymentReversalDeclined_RollsBackTransactionAndThrowsBadGateway()
+    {
+        var departureTime = _timeProvider.GetUtcNow().UtcDateTime.AddHours(48);
+        var booking = CreateTestBooking(9, OwnerUserId, BookingStatus.Confirmed, 100.00m, departureTime);
+
+        var uow = new FakeTransactionalUnitOfWork(new FakeBookingRepository(booking));
+        var failingGateway = new ReversalFailingPaymentGateway { ThrowException = false };
+        var handler = new CancelBookingCommandHandler(uow, _policyService, _timeProvider, failingGateway);
+
+        var command = new CancelBookingCommand(9, OwnerUserId, IsAdmin: false);
+
+        var ex = await Assert.ThrowsAsync<BadGatewayException>(() => handler.Handle(command, CancellationToken.None));
+        Assert.Contains("Payment reversal rejected", ex.Message);
+        Assert.True(uow.TransactionRolledBack);
+        Assert.False(uow.TransactionCommitted);
+    }
+
     private sealed class FakeTransactionalUnitOfWork(IBookingRepository bookingRepo) : IUnitOfWork
     {
         public IBookingRepository Bookings { get; } = bookingRepo;
