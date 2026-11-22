@@ -66,6 +66,10 @@ public class GlobalExceptionHandlerMiddleware
                 (int)HttpStatusCode.BadRequest,
                 ApiResponse.FailureResult(badRequestEx.Message, statusCode: (int)HttpStatusCode.BadRequest)
             ),
+            BadGatewayException badGatewayEx => (
+                (int)HttpStatusCode.BadGateway,
+                ApiResponse.FailureResult(badGatewayEx.Message, statusCode: (int)HttpStatusCode.BadGateway)
+            ),
             KeyNotFoundException keyEx => (
                 (int)HttpStatusCode.NotFound,
                 ApiResponse.FailureResult(keyEx.Message, statusCode: (int)HttpStatusCode.NotFound)
