@@ -205,6 +205,13 @@ Format: **Branch**, **Tapşırıqlar**, **Commit-lər**, **Bitmə meyarı**. Hə
 - [x] README: backend işə salma (SQL Server, migration, user-secrets, seed)
 - [x] `AGENT_RULES.md` və bu plan real vəziyyətə uyğunlaşdırılır (Hold qaydası, tək addımlı checkout, claim)
 - [x] `develop` → `main` merge, tag `v0.1-backend` (**yalnız A və B bitəndən sonra**)
+**D. Hardening & Review Düzəlişləri (v0.1-backend son möhürlənməsi):**
+- [x] **Gateway istisnası = UNKNOWN / HTTP 502:** Ödənişdən əvvəl unikal sifariş istinadı (`OrderReference`) generasiya olunur; istisna (timeout, əlaqə kəsilməsi) halında `ReverseAsync(orderReference)` kompensasiyası icra edilir, tranzaksiya geri çəkilir, HTTP 502 BadGateway qaytarılır.
+- [x] **DatabaseIndexNames paylaşılan sabitləri və fallback:** EF konfiqurasiyaları və handler-lər arasında paylaşılan sabitlərdən istifadə olunur; regex təmizlənib; `IndexName == null` olduqda generic 409 və kompensasiya icra olunur; SQL Server 2601/2627 testləri əlavə olunub.
+- [x] **Eyni istifadəçinin ikiqat göndərməsi (Əsl yarış - 20 raund):** `TaskCompletionSource` start gate ilə eyni istifadəçinin eyni anda göndərdiyi 20 raundluq yarış testi: hər raundda dəqiq 1 ödəniş, 1 uğurlu 201 və 1 ədəd 409; bazada tək rezervasiya. İki istifadəçi eyni yerə hold ala bilmədiyi üçün (unikal indeks) Step 3-də dərhal 409 alması aydınlaşdırılıb.
+- [x] **Tranzaksiya rollback-ləri və hold-ların qorunması:** 409 `PriceChanged` və 400 kart rədd edildikdən sonra istifadəçinin hold-larının bazada bərpa olunduğu və `GET /holds/mine` ilə əlçatan qaldığı sübut edilib.
+- [x] **Ləğvin tam atomikliyi və gateway qaytarması:** Status keçidi (`Status != Cancelled`), bilet ləğvi (`IsCancelled`), və payment statusu (`Refunded`) tək tranzaksiyada icra olunur; yalnız qalib gələn sorğu `IPaymentGateway.ReverseAsync` çağırır; ikinci paralel sorğu 409 alır və heç nəyi dəyişmir.
+- [x] **Əlavə testlər və maskalama standartı:** `ReverseAsync` uğursuzluğunda kart datasız loglama; müştəri əlaqəni kəsdikdən sonra rezervasiyanın `CancellationToken.None` ilə yazılması; bilet qiymətlərinin xəritə qiymətinə bərabərliyi; tokensiz 401; `MockPaymentGateway.ReverseAsync` üçün vahid deterministik nəticə; vahid kart maskalama formatı (`**** **** **** {last4}`).
 **Bitmə meyarı:** ikiqat göndərmə yalnız bir ödəniş yaradır, ikiqat ləğv yalnız bir qaytarma yaradır, bütün backend axını Scalar-da sınaqdan keçib.
 
 ### MƏRHƏLƏ B: İstifadəçi saytı (Gün 20-27)
