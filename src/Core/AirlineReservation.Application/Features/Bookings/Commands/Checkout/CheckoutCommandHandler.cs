@@ -1,3 +1,4 @@
+using AirlineReservation.Application.Common.Constants;
 using AirlineReservation.Application.Common.Exceptions;
 using AirlineReservation.Application.Common.Interfaces;
 using AirlineReservation.Application.Common.Models;
@@ -6,6 +7,7 @@ using AirlineReservation.Application.DTOs.Booking;
 using AirlineReservation.Domain.Entities;
 using AirlineReservation.Domain.Enums;
 using MediatR;
+using Microsoft.Extensions.Logging;
 
 namespace AirlineReservation.Application.Features.Bookings.Commands.Checkout;
 
@@ -21,19 +23,22 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, ApiRespon
     private readonly IPnrGenerator _pnrGenerator;
     private readonly IPaymentGateway _paymentGateway;
     private readonly TimeProvider _timeProvider;
+    private readonly ILogger<CheckoutCommandHandler>? _logger;
 
     public CheckoutCommandHandler(
         IUnitOfWork unitOfWork,
         IPricingService pricingService,
         IPnrGenerator pnrGenerator,
         IPaymentGateway paymentGateway,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        ILogger<CheckoutCommandHandler>? logger = null)
     {
         _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         _pricingService = pricingService ?? throw new ArgumentNullException(nameof(pricingService));
         _pnrGenerator = pnrGenerator ?? throw new ArgumentNullException(nameof(pnrGenerator));
         _paymentGateway = paymentGateway ?? throw new ArgumentNullException(nameof(paymentGateway));
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
+        _logger = logger;
     }
 
     public async Task<ApiResponse<CheckoutResultDto>> Handle(
@@ -217,14 +222,20 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, ApiRespon
                 throw new ConflictException("Failed to generate a unique PNR code after multiple attempts. Please retry.");
             }
 
-            // Step 8: ProcessPaymentAsync. Declined -> roll back (holds come back) and return the payment error
+            // Step 8: ProcessPaymentAsync.
+            // Create an order reference before invoking the payment gateway.
+            // If communication fails or times out, the outcome is UNKNOWN (issuer might have charged).
+            // We roll back, attempt best-effort ReverseAsync(orderReference), and throw BadGatewayException (HTTP 502).
+            var orderReference = $"ORD-{Guid.NewGuid():N}"[..18].ToUpperInvariant();
+
             var paymentRequest = new PaymentProcessRequest(
                 totalAmount,
                 "AZN",
                 request.Card.CardNumber,
                 request.Card.ExpiryMonthYear,
                 request.Card.Cvv,
-                request.Card.CardHolderName);
+                request.Card.CardHolderName,
+                orderReference);
 
             PaymentProcessResult paymentResult;
             try
@@ -233,8 +244,22 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, ApiRespon
             }
             catch (Exception ex)
             {
-                await _unitOfWork.RollbackTransactionAsync(cancellationToken);
-                throw new BadRequestException($"Payment gateway communication failed: {ex.Message}", ex);
+                await _unitOfWork.RollbackTransactionAsync(CancellationToken.None);
+
+                try
+                {
+                    await _paymentGateway.ReverseAsync(
+                        new PaymentReversalRequest(orderReference, totalAmount, "AZN"),
+                        CancellationToken.None);
+                }
+                catch (Exception revEx)
+                {
+                    _logger?.LogError(revEx, "Best-effort reversal failed for order reference {OrderReference} after gateway communication error.", orderReference);
+                }
+
+                throw new BadGatewayException(
+                    "Payment status unknown due to gateway communication failure. If your account was debited, a reversal has been requested. Please verify with your bank before retrying.",
+                    ex);
             }
 
             if (!paymentResult.Success)
@@ -246,6 +271,7 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, ApiRespon
 
             // Step 9 & 10: After step 8 succeeded, ANY failure (write, commit, deadlock, unique constraint)
             // must rollback and call ReverseAsync (compensation) with CancellationToken.None!
+            var transactionReference = paymentResult.TransactionReference ?? orderReference;
             try
             {
                 var booking = new Booking
@@ -265,7 +291,7 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, ApiRespon
                     Amount = totalAmount,
                     PaymentDate = utcNow,
                     PaymentMethod = "CreditCard",
-                    TransactionReference = paymentResult.TransactionReference ?? Guid.NewGuid().ToString("N"),
+                    TransactionReference = transactionReference,
                     Status = PaymentStatus.Success
                 };
                 booking.Payment = payment;
@@ -326,28 +352,35 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, ApiRespon
                 }
 
                 // Compensation: Reverse payment with CancellationToken.None
-                if (!string.IsNullOrWhiteSpace(paymentResult.TransactionReference))
+                if (!string.IsNullOrWhiteSpace(transactionReference))
                 {
                     try
                     {
                         await _paymentGateway.ReverseAsync(
-                            new PaymentReversalRequest(paymentResult.TransactionReference, totalAmount, "AZN"),
+                            new PaymentReversalRequest(transactionReference, totalAmount, "AZN"),
                             CancellationToken.None);
                     }
-                    catch
+                    catch (Exception revEx)
                     {
-                        // Compensation failure logged/handled (best-effort)
+                        _logger?.LogError(revEx, "Failed to reverse transaction {TransactionReference} during compensation.", transactionReference);
                     }
                 }
 
                 if (postPaymentEx is UniqueConstraintViolationException uex)
                 {
-                    if (uex.IndexName != null && uex.IndexName.Contains("Pnr", StringComparison.OrdinalIgnoreCase))
+                    if (string.Equals(uex.IndexName, DatabaseIndexNames.BookingPnrUnique, StringComparison.OrdinalIgnoreCase)
+                        || (uex.IndexName != null && uex.IndexName.Contains("Pnr", StringComparison.OrdinalIgnoreCase)))
                     {
                         throw new ConflictException("A PNR collision occurred during booking creation. Your payment has been refunded. Please retry checkout.", uex);
                     }
 
-                    throw new ConflictException("One or more selected seats were just booked by another transaction. Your payment has been refunded.", uex);
+                    if (string.Equals(uex.IndexName, DatabaseIndexNames.TicketFlightSeatUnique, StringComparison.OrdinalIgnoreCase)
+                        || (uex.IndexName != null && uex.IndexName.Contains("Seat", StringComparison.OrdinalIgnoreCase)))
+                    {
+                        throw new ConflictException("One or more selected seats were just booked by another transaction. Your payment has been refunded.", uex);
+                    }
+
+                    throw new ConflictException("A database conflict occurred while finalizing your booking. Your payment has been refunded. Please retry.", uex);
                 }
 
                 throw;
