@@ -296,6 +296,13 @@ public class CheckoutAtomicClaimIntegrationTests : IClassFixture<CustomWebApplic
             Assert.True(holdExists, "Seat hold must be preserved after declined payment rollback.");
         }
 
+        // Verify holds/mine endpoint returns the user's preserved hold
+        var myHoldsResp = await client.GetAsync($"/api/v1/flights/{_testFlightId}/holds/mine");
+        Assert.Equal(HttpStatusCode.OK, myHoldsResp.StatusCode);
+        var myHolds = await myHoldsResp.Content.ReadFromJsonAsync<ApiResponse<SeatHoldResultDto>>(JsonOptions);
+        Assert.NotNull(myHolds?.Data);
+        Assert.Contains(seat.Id, myHolds.Data.HeldSeats.Select(s => s.SeatId));
+
         // 4. Retry with valid card -> must succeed with 201 Created
         var successCmd = CreateCheckoutCommand(_testFlightId, [seat.Id]);
         successCmd.Card.CardNumber = MockPaymentGateway.SuccessTestCard;
@@ -354,6 +361,13 @@ public class CheckoutAtomicClaimIntegrationTests : IClassFixture<CustomWebApplic
             var holdExists = await db.SeatHolds.AnyAsync(h => h.FlightId == _testFlightId && h.SeatId == seat.Id && h.UserId == user.Id);
             Assert.True(holdExists, "Seat hold must be preserved after price mismatch.");
         }
+
+        // Verify holds/mine endpoint returns the user's preserved hold
+        var myHoldsResp = await client.GetAsync($"/api/v1/flights/{_testFlightId}/holds/mine");
+        Assert.Equal(HttpStatusCode.OK, myHoldsResp.StatusCode);
+        var myHolds = await myHoldsResp.Content.ReadFromJsonAsync<ApiResponse<SeatHoldResultDto>>(JsonOptions);
+        Assert.NotNull(myHolds?.Data);
+        Assert.Contains(seat.Id, myHolds.Data.HeldSeats.Select(s => s.SeatId));
     }
 
     [Fact]
@@ -545,5 +559,158 @@ public class CheckoutAtomicClaimIntegrationTests : IClassFixture<CustomWebApplic
             db.Bookings.RemoveRange(bks);
             await db.SaveChangesAsync();
         }
+    }
+
+    [Fact]
+    public async Task Checkout_SameUserDoubleSubmit_20Rounds_ExactlyOneSucceedsPerRound()
+    {
+        for (int round = 0; round < 20; round++)
+        {
+            var countingGateway = new CountingPaymentGateway(_factory.Clock, delayMs: 20);
+            using var customFactory = _factory.WithWebHostBuilder(builder =>
+            {
+                builder.ConfigureTestServices(services =>
+                {
+                    services.RemoveAll<IPaymentGateway>();
+                    services.AddSingleton<IPaymentGateway>(countingGateway);
+                });
+            });
+
+            var (user, token) = await CreateUserAndTokenAsync($"same_user_double_r{round}@test.com");
+
+            var client1 = customFactory.CreateClient();
+            client1.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            var client2 = customFactory.CreateClient();
+            client2.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            var seat = _testSeats[round % _testSeats.Count];
+
+            // 1. User holds the seat
+            var holdResp = await client1.PostAsJsonAsync($"/api/v1/flights/{_testFlightId}/holds", new SeatHoldRequestDto([seat.Id]));
+            Assert.Equal(HttpStatusCode.OK, holdResp.StatusCode);
+
+            // 2. Both client1 and client2 (same user) fire checkout concurrently
+            var startGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var cmd1 = CreateCheckoutCommand(_testFlightId, [seat.Id]);
+            var cmd2 = CreateCheckoutCommand(_testFlightId, [seat.Id]);
+
+            var t1 = Task.Run(async () =>
+            {
+                await startGate.Task;
+                return await client1.PostAsJsonAsync("/api/v1/bookings/checkout", cmd1);
+            });
+            var t2 = Task.Run(async () =>
+            {
+                await startGate.Task;
+                return await client2.PostAsJsonAsync("/api/v1/bookings/checkout", cmd2);
+            });
+
+            startGate.SetResult();
+            var responses = await Task.WhenAll(t1, t2);
+
+            // 3. Exactly ONE charge occurred in this round
+            Assert.Equal(1, countingGateway.ChargeCount);
+
+            // 4. One succeeded (201 Created), one was rejected (409 Conflict)
+            var statuses = responses.Select(r => r.StatusCode).ToList();
+            Assert.Contains(HttpStatusCode.Created, statuses);
+            Assert.Contains(HttpStatusCode.Conflict, statuses);
+
+            // 5. Database contains exactly one booking and one payment for this user
+            using (var scope = _factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                var userBookings = await db.Bookings.Where(b => b.UserId == user.Id).ToListAsync();
+                Assert.Single(userBookings);
+
+                var booking = userBookings[0];
+                var paymentCount = await db.Payments.CountAsync(p => p.BookingId == booking.Id);
+                Assert.Equal(1, paymentCount);
+
+                // Clean up bookings for next round
+                var tickets = await db.Tickets.Where(t => t.FlightId == _testFlightId && t.SeatId == seat.Id).ToListAsync();
+                db.Tickets.RemoveRange(tickets);
+                var bIds = tickets.Select(t => t.BookingId).Distinct().ToList();
+                var bks = await db.Bookings.Where(b => bIds.Contains(b.Id)).ToListAsync();
+                db.Bookings.RemoveRange(bks);
+                await db.SaveChangesAsync();
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Checkout_WithoutToken_Returns401Unauthorized()
+    {
+        var client = _factory.CreateClient();
+        var cmd = CreateCheckoutCommand(_testFlightId, [_testSeats[0].Id]);
+
+        var resp = await client.PostAsJsonAsync("/api/v1/bookings/checkout", cmd);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, resp.StatusCode);
+    }
+
+    private sealed class ThrowingPaymentGateway : IPaymentGateway
+    {
+        public bool ReverseCalled { get; private set; }
+        public PaymentReversalRequest? LastReversalRequest { get; private set; }
+
+        public Task<PaymentProcessResult> ProcessPaymentAsync(PaymentProcessRequest request, CancellationToken cancellationToken = default)
+        {
+            throw new HttpRequestException("Upstream payment processor connection timed out.");
+        }
+
+        public Task<PaymentReversalResult> ReverseAsync(PaymentReversalRequest request, CancellationToken cancellationToken = default)
+        {
+            ReverseCalled = true;
+            LastReversalRequest = request;
+            return Task.FromResult(new PaymentReversalResult(true, null));
+        }
+    }
+
+    [Fact]
+    public async Task Checkout_WhenGatewayThrowsException_RollsBackCallsReverseAndReturns502BadGateway()
+    {
+        var throwingGateway = new ThrowingPaymentGateway();
+        using var customFactory = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IPaymentGateway>();
+                services.AddSingleton<IPaymentGateway>(throwingGateway);
+            });
+        });
+
+        var (user, token) = await CreateUserAndTokenAsync("throwing_gateway@airline.test");
+        var client = customFactory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        var seat = _testSeats[0];
+
+        // 1. Hold seat
+        var holdResp = await client.PostAsJsonAsync($"/api/v1/flights/{_testFlightId}/holds", new SeatHoldRequestDto([seat.Id]));
+        Assert.Equal(HttpStatusCode.OK, holdResp.StatusCode);
+
+        // 2. Checkout -> gateway throws exception
+        var cmd = CreateCheckoutCommand(_testFlightId, [seat.Id]);
+        var resp = await client.PostAsJsonAsync("/api/v1/bookings/checkout", cmd);
+
+        // 3. Status must be 502 Bad Gateway
+        Assert.Equal(HttpStatusCode.BadGateway, resp.StatusCode);
+        var body = await resp.Content.ReadFromJsonAsync<ApiResponse>(JsonOptions);
+        Assert.NotNull(body);
+        Assert.Contains("Payment status unknown", body.Message);
+
+        // 4. ReverseAsync called with order reference
+        Assert.True(throwingGateway.ReverseCalled);
+        Assert.NotNull(throwingGateway.LastReversalRequest);
+        Assert.StartsWith("ORD-", throwingGateway.LastReversalRequest.TransactionReference);
+
+        // 5. Holds preserved on rollback (still visible via holds/mine)
+        var myHoldsResp = await client.GetAsync($"/api/v1/flights/{_testFlightId}/holds/mine");
+        Assert.Equal(HttpStatusCode.OK, myHoldsResp.StatusCode);
+        var myHolds = await myHoldsResp.Content.ReadFromJsonAsync<ApiResponse<SeatHoldResultDto>>(JsonOptions);
+        Assert.NotNull(myHolds?.Data);
+        Assert.Contains(seat.Id, myHolds.Data.HeldSeats.Select(s => s.SeatId));
     }
 }
