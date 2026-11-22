@@ -101,32 +101,48 @@ public class CancelBookingCommandHandler : IRequestHandler<CancelBookingCommand,
                 booking.Payment.Status = PaymentStatus.Refunded;
             }
 
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
-            await _unitOfWork.CommitTransactionAsync(cancellationToken);
-
-            // If a refund is due and payment reference exists, invoke payment reversal on the gateway
+            // Step: Invoke payment reversal on the gateway BEFORE committing the transaction.
+            // If the gateway fails (issuer timeout, communication failure, decline), roll back the database transaction
+            // so the booking remains Confirmed, tickets stay active, and the user can safely retry cancellation.
             if (calculation.RefundAmount > 0 && booking.Payment != null && !string.IsNullOrWhiteSpace(booking.Payment.TransactionReference))
             {
+                PaymentReversalResult reversalResult;
                 try
                 {
-                    var reversalResult = await _paymentGateway.ReverseAsync(
+                    reversalResult = await _paymentGateway.ReverseAsync(
                         new PaymentReversalRequest(booking.Payment.TransactionReference, calculation.RefundAmount, "AZN"),
                         cancellationToken);
-
-                    if (!reversalResult.Success)
-                    {
-                        _logger?.LogWarning("Payment reversal for booking {BookingId} was not successful: {Error}", booking.Id, reversalResult.ErrorMessage);
-                    }
                 }
                 catch (Exception revEx)
                 {
+                    await _unitOfWork.RollbackTransactionAsync(CancellationToken.None);
                     _logger?.LogError(revEx, "Payment reversal call failed for booking {BookingId} and transaction {TransactionReference}.", booking.Id, booking.Payment.TransactionReference);
+                    throw new BadGatewayException("Failed to process payment refund with payment processor. Booking remains confirmed; please retry cancellation.", revEx);
                 }
+
+                if (!reversalResult.Success)
+                {
+                    await _unitOfWork.RollbackTransactionAsync(CancellationToken.None);
+                    _logger?.LogWarning("Payment reversal for booking {BookingId} was rejected by processor: {Error}", booking.Id, reversalResult.ErrorMessage);
+                    throw new BadGatewayException($"Payment reversal rejected by issuer: {reversalResult.ErrorMessage ?? "Unknown failure"}. Booking remains confirmed; please retry cancellation.");
+                }
+            }
+
+            try
+            {
+                await _unitOfWork.SaveChangesAsync(CancellationToken.None);
+                await _unitOfWork.CommitTransactionAsync(CancellationToken.None);
+            }
+            catch (Exception commitEx)
+            {
+                await _unitOfWork.RollbackTransactionAsync(CancellationToken.None);
+                _logger?.LogCritical(commitEx, "CRITICAL: Payment reversal succeeded for transaction {TransactionReference} (Amount: {Amount}), but database commit failed for booking {BookingId}. Manual reconciliation required.", booking.Payment?.TransactionReference, calculation.RefundAmount, booking.Id);
+                throw;
             }
         }
         catch
         {
-            await _unitOfWork.RollbackTransactionAsync(cancellationToken);
+            await _unitOfWork.RollbackTransactionAsync(CancellationToken.None);
             throw;
         }
 
