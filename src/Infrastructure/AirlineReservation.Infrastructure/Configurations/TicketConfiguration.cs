@@ -1,3 +1,4 @@
+using AirlineReservation.Application.Common.Constants;
 using AirlineReservation.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -15,6 +16,7 @@ public class TicketConfiguration : IEntityTypeConfiguration<Ticket>
             .HasMaxLength(30);
 
         builder.HasIndex(t => t.TicketNumber)
+            .HasDatabaseName(DatabaseIndexNames.TicketNumberUnique)
             .IsUnique()
             .HasFilter("[IsDeleted] = 0");
 
@@ -23,6 +25,7 @@ public class TicketConfiguration : IEntityTypeConfiguration<Ticket>
 
         // A seat cannot be double-booked for the same flight unless the previous ticket is deleted or cancelled
         builder.HasIndex(t => new { t.FlightId, t.SeatId })
+            .HasDatabaseName(DatabaseIndexNames.TicketFlightSeatUnique)
             .IsUnique()
             .HasFilter("[IsDeleted] = 0 AND [IsCancelled] = 0");
 

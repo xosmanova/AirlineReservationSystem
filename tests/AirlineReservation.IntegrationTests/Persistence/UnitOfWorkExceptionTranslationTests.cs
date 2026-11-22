@@ -64,6 +64,50 @@ public class UnitOfWorkExceptionTranslationTests : IClassFixture<CustomWebApplic
         var ex = await Assert.ThrowsAsync<UniqueConstraintViolationException>(() => uow.SaveChangesAsync());
         Assert.NotNull(ex.InnerException);
         Assert.IsType<DbUpdateException>(ex.InnerException);
+        Assert.NotNull(ex.IndexName);
+        Assert.Contains("SeatHold", ex.IndexName);
+    }
+
+    [Fact]
+    public void ExtractIndexNameFromSqlMessage_WithSql2601Message_ExtractsIndexName()
+    {
+        var msg = "Cannot insert duplicate key row in object 'dbo.Bookings' with unique index 'IX_Bookings_PnrCode'. The duplicate key value is (K7XM2P).";
+        var index = UnitOfWork.ExtractIndexNameFromSqlMessage(msg);
+        Assert.Equal("IX_Bookings_PnrCode", index);
+    }
+
+    [Fact]
+    public void ExtractIndexNameFromSqlMessage_WithSql2627Message_ExtractsConstraintName()
+    {
+        var msg = "Violation of UNIQUE KEY constraint 'UQ_X'. Cannot insert duplicate key in object 'dbo.X'. The duplicate key value is (1).";
+        var index = UnitOfWork.ExtractIndexNameFromSqlMessage(msg);
+        Assert.Equal("UQ_X", index);
+    }
+
+    [Fact]
+    public void ExtractIndexNameFromSqlMessage_WithNullOrUnrelatedMessage_ReturnsNull()
+    {
+        Assert.Null(UnitOfWork.ExtractIndexNameFromSqlMessage(null));
+        Assert.Null(UnitOfWork.ExtractIndexNameFromSqlMessage(""));
+        Assert.Null(UnitOfWork.ExtractIndexNameFromSqlMessage("General database execution timeout."));
+    }
+
+    [Fact]
+    public void EfModel_ContainsExpectedDatabaseIndexConstants()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var entityTypes = context.Model.GetEntityTypes();
+
+        var allIndexNames = entityTypes
+            .SelectMany(e => e.GetIndexes())
+            .Select(i => i.GetDatabaseName())
+            .Where(n => !string.IsNullOrEmpty(n))
+            .ToHashSet();
+
+        Assert.Contains(AirlineReservation.Application.Common.Constants.DatabaseIndexNames.BookingPnrUnique, allIndexNames);
+        Assert.Contains(AirlineReservation.Application.Common.Constants.DatabaseIndexNames.TicketFlightSeatUnique, allIndexNames);
+        Assert.Contains(AirlineReservation.Application.Common.Constants.DatabaseIndexNames.TicketNumberUnique, allIndexNames);
     }
 
     [Fact]
