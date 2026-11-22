@@ -1,10 +1,12 @@
 using AirlineReservation.Application.Common.Exceptions;
 using AirlineReservation.Application.Common.Interfaces;
 using AirlineReservation.Application.Common.Models;
+using AirlineReservation.Application.Common.Services;
 using AirlineReservation.Application.Contracts.Persistence;
 using AirlineReservation.Application.DTOs.Booking;
 using AirlineReservation.Domain.Enums;
 using MediatR;
+using Microsoft.Extensions.Logging;
 
 namespace AirlineReservation.Application.Features.Bookings.Commands.CancelBooking;
 
@@ -16,16 +18,22 @@ public class CancelBookingCommandHandler : IRequestHandler<CancelBookingCommand,
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICancellationPolicyService _cancellationPolicyService;
+    private readonly IPaymentGateway _paymentGateway;
     private readonly TimeProvider _timeProvider;
+    private readonly ILogger<CancelBookingCommandHandler>? _logger;
 
     public CancelBookingCommandHandler(
         IUnitOfWork unitOfWork,
         ICancellationPolicyService cancellationPolicyService,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        IPaymentGateway? paymentGateway = null,
+        ILogger<CancelBookingCommandHandler>? logger = null)
     {
         _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         _cancellationPolicyService = cancellationPolicyService ?? throw new ArgumentNullException(nameof(cancellationPolicyService));
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _paymentGateway = paymentGateway ?? new StubPaymentGateway();
+        _logger = logger;
     }
 
     public async Task<ApiResponse<BookingDetailsDto>> Handle(
@@ -95,6 +103,26 @@ public class CancelBookingCommandHandler : IRequestHandler<CancelBookingCommand,
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             await _unitOfWork.CommitTransactionAsync(cancellationToken);
+
+            // If a refund is due and payment reference exists, invoke payment reversal on the gateway
+            if (calculation.RefundAmount > 0 && booking.Payment != null && !string.IsNullOrWhiteSpace(booking.Payment.TransactionReference))
+            {
+                try
+                {
+                    var reversalResult = await _paymentGateway.ReverseAsync(
+                        new PaymentReversalRequest(booking.Payment.TransactionReference, calculation.RefundAmount, "AZN"),
+                        cancellationToken);
+
+                    if (!reversalResult.Success)
+                    {
+                        _logger?.LogWarning("Payment reversal for booking {BookingId} was not successful: {Error}", booking.Id, reversalResult.ErrorMessage);
+                    }
+                }
+                catch (Exception revEx)
+                {
+                    _logger?.LogError(revEx, "Payment reversal call failed for booking {BookingId} and transaction {TransactionReference}.", booking.Id, booking.Payment.TransactionReference);
+                }
+            }
         }
         catch
         {

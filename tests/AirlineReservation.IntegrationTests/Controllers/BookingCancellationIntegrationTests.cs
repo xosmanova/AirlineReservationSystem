@@ -3,7 +3,9 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using AirlineReservation.Application.Common.Interfaces;
 using AirlineReservation.Application.Common.Models;
+using AirlineReservation.Application.Common.Services;
 using AirlineReservation.Application.Contracts.Identity;
 using AirlineReservation.Application.DTOs.Booking;
 using AirlineReservation.Application.DTOs.Seat;
@@ -14,8 +16,10 @@ using AirlineReservation.Infrastructure.Context;
 using AirlineReservation.Infrastructure.Identity.Entities;
 using AirlineReservation.IntegrationTests.Fixtures;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Xunit;
 
 namespace AirlineReservation.IntegrationTests.Controllers;
@@ -387,16 +391,51 @@ public class BookingCancellationIntegrationTests : IClassFixture<CustomWebApplic
         Assert.Contains("already cancelled", body.Message);
     }
 
+    private sealed class RecordingPaymentGateway : IPaymentGateway
+    {
+        private readonly MockPaymentGateway _inner;
+        public List<PaymentReversalRequest> ReversalCalls { get; } = [];
+
+        public RecordingPaymentGateway(TimeProvider timeProvider)
+        {
+            _inner = new MockPaymentGateway(timeProvider);
+        }
+
+        public Task<PaymentProcessResult> ProcessPaymentAsync(PaymentProcessRequest request, CancellationToken cancellationToken = default)
+        {
+            return _inner.ProcessPaymentAsync(request, cancellationToken);
+        }
+
+        public Task<PaymentReversalResult> ReverseAsync(PaymentReversalRequest request, CancellationToken cancellationToken = default)
+        {
+            lock (ReversalCalls)
+            {
+                ReversalCalls.Add(request);
+            }
+            return _inner.ReverseAsync(request, cancellationToken);
+        }
+    }
+
     [Fact]
     public async Task CancelBooking_ConcurrentRequests_ExactlyOneSucceeds_AndSingleRefundApplied()
     {
+        var recordingGateway = new RecordingPaymentGateway(_factory.Clock);
+        using var customFactory = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IPaymentGateway>();
+                services.AddSingleton<IPaymentGateway>(recordingGateway);
+            });
+        });
+
         var targetSeat = _testSeats[0];
         var (_, token) = await CreateUserAndTokenAsync("concurrent_cancel@airline.test");
 
-        var client1 = _factory.CreateClient();
+        var client1 = customFactory.CreateClient();
         client1.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        var client2 = _factory.CreateClient();
+        var client2 = customFactory.CreateClient();
         client2.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
         var checkoutResult = await CreateBookingViaCheckoutAsync(client1, _testFlightId, targetSeat.Id);
@@ -423,13 +462,32 @@ public class BookingCancellationIntegrationTests : IClassFixture<CustomWebApplic
         Assert.Contains(HttpStatusCode.OK, statuses);
         Assert.Contains(HttpStatusCode.Conflict, statuses);
 
-        // Verify database state: status Cancelled, single refund amount
+        // Verify database state: status Cancelled, single refund amount, all tickets cancelled, payment refunded
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var booking = await db.Bookings.FindAsync(bookingId);
+        var booking = await db.Bookings
+            .Include(b => b.Tickets)
+            .Include(b => b.Payment)
+            .FirstOrDefaultAsync(b => b.Id == bookingId);
+
         Assert.NotNull(booking);
         Assert.Equal(BookingStatus.Cancelled, booking.Status);
         Assert.NotNull(booking.RefundAmount);
         Assert.Equal(checkoutResult.TotalAmount, booking.RefundAmount.Value);
+
+        Assert.NotEmpty(booking.Tickets);
+        Assert.All(booking.Tickets, t =>
+        {
+            Assert.True(t.IsCancelled);
+            Assert.NotNull(t.CancelledAtUtc);
+        });
+
+        Assert.NotNull(booking.Payment);
+        Assert.Equal(PaymentStatus.Refunded, booking.Payment.Status);
+
+        // Verify that the winning request called ReverseAsync exactly ONCE with refund amount
+        Assert.Single(recordingGateway.ReversalCalls);
+        Assert.Equal(checkoutResult.TotalAmount, recordingGateway.ReversalCalls[0].Amount);
+        Assert.Equal(booking.Payment.TransactionReference, recordingGateway.ReversalCalls[0].TransactionReference);
     }
 }

@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using AirlineReservation.Application.Common.Constants;
 using AirlineReservation.Application.Common.Exceptions;
 using AirlineReservation.Application.Common.Generators;
 using AirlineReservation.Application.Common.Interfaces;
@@ -11,6 +12,7 @@ using AirlineReservation.Application.Features.Bookings.Commands.Checkout;
 using AirlineReservation.Domain.Common;
 using AirlineReservation.Domain.Entities;
 using AirlineReservation.Domain.Enums;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace AirlineReservation.Application.Tests.Features.Bookings;
@@ -94,10 +96,19 @@ public class CheckoutCommandHandlerTests
         public PaymentProcessRequest? LastRequest { get; private set; }
         public bool ReverseCalled { get; private set; }
         public PaymentReversalRequest? LastReversalRequest { get; private set; }
+        public Exception? ExceptionToThrow { get; set; }
+        public bool ReverseShouldThrow { get; set; }
+        public Action? OnProcessPayment { get; set; }
 
         public Task<PaymentProcessResult> ProcessPaymentAsync(PaymentProcessRequest request, CancellationToken cancellationToken = default)
         {
             LastRequest = request;
+            OnProcessPayment?.Invoke();
+            if (ExceptionToThrow != null)
+            {
+                throw ExceptionToThrow;
+            }
+
             if (ShouldSucceed)
             {
                 return Task.FromResult(new PaymentProcessResult(true, "TXN-123456", null));
@@ -110,6 +121,10 @@ public class CheckoutCommandHandlerTests
         {
             ReverseCalled = true;
             LastReversalRequest = request;
+            if (ReverseShouldThrow)
+            {
+                throw new InvalidOperationException("Upstream bank reversal communication failure.");
+            }
             return Task.FromResult(new PaymentReversalResult(true, null));
         }
     }
@@ -120,6 +135,7 @@ public class CheckoutCommandHandlerTests
         public ISeatRepository Seats { get; }
         public ISeatHoldRepository SeatHolds { get; }
         public IBookingRepository Bookings { get; }
+        public FakeBookingRepository BookingRepo => (FakeBookingRepository)Bookings;
         public IAirportRepository Airports => throw new NotImplementedException();
         public IAirlineRepository Airlines => throw new NotImplementedException();
 
@@ -265,6 +281,7 @@ public class CheckoutCommandHandlerTests
     {
         public List<Booking> SavedBookings { get; } = [];
         public Func<string, bool>? CustomPnrExists { get; set; }
+        public Exception? ThrowOnAdd { get; set; }
 
         public Task<bool> PnrExistsAsync(string pnrCode, CancellationToken ct = default)
         {
@@ -277,6 +294,10 @@ public class CheckoutCommandHandlerTests
 
         public Task<Booking> AddAsync(Booking entity, CancellationToken ct = default)
         {
+            if (ThrowOnAdd != null)
+            {
+                throw ThrowOnAdd;
+            }
             entity.Id = SavedBookings.Count + 1;
             SavedBookings.Add(entity);
             return Task.FromResult(entity);
@@ -591,7 +612,8 @@ public class CheckoutCommandHandlerTests
             holdRepo,
             new FakeBookingRepository())
         {
-            ThrowUniqueConstraintOnCommit = true
+            ThrowUniqueConstraintOnCommit = true,
+            UniqueConstraintIndexName = DatabaseIndexNames.TicketFlightSeatUnique
         };
 
         var handler = new CheckoutCommandHandler(uow, pricingService, new PnrGenerator(), paymentGateway, clock);
@@ -789,5 +811,231 @@ public class CheckoutCommandHandlerTests
         Assert.Contains("PriceChanged", ex.Message);
         Assert.Null(paymentGateway.LastRequest); // NEVER charged
         Assert.True(uow.TransactionRolledBack);
+    }
+
+    private sealed class FakeLogger<T> : ILogger<T>
+    {
+        public List<string> LoggedMessages { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            var msg = formatter(state, exception);
+            if (exception != null)
+            {
+                msg += " " + exception.Message;
+            }
+            LoggedMessages.Add(msg);
+        }
+    }
+
+    [Fact]
+    public async Task Handle_WhenGatewayThrowsException_AttemptsReversalRollsBackAndThrowsBadGateway()
+    {
+        // Arrange
+        var seatMap = CreateSeatMapData(100);
+        var clock = new FakeClock(FixedUtcNow);
+        var pricingService = new PricingService(new PricingSettings(), clock);
+        var paymentGateway = new FakePaymentGateway
+        {
+            ExceptionToThrow = new TimeoutException("Bank communication timed out.")
+        };
+        var holdRepo = new FakeSeatHoldRepository
+        {
+            ActiveHolds =
+            [
+                new SeatHold { FlightId = 100, SeatId = 104, UserId = TestUserId, ExpiresAtUtc = FixedUtcNow.UtcDateTime.AddMinutes(5) }
+            ]
+        };
+        var uow = new FakeUnitOfWork(
+            new FakeFlightRepository(seatMap),
+            new FakeSeatRepository([]),
+            holdRepo,
+            new FakeBookingRepository());
+
+        var handler = new CheckoutCommandHandler(uow, pricingService, new PnrGenerator(), paymentGateway, clock);
+        var command = CreateValidCommand(100, [104]);
+
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<BadGatewayException>(() => handler.Handle(command, CancellationToken.None));
+        Assert.Contains("Payment status unknown", ex.Message);
+        Assert.True(uow.TransactionRolledBack);
+        Assert.True(paymentGateway.ReverseCalled);
+        Assert.NotNull(paymentGateway.LastReversalRequest);
+        Assert.StartsWith("ORD-", paymentGateway.LastReversalRequest.TransactionReference);
+    }
+
+    [Fact]
+    public async Task Handle_WhenPostPaymentUniqueConstraintHasNullIndexName_RollsBackReversesAndThrowsGenericConflict()
+    {
+        // Arrange
+        var seatMap = CreateSeatMapData(100);
+        var clock = new FakeClock(FixedUtcNow);
+        var pricingService = new PricingService(new PricingSettings(), clock);
+        var paymentGateway = new FakePaymentGateway();
+        var holdRepo = new FakeSeatHoldRepository
+        {
+            ActiveHolds =
+            [
+                new SeatHold { FlightId = 100, SeatId = 104, UserId = TestUserId, ExpiresAtUtc = FixedUtcNow.UtcDateTime.AddMinutes(5) }
+            ]
+        };
+        var uow = new FakeUnitOfWork(
+            new FakeFlightRepository(seatMap),
+            new FakeSeatRepository([]),
+            holdRepo,
+            new FakeBookingRepository())
+        {
+            ThrowUniqueConstraintOnCommit = true,
+            UniqueConstraintIndexName = null // Non-English or unrecognized SQL error
+        };
+
+        var handler = new CheckoutCommandHandler(uow, pricingService, new PnrGenerator(), paymentGateway, clock);
+        var command = CreateValidCommand(100, [104]);
+
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(command, CancellationToken.None));
+        Assert.Contains("A database conflict occurred while finalizing your booking", ex.Message);
+        Assert.True(uow.TransactionRolledBack);
+        Assert.True(paymentGateway.ReverseCalled);
+    }
+
+    [Fact]
+    public async Task Handle_WhenPostPaymentThrowsAndReverseFails_LogsWithoutCardData()
+    {
+        // Arrange
+        var seatMap = CreateSeatMapData(100);
+        var clock = new FakeClock(FixedUtcNow);
+        var pricingService = new PricingService(new PricingSettings(), clock);
+        var paymentGateway = new FakePaymentGateway
+        {
+            ReverseShouldThrow = true
+        };
+        var holdRepo = new FakeSeatHoldRepository
+        {
+            ActiveHolds =
+            [
+                new SeatHold { FlightId = 100, SeatId = 104, UserId = TestUserId, ExpiresAtUtc = FixedUtcNow.UtcDateTime.AddMinutes(5) }
+            ]
+        };
+        var uow = new FakeUnitOfWork(
+            new FakeFlightRepository(seatMap),
+            new FakeSeatRepository([]),
+            holdRepo,
+            new FakeBookingRepository())
+        {
+            ThrowUniqueConstraintOnCommit = true,
+            UniqueConstraintIndexName = DatabaseIndexNames.TicketFlightSeatUnique
+        };
+
+        var logger = new FakeLogger<CheckoutCommandHandler>();
+        var handler = new CheckoutCommandHandler(uow, pricingService, new PnrGenerator(), paymentGateway, clock, logger);
+        var command = CreateValidCommand(100, [104]);
+        command.Card.CardNumber = "4111222233334444";
+        command.Card.Cvv = "987";
+
+        // Act & Assert
+        await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(command, CancellationToken.None));
+        Assert.True(paymentGateway.ReverseCalled);
+        Assert.NotEmpty(logger.LoggedMessages);
+
+        foreach (var log in logger.LoggedMessages)
+        {
+            Assert.DoesNotContain("4111222233334444", log);
+            Assert.DoesNotContain("987", log);
+            Assert.Contains("TXN-123456", log); // references logged
+        }
+    }
+
+    [Fact]
+    public async Task Handle_WhenClientCancelsAfterCharge_StillPersistsBooking()
+    {
+        // Arrange
+        var seatMap = CreateSeatMapData(100);
+        var clock = new FakeClock(FixedUtcNow);
+        var pricingService = new PricingService(new PricingSettings(), clock);
+        using var cts = new CancellationTokenSource();
+        var paymentGateway = new FakePaymentGateway
+        {
+            OnProcessPayment = () => cts.Cancel() // simulate client disconnecting right after card is charged
+        };
+        var holdRepo = new FakeSeatHoldRepository
+        {
+            ActiveHolds =
+            [
+                new SeatHold { FlightId = 100, SeatId = 104, UserId = TestUserId, ExpiresAtUtc = FixedUtcNow.UtcDateTime.AddMinutes(5) }
+            ]
+        };
+        var bookingRepo = new FakeBookingRepository();
+        var uow = new FakeUnitOfWork(
+            new FakeFlightRepository(seatMap),
+            new FakeSeatRepository([]),
+            holdRepo,
+            bookingRepo);
+
+        var handler = new CheckoutCommandHandler(uow, pricingService, new PnrGenerator(), paymentGateway, clock);
+        var command = CreateValidCommand(100, [104]);
+
+        // Act
+        var response = await handler.Handle(command, cts.Token);
+
+        // Assert
+        Assert.True(cts.IsCancellationRequested);
+        Assert.NotNull(response);
+        Assert.True(response.Success);
+        Assert.True(uow.TransactionCommitted);
+        Assert.Single(bookingRepo.SavedBookings);
+    }
+
+    [Fact]
+    public async Task Handle_SuccessfulBooking_TicketPriceMatchesPricingServiceCalculation()
+    {
+        // Arrange
+        var seatMap = CreateSeatMapData(100);
+        var clock = new FakeClock(FixedUtcNow);
+        var pricingService = new PricingService(new PricingSettings(), clock);
+        var paymentGateway = new FakePaymentGateway();
+        var holdRepo = new FakeSeatHoldRepository
+        {
+            ActiveHolds =
+            [
+                new SeatHold { FlightId = 100, SeatId = 101, UserId = TestUserId, ExpiresAtUtc = FixedUtcNow.UtcDateTime.AddMinutes(5) }, // Business seat (multiplier 2.0)
+                new SeatHold { FlightId = 100, SeatId = 104, UserId = TestUserId, ExpiresAtUtc = FixedUtcNow.UtcDateTime.AddMinutes(5) }  // Economy seat (multiplier 1.0)
+            ]
+        };
+        var bookingRepo = new FakeBookingRepository();
+        var uow = new FakeUnitOfWork(
+            new FakeFlightRepository(seatMap),
+            new FakeSeatRepository([]),
+            holdRepo,
+            bookingRepo);
+
+        var handler = new CheckoutCommandHandler(uow, pricingService, new PnrGenerator(), paymentGateway, clock);
+        var command = CreateValidCommand(100, [101, 104]);
+
+        // Act
+        var response = await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        Assert.True(response.Success);
+        var booking = bookingRepo.SavedBookings[0];
+        var seat101Item = seatMap.Seats.First(s => s.Id == 101);
+        var seat104Item = seatMap.Seats.First(s => s.Id == 104);
+        var seat101Breakdown = pricingService.CalculateSeatPrice(new SeatPricingInput(seatMap.BasePrice, seat101Item.BasePriceMultiplier, seat101Item.IsWindow, seat101Item.IsAisle, seatMap.DepartureTimeUtc));
+        var seat104Breakdown = pricingService.CalculateSeatPrice(new SeatPricingInput(seatMap.BasePrice, seat104Item.BasePriceMultiplier, seat104Item.IsWindow, seat104Item.IsAisle, seatMap.DepartureTimeUtc));
+
+        var ticket101 = booking.Tickets.First(t => t.SeatId == 101);
+        var ticket104 = booking.Tickets.First(t => t.SeatId == 104);
+
+        Assert.Equal(seat101Breakdown.FinalPrice, ticket101.Price);
+        Assert.Equal(seat104Breakdown.FinalPrice, ticket104.Price);
+        Assert.Equal(seat101Breakdown.FinalPrice + seat104Breakdown.FinalPrice, booking.TotalAmount);
     }
 }

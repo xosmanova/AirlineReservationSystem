@@ -1,3 +1,4 @@
+using AirlineReservation.Application.Common.Constants;
 using AirlineReservation.Domain.Entities;
 using AirlineReservation.Infrastructure.Identity.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +18,7 @@ public class BookingConfiguration : IEntityTypeConfiguration<Booking>
             .HasMaxLength(6);
 
         builder.HasIndex(b => b.PnrCode)
+            .HasDatabaseName(DatabaseIndexNames.BookingPnrUnique)
             .IsUnique()
             .HasFilter("[IsDeleted] = 0");
 

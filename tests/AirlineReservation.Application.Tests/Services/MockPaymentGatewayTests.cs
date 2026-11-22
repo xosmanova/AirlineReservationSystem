@@ -201,13 +201,29 @@ public class MockPaymentGatewayTests
     [Fact]
     public async Task ReverseAsync_ValidTransactionReference_RecordsReversalAndSucceeds()
     {
-        var request = new PaymentReversalRequest("TXN-1234567890", 150.00m, "AZN");
+        var processResult = await _sut.ProcessPaymentAsync(CreateValidRequest());
+        Assert.True(processResult.Success);
+        Assert.NotNull(processResult.TransactionReference);
+
+        var request = new PaymentReversalRequest(processResult.TransactionReference, 150.00m, "AZN");
 
         var result = await _sut.ReverseAsync(request);
 
         Assert.True(result.Success);
         Assert.Null(result.ErrorMessage);
-        Assert.Contains("TXN-1234567890", _sut.ReversedTransactions);
+        Assert.Contains(processResult.TransactionReference, _sut.ReversedTransactions);
+    }
+
+    [Fact]
+    public async Task ReverseAsync_WithUnknownTransaction_ReturnsFailedResult()
+    {
+        var request = new PaymentReversalRequest("UNKNOWN-TRANSACTION-999", 150.00m, "AZN");
+
+        var result = await _sut.ReverseAsync(request);
+
+        Assert.False(result.Success);
+        Assert.NotNull(result.ErrorMessage);
+        Assert.Contains("not found", result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
     }
 
     [Theory]

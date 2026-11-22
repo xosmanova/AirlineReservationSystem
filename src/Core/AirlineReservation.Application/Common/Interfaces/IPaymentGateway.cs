@@ -10,13 +10,14 @@ public record PaymentProcessRequest(
     string CardNumber,
     string ExpiryMonthYear,
     string Cvv,
-    string CardHolderName
+    string CardHolderName,
+    string? OrderReference = null
 )
 {
     public sealed override string ToString()
     {
         var maskedCard = MaskCardNumber(CardNumber);
-        return $"PaymentProcessRequest {{ Amount = {Amount}, Currency = {Currency}, CardNumber = {maskedCard}, ExpiryMonthYear = {ExpiryMonthYear}, Cvv = ***, CardHolderName = {CardHolderName} }}";
+        return $"PaymentProcessRequest {{ OrderReference = {OrderReference ?? "[NONE]"}, Amount = {Amount}, Currency = {Currency}, CardNumber = {maskedCard}, ExpiryMonthYear = {ExpiryMonthYear}, Cvv = ***, CardHolderName = {CardHolderName} }}";
     }
 
     private static string MaskCardNumber(string? cardNumber)

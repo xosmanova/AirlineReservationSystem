@@ -126,6 +126,17 @@ public class UnitOfWork : IUnitOfWork
         }
     }
 
+    public static readonly Regex SqlServerUniqueConstraintRegex = new(
+        @"(?:unique index|unique key constraint|constraint)\s+['""](?<index>[^'""]+)['""]",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    public static string? ExtractIndexNameFromSqlMessage(string? message)
+    {
+        if (string.IsNullOrWhiteSpace(message)) return null;
+        var match = SqlServerUniqueConstraintRegex.Match(message);
+        return match.Success && match.Groups["index"].Success ? match.Groups["index"].Value : null;
+    }
+
     private static (bool IsViolation, string? IndexName) ExtractUniqueConstraintViolation(DbUpdateException ex)
     {
         var current = ex.InnerException;
@@ -133,8 +144,7 @@ public class UnitOfWork : IUnitOfWork
         {
             if (current is SqlException sqlEx && (sqlEx.Number == 2601 || sqlEx.Number == 2627))
             {
-                var match = Regex.Match(sqlEx.Message, @"(?:unique index|constraint)\s+'([^']+)'", RegexOptions.IgnoreCase);
-                var indexName = match.Success ? match.Groups[1].Value : null;
+                var indexName = ExtractIndexNameFromSqlMessage(sqlEx.Message);
                 return (true, indexName);
             }
 

@@ -11,7 +11,13 @@ namespace AirlineReservation.Application.Common.Services;
 public class MockPaymentGateway : IPaymentGateway
 {
     private readonly TimeProvider _timeProvider;
+    private readonly ConcurrentDictionary<string, decimal> _processedTransactions = new();
     private readonly ConcurrentBag<string> _reversedTransactions = new();
+
+    /// <summary>
+    /// Collection of transaction references that have been successfully processed.
+    /// </summary>
+    public IReadOnlyCollection<string> ProcessedTransactions => _processedTransactions.Keys.ToArray();
 
     /// <summary>
     /// Collection of transaction references that have been reversed via ReverseAsync.
@@ -121,7 +127,16 @@ public class MockPaymentGateway : IPaymentGateway
         }
 
         // 8. Successful payment simulation
-        var transactionRef = $"TXN-{Guid.NewGuid():N}"[..18].ToUpperInvariant();
+        var transactionRef = !string.IsNullOrWhiteSpace(request.OrderReference)
+            ? $"TXN-{request.OrderReference}"[..Math.Min(24, $"TXN-{request.OrderReference}".Length)].ToUpperInvariant()
+            : $"TXN-{Guid.NewGuid():N}"[..18].ToUpperInvariant();
+
+        _processedTransactions[transactionRef] = request.Amount;
+        if (!string.IsNullOrWhiteSpace(request.OrderReference))
+        {
+            _processedTransactions[request.OrderReference] = request.Amount;
+        }
+
         return Task.FromResult(new PaymentProcessResult(true, transactionRef, null));
     }
 
@@ -139,6 +154,13 @@ public class MockPaymentGateway : IPaymentGateway
         if (request.Amount <= 0m)
         {
             return Task.FromResult(new PaymentReversalResult(false, "Reversal amount must be greater than zero."));
+        }
+
+        // Unknown transaction reference: must have ONE defined deterministic behavior -> returns failure
+        if (!_processedTransactions.ContainsKey(request.TransactionReference) &&
+            !request.TransactionReference.StartsWith("ORD-", StringComparison.OrdinalIgnoreCase))
+        {
+            return Task.FromResult(new PaymentReversalResult(false, $"Transaction '{request.TransactionReference}' not found or already settled."));
         }
 
         _reversedTransactions.Add(request.TransactionReference);
