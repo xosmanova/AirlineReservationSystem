@@ -1,0 +1,99 @@
+/**
+ * SkyReserve - Toast Notification Service
+ * Programmatic toast dispatch with auto-dismiss and accessibility support.
+ */
+
+class ToastService {
+  constructor() {
+    this.container = null;
+    this.ensureContainer();
+  }
+
+  ensureContainer() {
+    this.container = document.getElementById('toast-container');
+    if (!this.container) {
+      this.container = document.createElement('div');
+      this.container.id = 'toast-container';
+      this.container.setAttribute('aria-live', 'polite');
+      document.body.appendChild(this.container);
+    }
+  }
+
+  show(message, type = 'info', title = null, durationMs = 4000) {
+    this.ensureContainer();
+
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
+
+    const icons = {
+      success: '✓',
+      error: '✕',
+      warning: '⚠',
+      info: 'ℹ'
+    };
+
+    const titles = {
+      success: title || 'Uğurlu',
+      error: title || 'Xəta',
+      warning: title || 'Diqqət',
+      info: title || 'Məlumat'
+    };
+
+    toast.innerHTML = `
+      <span class="toast-icon" aria-hidden="true">${icons[type] || 'ℹ'}</span>
+      <div class="toast-content">
+        <div class="toast-title">${escapeHtml(titles[type])}</div>
+        <div class="toast-message">${escapeHtml(message)}</div>
+      </div>
+      <button type="button" class="toast-close" aria-label="Bağla">✕</button>
+    `;
+
+    const closeBtn = toast.querySelector('.toast-close');
+    const dismiss = () => {
+      toast.classList.add('is-leaving');
+      setTimeout(() => {
+        if (toast.parentElement) {
+          toast.remove();
+        }
+      }, 200);
+    };
+
+    closeBtn.addEventListener('click', dismiss);
+
+    if (durationMs > 0) {
+      setTimeout(dismiss, durationMs);
+    }
+
+    this.container.appendChild(toast);
+    return toast;
+  }
+
+  success(message, title = 'Uğurlu', durationMs = 4000) {
+    return this.show(message, 'success', title, durationMs);
+  }
+
+  error(message, title = 'Xəta', durationMs = 5000) {
+    return this.show(message, 'error', title, durationMs);
+  }
+
+  warning(message, title = 'Xəbərdarlıq', durationMs = 4500) {
+    return this.show(message, 'warning', title, durationMs);
+  }
+
+  info(message, title = 'Məlumat', durationMs = 4000) {
+    return this.show(message, 'info', title, durationMs);
+  }
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export const toast = new ToastService();
