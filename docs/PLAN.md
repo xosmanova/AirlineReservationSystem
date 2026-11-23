@@ -216,13 +216,13 @@ Format: **Branch**, **Tapşırıqlar**, **Commit-lər**, **Bitmə meyarı**. Hə
 
 ### MƏRHƏLƏ B: İstifadəçi saytı (Gün 20-27)
 
-### Gün 20: Client skeleti və dizayn dili
+### Gün 20: Client skeleti və dizayn dili (TAMAMLANDI)
 **Branch:** `feat/client-foundation` | **Skill:** taste-skill (yalnız Client)
-- [ ] Client fixed portla qalxır (Live Server `5500` və ya oxşar), CORS origin eynidir
-- [ ] **Dizayn dili:** brief ver (booking saytı, mobil birinci, Azərbaycan hərfləri, əlçatanlıq, yalnız HTML/CSS/JS), nəticə `docs/DESIGN.md` və `css/tokens.css`. Agent-ə: "React/Tailwind/GSAP/yeni kitabxana yoxdur, davranışı dəyişmə"
-- [ ] `js/api/http.js` (`ApiResponse` zərfini açır, Bearer, 401 → login, xətaları göstərir), `auth.js`, `navbar`, `toast`, `modal`
-- [ ] `login.html`, `register.html` (client validasiya)
-**Commit-lər:** `docs(design): add design language`, `feat(client): add http client with api response handling`, `feat(client): add login and register pages`
+- [x] Client fixed portla qalxır (Live Server `5500` və ya oxşar), CORS origin eynidir
+- [x] **Dizayn dili:** brief ver (booking saytı, mobil birinci, Azərbaycan hərfləri, əlçatanlıq, yalnız HTML/CSS/JS), nəticə `docs/DESIGN.md` və `css/tokens.css`. Agent-ə: "React/Tailwind/GSAP/yeni kitabxana yoxdur, davranışı dəyişmə"
+- [x] `js/api/http.js` (`ApiResponse` zərfini açır, Bearer, 401 → login, xətaları göstərir), `auth.js`, `navbar`, `toast`, `modal`
+- [x] `login.html`, `register.html` (client validasiya)
+**Commit-lər:** `docs(design): add design language, css tokens, and base typography` (`429f613`), `feat(client): add http client with api response handling and shared components` (`16b0f38`), `feat(client): add login and register pages with authentication flow` (`7e5875f`)
 **Bitmə meyarı:** qeydiyyat və giriş Client-dən işləyir.
 
 ### Gün 21: Axtarış və nəticələr (F1, F3)
