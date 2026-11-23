@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daxil ol | SkyReserve</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/navbar.css">
+  <link rel="stylesheet" href="css/toast.css">
+</head>
+<body>
+  <!-- Header / Navigation -->
+  <div id="navbar-container"></div>
+
+  <!-- Auth Main Content -->
+  <main class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-header">
+        <h1>Daxil ol</h1>
+        <p>Biletlərinizi idarə etmək və rezervasiya etmək üçün daxil olun</p>
+      </div>
+
+      <form id="login-form" novalidate>
+        <div class="form-group">
+          <label for="email" class="form-label">
+            E-poçt ünvanı
+            <span class="required" aria-hidden="true">*</span>
+          </label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            class="form-input"
+            autocomplete="email"
+            placeholder="ad@example.com"
+            required
+            aria-describedby="email-error"
+          />
+          <div class="form-error" id="email-error" role="alert"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="password" class="form-label">
+            Şifrə
+            <span class="required" aria-hidden="true">*</span>
+          </label>
+          <div class="input-password-wrapper">
+            <input
+              type="password"
+              id="password"
+              name="password"
+              class="form-input"
+              autocomplete="current-password"
+              placeholder="••••••••"
+              required
+              aria-describedby="password-error"
+            />
+            <button
+              type="button"
+              class="password-toggle-btn"
+              id="toggle-password"
+              aria-label="Şifrəni göstər"
+              tabindex="-1"
+            >
+              👁
+            </button>
+          </div>
+          <div class="form-error" id="password-error" role="alert"></div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-submit">
+          Daxil ol
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        <p>Hesabınız yoxdur? <a href="register.html" class="text-primary" style="font-weight: 600;">Qeydiyyatdan keçin</a></p>
+      </div>
+    </div>
+  </main>
+
+  <!-- Toast Alerts Container -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- Application Logic -->
+  <script type="module">
+    import { initNavbar } from './js/components/navbar.js';
+    import { auth } from './js/auth.js';
+    import { validateEmail, validatePassword } from './js/utils/validators.js';
+    import { toast } from './js/components/toast.js';
+
+    // Initialize Navbar
+    initNavbar('#navbar-container');
+
+    // DOM Elements
+    const form = document.getElementById('login-form');
+    const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
+    const emailError = document.getElementById('email-error');
+    const passwordError = document.getElementById('password-error');
+    const togglePasswordBtn = document.getElementById('toggle-password');
+    const submitBtn = document.getElementById('btn-submit');
+
+    // Password visibility toggle
+    togglePasswordBtn.addEventListener('click', () => {
+      const isPassword = passwordInput.type === 'password';
+      passwordInput.type = isPassword ? 'text' : 'password';
+      togglePasswordBtn.setAttribute('aria-label', isPassword ? 'Şifrəni gizlət' : 'Şifrəni göstər');
+      togglePasswordBtn.textContent = isPassword ? '🔒' : '👁';
+    });
+
+    // Clear field errors on input
+    emailInput.addEventListener('input', () => {
+      emailInput.classList.remove('is-invalid');
+      emailError.classList.remove('is-visible');
+      emailError.textContent = '';
+    });
+
+    passwordInput.addEventListener('input', () => {
+      passwordInput.classList.remove('is-invalid');
+      passwordError.classList.remove('is-visible');
+      passwordError.textContent = '';
+    });
+
+    // Form submission
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      let hasError = false;
+
+      // Validate Email
+      const emailVal = validateEmail(emailInput.value);
+      if (!emailVal.isValid) {
+        emailInput.classList.add('is-invalid');
+        emailError.textContent = emailVal.error;
+        emailError.classList.add('is-visible');
+        hasError = true;
+      }
+
+      // Validate Password presence
+      if (!passwordInput.value) {
+        passwordInput.classList.add('is-invalid');
+        passwordError.textContent = 'Şifrə mütləqdir.';
+        passwordError.classList.add('is-visible');
+        hasError = true;
+      }
+
+      if (hasError) return;
+
+      // Set loading state
+      submitBtn.classList.add('btn-loading');
+      submitBtn.disabled = true;
+
+      try {
+        await auth.login(emailInput.value, passwordInput.value);
+        toast.success('Uğurla daxil oldunuz!');
+
+        // Check for returnUrl
+        const params = new URLSearchParams(window.location.search);
+        const returnUrl = params.get('returnUrl');
+
+        setTimeout(() => {
+          if (returnUrl) {
+            window.location.href = decodeURIComponent(returnUrl);
+          } else {
+            window.location.href = 'index.html';
+          }
+        }, 600);
+      } catch (err) {
+        submitBtn.classList.remove('btn-loading');
+        submitBtn.disabled = false;
+
+        if (err.statusCode === 401) {
+          passwordInput.classList.add('is-invalid');
+          passwordError.textContent = 'E-poçt ünvanı və ya şifrə yanlışdır.';
+          passwordError.classList.add('is-visible');
+          toast.error('E-poçt ünvanı və ya şifrə yanlışdır.', 'Giriş xətası');
+        } else if (err.statusCode === 429) {
+          toast.warning('Çox sayda cəhd edildi. Zəhmət olmasa bir qədər sonra yenidən cəhd edin.', 'Limit aşıldı');
+        } else {
+          toast.error(err.message || 'Daxil olarkən xəta baş verdi.');
+        }
+      }
+    });
+  </script>
+</body>
+</html>

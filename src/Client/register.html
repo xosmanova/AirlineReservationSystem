@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Qeydiyyatdan keç | SkyReserve</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/navbar.css">
+  <link rel="stylesheet" href="css/toast.css">
+</head>
+<body>
+  <!-- Header / Navigation -->
+  <div id="navbar-container"></div>
+
+  <!-- Auth Main Content -->
+  <main class="auth-wrapper">
+    <div class="auth-card auth-card-wide">
+      <div class="auth-header">
+        <h1>Qeydiyyatdan keç</h1>
+        <p>SkyReserve ilə uçuşlarınızı rahat və sərfəli sifariş edin</p>
+      </div>
+
+      <form id="register-form" novalidate>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4);">
+          <div class="form-group">
+            <label for="first-name" class="form-label">
+              Ad
+              <span class="required" aria-hidden="true">*</span>
+            </label>
+            <input
+              type="text"
+              id="first-name"
+              name="firstName"
+              class="form-input"
+              autocomplete="given-name"
+              placeholder="Əli"
+              maxlength="50"
+              required
+              aria-describedby="first-name-error"
+            />
+            <div class="form-error" id="first-name-error" role="alert"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="last-name" class="form-label">
+              Soyad
+              <span class="required" aria-hidden="true">*</span>
+            </label>
+            <input
+              type="text"
+              id="last-name"
+              name="lastName"
+              class="form-input"
+              autocomplete="family-name"
+              placeholder="Məmmədov"
+              maxlength="50"
+              required
+              aria-describedby="last-name-error"
+            />
+            <div class="form-error" id="last-name-error" role="alert"></div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="email" class="form-label">
+            E-poçt ünvanı
+            <span class="required" aria-hidden="true">*</span>
+          </label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            class="form-input"
+            autocomplete="email"
+            placeholder="ad@example.com"
+            maxlength="256"
+            required
+            aria-describedby="email-error"
+          />
+          <div class="form-error" id="email-error" role="alert"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="password" class="form-label">
+            Şifrə
+            <span class="required" aria-hidden="true">*</span>
+          </label>
+          <div class="input-password-wrapper">
+            <input
+              type="password"
+              id="password"
+              name="password"
+              class="form-input"
+              autocomplete="new-password"
+              placeholder="••••••••"
+              required
+              aria-describedby="password-error"
+            />
+            <button
+              type="button"
+              class="password-toggle-btn"
+              id="toggle-password"
+              aria-label="Şifrəni göstər"
+              tabindex="-1"
+            >
+              👁
+            </button>
+          </div>
+          <div class="form-error" id="password-error" role="alert"></div>
+
+          <!-- Password Checklist -->
+          <div class="password-requirements" id="password-requirements">
+            <div class="requirement-item" id="req-length">
+              <span class="req-icon">○</span> Ən azı 8 simvol
+            </div>
+            <div class="requirement-item" id="req-upper">
+              <span class="req-icon">○</span> Ən azı 1 böyük hərf (A-Z)
+            </div>
+            <div class="requirement-item" id="req-lower">
+              <span class="req-icon">○</span> Ən azı 1 kiçik hərf (a-z)
+            </div>
+            <div class="requirement-item" id="req-number">
+              <span class="req-icon">○</span> Ən azı 1 rəqəm (0-9)
+            </div>
+            <div class="requirement-item" id="req-special">
+              <span class="req-icon">○</span> Ən azı 1 xüsusi simvol (!@#$%...)
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="confirm-password" class="form-label">
+            Şifrənin təkrarı
+            <span class="required" aria-hidden="true">*</span>
+          </label>
+          <div class="input-password-wrapper">
+            <input
+              type="password"
+              id="confirm-password"
+              name="confirmPassword"
+              class="form-input"
+              autocomplete="new-password"
+              placeholder="••••••••"
+              required
+              aria-describedby="confirm-password-error"
+            />
+            <button
+              type="button"
+              class="password-toggle-btn"
+              id="toggle-confirm-password"
+              aria-label="Şifrəni göstər"
+              tabindex="-1"
+            >
+              👁
+            </button>
+          </div>
+          <div class="form-error" id="confirm-password-error" role="alert"></div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-submit">
+          Qeydiyyatı tamamla
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        <p>Artıq hesabınız var? <a href="login.html" class="text-primary" style="font-weight: 600;">Daxil olun</a></p>
+      </div>
+    </div>
+  </main>
+
+  <!-- Toast Alerts Container -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- Application Logic -->
+  <script type="module">
+    import { initNavbar } from './js/components/navbar.js';
+    import { auth } from './js/auth.js';
+    import {
+      validateName,
+      validateEmail,
+      validatePassword,
+      validateConfirmPassword
+    } from './js/utils/validators.js';
+    import { toast } from './js/components/toast.js';
+
+    // Initialize Navbar
+    initNavbar('#navbar-container');
+
+    // DOM Elements
+    const form = document.getElementById('register-form');
+    const firstNameInput = document.getElementById('first-name');
+    const lastNameInput = document.getElementById('last-name');
+    const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
+    const confirmPasswordInput = document.getElementById('confirm-password');
+
+    const firstNameError = document.getElementById('first-name-error');
+    const lastNameError = document.getElementById('last-name-error');
+    const emailError = document.getElementById('email-error');
+    const passwordError = document.getElementById('password-error');
+    const confirmPasswordError = document.getElementById('confirm-password-error');
+
+    const togglePasswordBtn = document.getElementById('toggle-password');
+    const toggleConfirmPasswordBtn = document.getElementById('toggle-confirm-password');
+    const submitBtn = document.getElementById('btn-submit');
+
+    // Password checklist elements
+    const reqLength = document.getElementById('req-length');
+    const reqUpper = document.getElementById('req-upper');
+    const reqLower = document.getElementById('req-lower');
+    const reqNumber = document.getElementById('req-number');
+    const reqSpecial = document.getElementById('req-special');
+
+    // Toggle password visibility
+    const setupToggle = (btn, input) => {
+      btn.addEventListener('click', () => {
+        const isPassword = input.type === 'password';
+        input.type = isPassword ? 'text' : 'password';
+        btn.setAttribute('aria-label', isPassword ? 'Şifrəni gizlət' : 'Şifrəni göstər');
+        btn.textContent = isPassword ? '🔒' : '👁';
+      });
+    };
+    setupToggle(togglePasswordBtn, passwordInput);
+    setupToggle(toggleConfirmPasswordBtn, confirmPasswordInput);
+
+    // Live password checklist update
+    passwordInput.addEventListener('input', () => {
+      const val = passwordInput.value;
+      updateRequirement(reqLength, val.length >= 8);
+      updateRequirement(reqUpper, /[A-Z]/.test(val));
+      updateRequirement(reqLower, /[a-z]/.test(val));
+      updateRequirement(reqNumber, /[0-9]/.test(val));
+      updateRequirement(reqSpecial, /[^a-zA-Z0-9]/.test(val));
+
+      passwordInput.classList.remove('is-invalid');
+      passwordError.classList.remove('is-visible');
+      passwordError.textContent = '';
+    });
+
+    function updateRequirement(el, isMet) {
+      if (isMet) {
+        el.classList.add('is-met');
+        el.querySelector('.req-icon').textContent = '✓';
+      } else {
+        el.classList.remove('is-met');
+        el.querySelector('.req-icon').textContent = '○';
+      }
+    }
+
+    // Clear error on input
+    const bindClear = (input, errorEl) => {
+      input.addEventListener('input', () => {
+        input.classList.remove('is-invalid');
+        errorEl.classList.remove('is-visible');
+        errorEl.textContent = '';
+      });
+    };
+    bindClear(firstNameInput, firstNameError);
+    bindClear(lastNameInput, lastNameError);
+    bindClear(emailInput, emailError);
+    bindClear(confirmPasswordInput, confirmPasswordError);
+
+    // Form submit
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      let hasError = false;
+
+      // Validate First Name
+      const firstNameVal = validateName(firstNameInput.value, 'Ad');
+      if (!firstNameVal.isValid) {
+        firstNameInput.classList.add('is-invalid');
+        firstNameError.textContent = firstNameVal.error;
+        firstNameError.classList.add('is-visible');
+        hasError = true;
+      }
+
+      // Validate Last Name
+      const lastNameVal = validateName(lastNameInput.value, 'Soyad');
+      if (!lastNameVal.isValid) {
+        lastNameInput.classList.add('is-invalid');
+        lastNameError.textContent = lastNameVal.error;
+        lastNameError.classList.add('is-visible');
+        hasError = true;
+      }
+
+      // Validate Email
+      const emailVal = validateEmail(emailInput.value);
+      if (!emailVal.isValid) {
+        emailInput.classList.add('is-invalid');
+        emailError.textContent = emailVal.error;
+        emailError.classList.add('is-visible');
+        hasError = true;
+      }
+
+      // Validate Password
+      const passVal = validatePassword(passwordInput.value);
+      if (!passVal.isValid) {
+        passwordInput.classList.add('is-invalid');
+        passwordError.textContent = passVal.error;
+        passwordError.classList.add('is-visible');
+        hasError = true;
+      }
+
+      // Validate Confirm Password
+      const confirmVal = validateConfirmPassword(passwordInput.value, confirmPasswordInput.value);
+      if (!confirmVal.isValid) {
+        confirmPasswordInput.classList.add('is-invalid');
+        confirmPasswordError.textContent = confirmVal.error;
+        confirmPasswordError.classList.add('is-visible');
+        hasError = true;
+      }
+
+      if (hasError) return;
+
+      submitBtn.classList.add('btn-loading');
+      submitBtn.disabled = true;
+
+      try {
+        await auth.register({
+          firstName: firstNameInput.value,
+          lastName: lastNameInput.value,
+          email: emailInput.value,
+          password: passwordInput.value
+        });
+
+        toast.success('Qeydiyyat uğurla tamamlandı! Xoş gəlmisiniz.', 'Uğurlu');
+
+        setTimeout(() => {
+          window.location.href = 'index.html';
+        }, 800);
+      } catch (err) {
+        submitBtn.classList.remove('btn-loading');
+        submitBtn.disabled = false;
+
+        if (err.statusCode === 409) {
+          emailInput.classList.add('is-invalid');
+          emailError.textContent = 'Bu e-poçt ünvanı ilə artıq qeydiyyatdan keçilib.';
+          emailError.classList.add('is-visible');
+          toast.error('Bu e-poçt ünvanı ilə artıq qeydiyyatdan keçilib.', 'Qeydiyyat xətası');
+        } else if (err.errors && typeof err.errors === 'object') {
+          // Display validation errors returned from backend
+          const firstKey = Object.keys(err.errors)[0];
+          const firstMsg = Array.isArray(err.errors[firstKey]) ? err.errors[firstKey][0] : err.errors[firstKey];
+          toast.error(firstMsg || err.message, 'Validasiya xətası');
+        } else {
+          toast.error(err.message || 'Qeydiyyat zamanı xəta baş verdi.');
+        }
+      }
+    });
+  </script>
+</body>
+</html>
