@@ -1,40 +1,179 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="az">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Speech-Enabled Airline Reservation System</title>
-    <link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkyReserve | Səsli və Rahat Uçuş Rezervasiyası</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/navbar.css">
+  <link rel="stylesheet" href="css/toast.css">
+  <style>
+    .hero-banner {
+      padding: var(--space-12) 0 var(--space-8);
+      text-align: center;
+      background: linear-gradient(180deg, rgba(2, 132, 199, 0.08) 0%, rgba(248, 250, 252, 0) 100%);
+    }
+
+    .hero-title {
+      font-size: var(--text-4xl);
+      font-weight: var(--font-weight-extrabold);
+      color: var(--color-navy);
+      letter-spacing: -0.02em;
+      margin-bottom: var(--space-3);
+    }
+
+    .hero-subtitle {
+      font-size: var(--text-lg);
+      color: var(--color-text-muted);
+      max-width: 680px;
+      margin: 0 auto var(--space-8);
+      line-height: var(--line-height-relaxed);
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: var(--space-6);
+      margin: var(--space-10) 0;
+    }
+
+    .feature-card {
+      background: var(--color-bg-card);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-6);
+      transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .feature-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--color-border-hover);
+    }
+
+    .feature-icon {
+      font-size: var(--text-3xl);
+      margin-bottom: var(--space-3);
+      display: inline-block;
+    }
+
+    .feature-title {
+      font-size: var(--text-lg);
+      font-weight: var(--font-weight-bold);
+      color: var(--color-navy);
+      margin-bottom: var(--space-2);
+    }
+
+    .feature-desc {
+      font-size: var(--text-sm);
+      color: var(--color-text-muted);
+      line-height: var(--line-height-relaxed);
+    }
+
+    .site-footer {
+      border-top: 1px solid var(--color-border);
+      background-color: var(--color-bg-subtle);
+      padding: var(--space-8) 0;
+      text-align: center;
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+      margin-top: var(--space-16);
+    }
+  </style>
 </head>
 <body>
-    <header class="navbar">
-        <div class="container">
-            <h1 class="logo">✈️ SkyReserve</h1>
-            <nav>
-                <a href="index.html" class="active">Flights</a>
-                <a href="my-trips.html">My Trips</a>
-            </nav>
+  <!-- Header / Navigation -->
+  <div id="navbar-container"></div>
+
+  <!-- Hero Section -->
+  <section class="hero-banner">
+    <div class="container">
+      <h1 class="hero-title">Səsinizlə Uçuşları Axtarın və Rezervasiya Edin</h1>
+      <p class="hero-subtitle">
+        Müasir Web Speech API texnologiyası ilə Azərbaycan dilində səsli axtarış, real-vaxt oturacaq seçimi və təhlükəsiz bilet satışı platforması.
+      </p>
+
+      <div class="card" style="max-width: 900px; margin: 0 auto; padding: var(--space-6); text-align: left;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4);">
+          <h2 style="font-size: var(--text-xl); font-weight: var(--font-weight-bold); color: var(--color-navy); margin: 0;">
+            ✈️ Uçuş Axtarışı
+          </h2>
+          <span class="badge badge-info">Gün 21-də tam inteqrasiya olunacaq</span>
         </div>
-    </header>
+        <p style="color: var(--color-text-muted); font-size: var(--text-sm); margin-bottom: var(--space-6);">
+          Bakı (GYD), İstanbul (IST/SAW), Dubay (DXB), London (LHR), Frankfurt (FRA) və Nyu-York (JFK) istiqamətlərində birbaşa və ya tranzit uçuşlar.
+        </p>
 
-    <main class="container">
-        <section class="hero-section">
-            <h2>Book Your Flight with Hands-Free Voice Control</h2>
-            <p>Use modern voice recognition powered by Web Speech API or manual search.</p>
-        </section>
+        <div style="display: flex; gap: var(--space-4); flex-wrap: wrap;">
+          <a href="login.html" class="btn btn-outline" id="hero-login-link">Daxil ol</a>
+          <a href="register.html" class="btn btn-primary" id="hero-register-link">Qeydiyyatdan keç</a>
+        </div>
+      </div>
+    </div>
+  </section>
 
-        <section class="search-card">
-            <!-- Flight search box initialized in Phase 5 -->
-            <div id="search-box-placeholder">
-                <p>Flight Search Engine Ready (Connected to .NET 10 API)</p>
-            </div>
-        </section>
-    </main>
+  <!-- Key Highlights -->
+  <main class="container">
+    <section class="features-grid" aria-label="Sistemin üstünlükləri">
+      <div class="feature-card">
+        <span class="feature-icon" aria-hidden="true">🎙️</span>
+        <h3 class="feature-title">Azərbaycanca Səsli Axtarış</h3>
+        <p class="feature-desc">
+          "Bakıdan İstanbula gələn həftəyə 2 bilet" kimi təbii cümlələri anlayan səsli idarəetmə mühərriki.
+        </p>
+      </div>
 
-    <footer>
-        <p>&copy; 2026 SkyReserve - Final Project (Code Academy)</p>
-    </footer>
+      <div class="feature-card">
+        <span class="feature-icon" aria-hidden="true">💺</span>
+        <h3 class="feature-title">Canlı Oturacaq Xəritəsi</h3>
+        <p class="feature-desc">
+          SVG əsaslı interaktiv kabin sxemi, real-vaxtda 10 dəqiqəlik oturacaq kilidləmə (hold) və canlı qiymət kalkulyatoru.
+        </p>
+      </div>
 
-    <script src="js/app.js"></script>
+      <div class="feature-card">
+        <span class="feature-icon" aria-hidden="true">🔒</span>
+        <h3 class="feature-title">Polad Kimi Concurrency</h3>
+        <p class="feature-desc">
+          Tranzaksional hold idarəetməsi, avtomatik kompensasiya və eyni yerə yarışların 100% qarşısının alınması.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <p>&copy; 2026 SkyReserve. Final Project - Code Academy.</p>
+    </div>
+  </footer>
+
+  <!-- Toast Alerts Container -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- Scripts -->
+  <script type="module">
+    import { initNavbar } from './js/components/navbar.js';
+    import { auth } from './js/auth.js';
+
+    // Initialize Navbar
+    initNavbar('#navbar-container');
+
+    // Update hero buttons if already logged in
+    const user = auth.getUser();
+    if (user) {
+      const loginLink = document.getElementById('hero-login-link');
+      const registerLink = document.getElementById('hero-register-link');
+      if (loginLink) {
+        loginLink.href = 'my-trips.html';
+        loginLink.textContent = 'Biletlərimə bax';
+      }
+      if (registerLink) {
+        registerLink.style.display = 'none';
+      }
+    }
+  </script>
 </body>
 </html>
