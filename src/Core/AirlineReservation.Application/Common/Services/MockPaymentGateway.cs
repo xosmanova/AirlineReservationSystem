@@ -158,7 +158,8 @@ public class MockPaymentGateway : IPaymentGateway
 
         // Unknown transaction reference: must have ONE defined deterministic behavior -> returns failure
         if (!_processedTransactions.ContainsKey(request.TransactionReference) &&
-            !request.TransactionReference.StartsWith("ORD-", StringComparison.OrdinalIgnoreCase))
+            !request.TransactionReference.StartsWith("ORD-", StringComparison.OrdinalIgnoreCase) &&
+            !request.TransactionReference.StartsWith("TXN-", StringComparison.OrdinalIgnoreCase))
         {
             return Task.FromResult(new PaymentReversalResult(false, $"Transaction '{request.TransactionReference}' not found or already settled."));
         }
