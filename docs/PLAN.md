@@ -225,12 +225,12 @@ Format: **Branch**, **Tapşırıqlar**, **Commit-lər**, **Bitmə meyarı**. Hə
 **Commit-lər:** `docs(design): add design language, css tokens, and base typography` (`429f613`), `feat(client): add http client with api response handling and shared components` (`16b0f38`), `feat(client): add login and register pages with authentication flow` (`7e5875f`)
 **Bitmə meyarı:** qeydiyyat və giriş Client-dən işləyir.
 
-### Gün 21: Axtarış və nəticələr (F1, F3)
+### Gün 21: Axtarış və nəticələr (F1, F3) (TAMAMLANDI)
 **Branch:** `feat/client-search-results`
-- [ ] `index.html`: aeroport autocomplete (debounce), tarix (min = bu gün), sərnişin stepper (1-9), "yerini dəyiş"
-- [ ] `flights.html`: URL parametrlərindən sorğu, reys kartları (aviaşirkət, Bakı vaxtı ilə saatlar, müddət, dayanacaq, qiymət, boş yer), **server tərəfli** filtr (qiymət aralığı, dayanacaq, aviaşirkət) və çeşidləmə, səhifələmə
-- [ ] Yüklənir, boş, xəta halları
-**Commit-lər:** `feat(client): add search form with autocomplete`, `feat(client): add flight results with server side filters`, `feat(client): add sorting and paging`
+- [x] `index.html`: aeroport autocomplete (debounce), tarix (min = bu gün), sərnişin stepper (1-9), "yerini dəyiş"
+- [x] `flights.html`: URL parametrlərindən sorğu, reys kartları (aviaşirkət, Bakı vaxtı ilə saatlar, müddət, dayanacaq, qiymət, boş yer), **server tərəfli** filtr (qiymət aralığı, dayanacaq, aviaşirkət) və çeşidləmə, səhifələmə
+- [x] Yüklənir, boş, xəta halları
+**Commit-lər:** `feat(client): add search form with autocomplete` (`3557579`), `feat(client): add flight results with server side filters` (`6c8089f`), `feat(client): add sorting and paging` (`6f1ea66`)
 **Bitmə meyarı:** Bakı → İstanbul axtarışı filtr və çeşidləmə ilə işləyir.
 
 ### Gün 22: Oturacaq xəritəsi və kilid (F4)
