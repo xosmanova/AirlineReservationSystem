@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Uçuş Nəticələri | SkyReserve</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/navbar.css">
+  <link rel="stylesheet" href="css/toast.css">
+  <link rel="stylesheet" href="css/autocomplete.css">
+  <link rel="stylesheet" href="css/flights.css">
+</head>
+<body>
+  <!-- Header / Navigation -->
+  <div id="navbar-container"></div>
+
+  <!-- Search Summary Header -->
+  <section class="search-summary-bar">
+    <div class="container">
+      <div class="summary-content">
+        <div class="summary-route" id="summary-route">
+          <span>Yüklənir...</span>
+        </div>
+
+        <div class="summary-details">
+          <div class="summary-pill" id="summary-date">Tarix</div>
+          <div class="summary-pill" id="summary-passengers">1 sərnişin</div>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-toggle-modify" style="color: #ffffff; border-color: rgba(255,255,255,0.4);">
+            ✏️ Axtarışı dəyiş
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Collapsible Modify Search Form -->
+  <div class="modify-search-wrapper" id="modify-search-wrapper">
+    <div class="container">
+      <form id="modify-search-form" novalidate>
+        <div class="search-form-grid">
+          <!-- Origin -->
+          <div class="form-group mb-0">
+            <label for="origin-input" class="form-label">Haradan (Çıxış)</label>
+            <div class="autocomplete-wrapper">
+              <input type="text" id="origin-input" class="form-input" placeholder="Şəhər və ya aeroport..." autocomplete="off" required />
+              <input type="hidden" id="origin-id" name="departureAirportId" />
+            </div>
+            <div class="form-error" id="origin-error"></div>
+          </div>
+
+          <!-- Swap -->
+          <div class="swap-wrapper">
+            <button type="button" class="btn-swap" id="btn-swap-airports" title="Yerləri dəyiş" aria-label="Çıxış və təyinat yerlərini dəyiş">
+              ⇄
+            </button>
+          </div>
+
+          <!-- Destination -->
+          <div class="form-group mb-0">
+            <label for="dest-input" class="form-label">Haraya (Təyinat)</label>
+            <div class="autocomplete-wrapper">
+              <input type="text" id="dest-input" class="form-input" placeholder="Şəhər və ya aeroport..." autocomplete="off" required />
+              <input type="hidden" id="dest-id" name="arrivalAirportId" />
+            </div>
+            <div class="form-error" id="dest-error"></div>
+          </div>
+
+          <!-- Date -->
+          <div class="form-group mb-0">
+            <label for="departure-date" class="form-label">Uçuş tarixi</label>
+            <input type="date" id="departure-date" name="departureDate" class="form-input" required />
+            <div class="form-error" id="date-error"></div>
+          </div>
+
+          <!-- Passengers Stepper -->
+          <div class="form-group mb-0">
+            <label class="form-label">Sərnişin sayı</label>
+            <div class="stepper-group">
+              <button type="button" class="stepper-btn" id="btn-passenger-minus" aria-label="Sərnişin sayını azalt">−</button>
+              <span class="stepper-value" id="passenger-display">1 sərnişin</span>
+              <button type="button" class="stepper-btn" id="btn-passenger-plus" aria-label="Sərnişin sayını artır">+</button>
+              <input type="hidden" id="passenger-count" name="passengersCount" value="1" />
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; margin-top: var(--space-4);">
+          <button type="submit" class="btn btn-primary">
+            Yenidən axtar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main Flight Results Content -->
+  <main class="container">
+    <!-- Mobile Filter Toggle Bar -->
+    <div class="mobile-filter-bar">
+      <span style="font-weight: 600; font-size: var(--text-sm); color: var(--color-navy);">Filtrləmə və çeşidləmə</span>
+      <button type="button" class="btn btn-outline btn-sm" id="btn-toggle-mobile-filters">
+        ⚙️ Filtrləri göstər
+      </button>
+    </div>
+
+    <div class="flights-layout">
+      <!-- Sidebar Filters -->
+      <aside class="filters-sidebar" id="filters-sidebar" aria-label="Uçuş filtrləri">
+        <div class="filter-heading" style="margin-bottom: var(--space-4); border-bottom: 1px solid var(--color-border); padding-bottom: var(--space-3);">
+          <span>Filtrlər</span>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-filters" style="font-size: var(--text-xs); padding: 2px 6px;">
+            Sıfırla
+          </button>
+        </div>
+
+        <!-- Stops Filter -->
+        <div class="filter-section">
+          <div class="filter-heading">Dayanacaqlar</div>
+          <div class="filter-options">
+            <label class="filter-checkbox-label">
+              <input type="radio" name="stops-filter" value="all" checked />
+              <span>Bütün uçuşlar</span>
+            </label>
+            <label class="filter-checkbox-label">
+              <input type="radio" name="stops-filter" value="0" />
+              <span>Yalnız birbaşa</span>
+            </label>
+            <label class="filter-checkbox-label">
+              <input type="radio" name="stops-filter" value="1" />
+              <span>Maksimum 1 dayanacaq</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Airlines Filter -->
+        <div class="filter-section">
+          <div class="filter-heading">Aviaşirkətlər</div>
+          <div class="filter-options" id="airline-filters-list">
+            <span style="font-size: var(--text-xs); color: var(--color-text-muted);">Yüklənir...</span>
+          </div>
+        </div>
+
+        <!-- Price Range Filter -->
+        <div class="filter-section">
+          <div class="filter-heading">Qiymət aralığı (AZN)</div>
+          <div class="price-inputs-row" style="margin-bottom: var(--space-3);">
+            <input type="number" id="min-price-input" class="price-input-field" placeholder="Min ₼" min="0" />
+            <span>—</span>
+            <input type="number" id="max-price-input" class="price-input-field" placeholder="Maks ₼" min="0" />
+          </div>
+          <button type="button" class="btn btn-outline btn-sm btn-block" id="btn-apply-price">
+            Tətbiq et
+          </button>
+        </div>
+      </aside>
+
+      <!-- Results Main Content -->
+      <section class="flights-results-main" aria-label="Uçuşların nəticələri">
+        <!-- Results Header: Count & Sort -->
+        <div class="results-header">
+          <div class="results-count" id="results-count">Uçuşlar axtarılır...</div>
+
+          <div class="sort-wrapper">
+            <label for="sort-select" class="sort-label">Sırala:</label>
+            <select id="sort-select" class="sort-select" aria-label="Uçuşları sırala">
+              <option value="price_asc">Ən ucuz (AZN)</option>
+              <option value="price_desc">Ən baha (AZN)</option>
+              <option value="departure_asc">Ən tez çıxan saat</option>
+              <option value="departure_desc">Ən gec çıxan saat</option>
+              <option value="duration_asc">Ən qısa uçuş müddəti</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Dynamic Flight Cards List -->
+        <div class="flight-cards-list" id="flight-cards-container">
+          <!-- Populated by flights.js -->
+        </div>
+
+        <!-- Pagination Controls -->
+        <div id="pagination-container"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer" style="border-top: 1px solid var(--color-border); background-color: var(--color-bg-subtle); padding: var(--space-8) 0; text-align: center; color: var(--color-text-muted); font-size: var(--text-sm);">
+    <div class="container">
+      <p>&copy; 2026 SkyReserve. Final Project - Code Academy.</p>
+    </div>
+  </footer>
+
+  <!-- Toast Alerts Container -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- Scripts -->
+  <script type="module" src="js/flights.js"></script>
+</body>
+</html>
