@@ -27,6 +27,7 @@ public class FlightsController : BaseApiController
     /// </summary>
     /// <param name="query">Search criteria including routes, dates, passengers, price, and stops.</param>
     /// <returns>Standardized ApiResponse containing matching flights with available seat counts.</returns>
+    [HttpGet]
     [HttpGet("search")]
     [ProducesResponseType(typeof(ApiResponse<PagedResult<FlightDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]

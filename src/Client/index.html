@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/navbar.css">
   <link rel="stylesheet" href="css/toast.css">
+  <link rel="stylesheet" href="css/autocomplete.css">
   <style>
     .hero-banner {
       padding: var(--space-12) 0 var(--space-8);
@@ -95,21 +96,117 @@
         Müasir Web Speech API texnologiyası ilə Azərbaycan dilində səsli axtarış, real-vaxt oturacaq seçimi və təhlükəsiz bilet satışı platforması.
       </p>
 
-      <div class="card" style="max-width: 900px; margin: 0 auto; padding: var(--space-6); text-align: left;">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4);">
-          <h2 style="font-size: var(--text-xl); font-weight: var(--font-weight-bold); color: var(--color-navy); margin: 0;">
-            ✈️ Uçuş Axtarışı
-          </h2>
-          <span class="badge badge-info">Gün 21-də tam inteqrasiya olunacaq</span>
-        </div>
-        <p style="color: var(--color-text-muted); font-size: var(--text-sm); margin-bottom: var(--space-6);">
-          Bakı (GYD), İstanbul (IST/SAW), Dubay (DXB), London (LHR), Frankfurt (FRA) və Nyu-York (JFK) istiqamətlərində birbaşa və ya tranzit uçuşlar.
-        </p>
+      <!-- Flight Search Form Card -->
+      <div class="search-card-hero">
+        <form id="flight-search-form" novalidate>
+          <div class="search-form-grid">
+            <!-- Origin (Departure) -->
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="origin-input" class="form-label">
+                Haradan (Çıxış)
+                <span class="required" aria-hidden="true">*</span>
+              </label>
+              <div class="autocomplete-wrapper">
+                <input
+                  type="text"
+                  id="origin-input"
+                  class="form-input"
+                  placeholder="Şəhər və ya aeroport..."
+                  autocomplete="off"
+                  required
+                />
+                <input type="hidden" id="origin-id" name="departureAirportId" />
+              </div>
+              <div class="form-error" id="origin-error" role="alert"></div>
+            </div>
 
-        <div style="display: flex; gap: var(--space-4); flex-wrap: wrap;">
-          <a href="login.html" class="btn btn-outline" id="hero-login-link">Daxil ol</a>
-          <a href="register.html" class="btn btn-primary" id="hero-register-link">Qeydiyyatdan keç</a>
-        </div>
+            <!-- Swap Button -->
+            <div class="swap-wrapper">
+              <button
+                type="button"
+                class="btn-swap"
+                id="btn-swap-airports"
+                title="Çıxış və təyinat yerlərini dəyiş"
+                aria-label="Çıxış və təyinat yerlərini dəyiş"
+              >
+                ⇄
+              </button>
+            </div>
+
+            <!-- Destination (Arrival) -->
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="dest-input" class="form-label">
+                Haraya (Təyinat)
+                <span class="required" aria-hidden="true">*</span>
+              </label>
+              <div class="autocomplete-wrapper">
+                <input
+                  type="text"
+                  id="dest-input"
+                  class="form-input"
+                  placeholder="Şəhər və ya aeroport..."
+                  autocomplete="off"
+                  required
+                />
+                <input type="hidden" id="dest-id" name="arrivalAirportId" />
+              </div>
+              <div class="form-error" id="dest-error" role="alert"></div>
+            </div>
+
+            <!-- Date Picker -->
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="departure-date" class="form-label">
+                Uçuş tarixi
+                <span class="required" aria-hidden="true">*</span>
+              </label>
+              <input
+                type="date"
+                id="departure-date"
+                name="departureDate"
+                class="form-input"
+                required
+              />
+              <div class="form-error" id="date-error" role="alert"></div>
+            </div>
+
+            <!-- Passenger Stepper -->
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label">Sərnişin sayı</label>
+              <div class="stepper-group">
+                <button
+                  type="button"
+                  class="stepper-btn"
+                  id="btn-passenger-minus"
+                  aria-label="Sərnişin sayını bir nəfər azalt"
+                >
+                  −
+                </button>
+                <span class="stepper-value" id="passenger-display">1 sərnişin</span>
+                <button
+                  type="button"
+                  class="stepper-btn"
+                  id="btn-passenger-plus"
+                  aria-label="Sərnişin sayını bir nəfər artır"
+                >
+                  +
+                </button>
+                <input type="hidden" id="passenger-count" name="passengersCount" value="1" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Footer with Speech hint and Submit -->
+          <div class="search-form-footer">
+            <div class="voice-search-hint">
+              <span class="mic-icon" aria-hidden="true">🎙️</span>
+              <span>Tezliklə: "Bakıdan İstanbula sabah 2 bilet" səsli axtarışı</span>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg" id="btn-search-flights">
+              ✈️ Uçuşları Axtar
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   </section>
@@ -156,24 +253,13 @@
   <!-- Scripts -->
   <script type="module">
     import { initNavbar } from './js/components/navbar.js';
-    import { auth } from './js/auth.js';
+    import { initFlightSearchForm } from './js/components/search-form.js';
 
     // Initialize Navbar
     initNavbar('#navbar-container');
 
-    // Update hero buttons if already logged in
-    const user = auth.getUser();
-    if (user) {
-      const loginLink = document.getElementById('hero-login-link');
-      const registerLink = document.getElementById('hero-register-link');
-      if (loginLink) {
-        loginLink.href = 'my-trips.html';
-        loginLink.textContent = 'Biletlərimə bax';
-      }
-      if (registerLink) {
-        registerLink.style.display = 'none';
-      }
-    }
+    // Initialize Flight Search Form
+    initFlightSearchForm('#flight-search-form');
   </script>
 </body>
 </html>

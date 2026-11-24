@@ -15,7 +15,8 @@ export const API_CONFIG = {
     REVOKE_TOKEN: `${API_BASE_URL}/api/v1/auth/revoke-token`,
 
     // Flights & Search
-    FLIGHTS_SEARCH: `${API_BASE_URL}/api/v1/flights`,
+    FLIGHTS_SEARCH: `${API_BASE_URL}/api/v1/flights/search`,
+    FLIGHTS: `${API_BASE_URL}/api/v1/flights`,
     FLIGHT_DETAILS: (id) => `${API_BASE_URL}/api/v1/flights/${id}`,
     SEAT_MAP: (id) => `${API_BASE_URL}/api/v1/flights/${id}/seatmap`,
     QUOTE: (id) => `${API_BASE_URL}/api/v1/flights/${id}/quote`,
