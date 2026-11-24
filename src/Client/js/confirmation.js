@@ -1,0 +1,467 @@
+/**
+ * SkyReserve - Booking Confirmation Controller (F6)
+ * Renders confirmed booking itinerary, PNR, passengers, seats, payment receipt, and print view.
+ * Conforms to taste-skill guidelines: clean, accessible, pure vanilla ES6+.
+ */
+
+import { initNavbar } from './components/navbar.js';
+import { toast } from './components/toast.js';
+import { http } from './api/http.js';
+import { API_CONFIG } from './api/config.js';
+import { auth } from './auth.js';
+
+class ConfirmationApp {
+  constructor() {
+    this.pnrCode = '';
+    this.bookingData = null;
+
+    // Elements
+    this.loadingEl = document.getElementById('loading-indicator');
+    this.bookingContentEl = document.getElementById('booking-content');
+    this.pnrLookupFallbackEl = document.getElementById('pnr-lookup-fallback');
+    this.pnrLookupFormEl = document.getElementById('pnr-lookup-form');
+    this.lookupLastNameEl = document.getElementById('lookup-last-name');
+    this.lookupErrorEl = document.getElementById('lookup-error');
+
+    // PNR Display
+    this.pnrCodeDisplayEl = document.getElementById('pnr-code-display');
+    this.btnCopyPnrEl = document.getElementById('btn-copy-pnr');
+    this.copyTextEl = document.getElementById('copy-text');
+    this.pnrStatusBadgeEl = document.getElementById('pnr-status-badge');
+    this.pnrCreatedDateEl = document.getElementById('pnr-created-date');
+
+    // Itinerary
+    this.itineraryAirlineEl = document.getElementById('itinerary-airline');
+    this.itineraryFlightNumberEl = document.getElementById('itinerary-flight-number');
+    this.itineraryAircraftEl = document.getElementById('itinerary-aircraft');
+
+    this.itineraryDepTimeEl = document.getElementById('itinerary-dep-time');
+    this.itineraryDepCodeEl = document.getElementById('itinerary-dep-code');
+    this.itineraryDepCityEl = document.getElementById('itinerary-dep-city');
+    this.itineraryDepDateEl = document.getElementById('itinerary-dep-date');
+
+    this.itineraryDurationEl = document.getElementById('itinerary-duration');
+
+    this.itineraryArrTimeEl = document.getElementById('itinerary-arr-time');
+    this.itineraryArrCodeEl = document.getElementById('itinerary-arr-code');
+    this.itineraryArrCityEl = document.getElementById('itinerary-arr-city');
+    this.itineraryArrDateEl = document.getElementById('itinerary-arr-date');
+
+    // Passengers & Seats
+    this.passengersTableBodyEl = document.getElementById('passengers-table-body');
+
+    // Payment & Contact
+    this.paymentStatusDisplayEl = document.getElementById('payment-status-display');
+    this.paymentMethodDisplayEl = document.getElementById('payment-method-display');
+    this.paymentRefDisplayEl = document.getElementById('payment-ref-display');
+    this.paymentTotalDisplayEl = document.getElementById('payment-total-display');
+    this.contactEmailDisplayEl = document.getElementById('contact-email-display');
+    this.contactPhoneDisplayEl = document.getElementById('contact-phone-display');
+
+    // Print Button
+    this.btnPrintTicketEl = document.getElementById('btn-print-ticket');
+  }
+
+  async init() {
+    initNavbar('#navbar-container');
+
+    const params = new URLSearchParams(window.location.search);
+    this.pnrCode = (params.get('pnr') || '').trim().toUpperCase();
+
+    if (!this.pnrCode) {
+      toast.error('PNR kodu tapılmadı. Ana səhifəyə yönləndirilirsiniz.');
+      setTimeout(() => {
+        window.location.href = 'index.html';
+      }, 2000);
+      return;
+    }
+
+    this.bindEvents();
+    await this.loadBookingData();
+  }
+
+  bindEvents() {
+    // Copy PNR handler
+    if (this.btnCopyPnrEl) {
+      this.btnCopyPnrEl.addEventListener('click', () => this.copyPnrToClipboard());
+    }
+
+    // Print handler
+    if (this.btnPrintTicketEl) {
+      this.btnPrintTicketEl.addEventListener('click', () => {
+        window.print();
+      });
+    }
+
+    // Fallback lookup form handler
+    if (this.pnrLookupFormEl) {
+      this.pnrLookupFormEl.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await this.handleManualLookup();
+      });
+    }
+  }
+
+  async loadBookingData() {
+    this.showLoading(true);
+
+    try {
+      // 1. Check if user is authenticated and fetch from MY_BOOKINGS
+      if (auth.isAuthenticated()) {
+        try {
+          const myBookingsResponse = await http.get(`${API_CONFIG.ENDPOINTS.MY_BOOKINGS}?pageSize=50`);
+          if (myBookingsResponse && myBookingsResponse.items && myBookingsResponse.items.length > 0) {
+            const matched = myBookingsResponse.items.find(
+              (b) => (b.pnrCode || '').toUpperCase() === this.pnrCode
+            );
+            if (matched) {
+              this.bookingData = matched;
+              this.renderBooking();
+              this.showLoading(false);
+              return;
+            }
+          }
+        } catch (myErr) {
+          console.warn('Could not fetch user bookings via /my:', myErr);
+        }
+      }
+
+      // 2. Check sessionStorage for latest booking
+      let sessionData = null;
+      try {
+        const raw = sessionStorage.getItem('skyreserve_latest_booking');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if ((parsed.pnrCode || '').toUpperCase() === this.pnrCode) {
+            sessionData = parsed;
+          }
+        }
+      } catch (e) {
+        console.warn('Could not parse sessionStorage booking:', e);
+      }
+
+      // 3. If we have passenger last name from sessionData, query GET BOOKING_BY_PNR
+      if (sessionData && sessionData.passengers && sessionData.passengers.length > 0) {
+        const lastName = sessionData.passengers[0].lastName;
+        try {
+          const pnrLookupResponse = await http.get(
+            `${API_CONFIG.ENDPOINTS.BOOKING_BY_PNR}/${encodeURIComponent(this.pnrCode)}?lastName=${encodeURIComponent(lastName)}`
+          );
+          if (pnrLookupResponse) {
+            this.bookingData = pnrLookupResponse;
+            this.renderBooking();
+            this.showLoading(false);
+            return;
+          }
+        } catch (pnrErr) {
+          console.warn('Could not fetch booking by PNR query:', pnrErr);
+        }
+
+        // Fallback: render from sessionStorage cached object directly
+        this.renderFromSessionData(sessionData);
+        this.showLoading(false);
+        return;
+      }
+
+      // 4. If neither authenticated nor sessionStorage has the passenger last name, show manual lookup prompt
+      this.showLoading(false);
+      this.showLookupFallback(true);
+    } catch (err) {
+      console.error('Fatal error loading confirmation booking:', err);
+      this.showLoading(false);
+      this.showLookupFallback(true);
+    }
+  }
+
+  async handleManualLookup() {
+    if (!this.lookupLastNameEl) return;
+    const lastName = this.lookupLastNameEl.value.trim();
+
+    if (!lastName) {
+      this.showLookupError('Zəhmət olmasa sərnişinin soyadını daxil edin.');
+      return;
+    }
+
+    this.showLookupError(null);
+    const submitBtn = document.getElementById('btn-lookup-submit');
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Yoxlanılır...';
+    }
+
+    try {
+      const response = await http.get(
+        `${API_CONFIG.ENDPOINTS.BOOKING_BY_PNR}/${encodeURIComponent(this.pnrCode)}?lastName=${encodeURIComponent(lastName)}`
+      );
+
+      if (response) {
+        this.bookingData = response;
+        this.showLookupFallback(false);
+        this.renderBooking();
+        toast.success('Bilet məlumatları tapıldı.');
+      } else {
+        this.showLookupError('Qeyd olunan PNR və soyada uyğun aktiv rezervasiya tapılmadı.');
+      }
+    } catch (err) {
+      console.error('Lookup failed:', err);
+      this.showLookupError(err.message || 'PNR və ya soyad uyğun gəlmir. Zəhmət olmasa təkrar yoxlayın.');
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Bax';
+      }
+    }
+  }
+
+  renderBooking() {
+    if (!this.bookingData) return;
+
+    const b = this.bookingData;
+
+    // 1. PNR Details
+    if (this.pnrCodeDisplayEl) this.pnrCodeDisplayEl.textContent = b.pnrCode;
+    if (this.pnrStatusBadgeEl) {
+      const statusText = b.status === 'Confirmed' ? 'Təsdiqləndi' : b.status;
+      this.pnrStatusBadgeEl.textContent = statusText;
+    }
+
+    const createdDate = b.createdAtUtc ? new Date(b.createdAtUtc) : new Date();
+    if (this.pnrCreatedDateEl) {
+      this.pnrCreatedDateEl.textContent = `Sifariş tarixi: ${this.formatDateTime(createdDate)}`;
+    }
+
+    // 2. Flight / Itinerary
+    if (this.itineraryAirlineEl) this.itineraryAirlineEl.textContent = b.airlineName || 'SkyReserve Airlines';
+    if (this.itineraryFlightNumberEl) this.itineraryFlightNumberEl.textContent = b.flightNumber || '---';
+    if (this.itineraryAircraftEl) this.itineraryAircraftEl.textContent = b.aircraftModel ? `Təyyarə: ${b.aircraftModel}` : '';
+
+    const depDate = b.departureTimeUtc ? new Date(b.departureTimeUtc) : null;
+    const arrDate = b.arrivalTimeUtc ? new Date(b.arrivalTimeUtc) : null;
+
+    if (depDate) {
+      if (this.itineraryDepTimeEl) this.itineraryDepTimeEl.textContent = this.formatTimeOnly(depDate);
+      if (this.itineraryDepCodeEl) this.itineraryDepCodeEl.textContent = b.departureAirportCode;
+      if (this.itineraryDepCityEl) this.itineraryDepCityEl.textContent = `${b.departureCity || ''} (${b.departureAirportName || ''})`;
+      if (this.itineraryDepDateEl) this.itineraryDepDateEl.textContent = this.formatDateOnly(depDate);
+    }
+
+    if (arrDate) {
+      if (this.itineraryArrTimeEl) this.itineraryArrTimeEl.textContent = this.formatTimeOnly(arrDate);
+      if (this.itineraryArrCodeEl) this.itineraryArrCodeEl.textContent = b.arrivalAirportCode;
+      if (this.itineraryArrCityEl) this.itineraryArrCityEl.textContent = `${b.arrivalCity || ''} (${b.arrivalAirportName || ''})`;
+      if (this.itineraryArrDateEl) this.itineraryArrDateEl.textContent = this.formatDateOnly(arrDate);
+    }
+
+    if (depDate && arrDate && this.itineraryDurationEl) {
+      const diffMs = arrDate - depDate;
+      const totalMinutes = Math.max(0, Math.floor(diffMs / (1000 * 60)));
+      const hours = Math.floor(totalMinutes / 60);
+      const minutes = totalMinutes % 60;
+      this.itineraryDurationEl.textContent = `${hours} saat ${minutes} dəq`;
+    }
+
+    // 3. Passengers & Seats Table
+    if (this.passengersTableBodyEl) {
+      this.passengersTableBodyEl.innerHTML = '';
+
+      const tickets = b.tickets || [];
+      tickets.forEach((ticket, idx) => {
+        const tr = document.createElement('tr');
+        const classAz = ticket.seatClass === 'Business' ? 'Biznes' : 'Ekonom';
+        const priceStr = Number(ticket.price || 0).toFixed(2);
+
+        tr.innerHTML = `
+          <td><strong>${idx + 1}</strong></td>
+          <td>
+            <strong>${this.escapeHtml(ticket.passengerFirstName)} ${this.escapeHtml(ticket.passengerLastName)}</strong>
+          </td>
+          <td>${this.escapeHtml(ticket.passportNumber)}</td>
+          <td>
+            <span class="seat-pill">${this.escapeHtml(ticket.seatNumber)}</span>
+          </td>
+          <td>${classAz}</td>
+          <td style="font-family: var(--font-mono, monospace); font-size: var(--text-xs); color: var(--color-text-muted);">
+            ${this.escapeHtml(ticket.ticketNumber || `${b.pnrCode}-${idx + 1}`)}
+          </td>
+          <td style="text-align: right; font-weight: var(--font-weight-bold);">
+            ${priceStr} AZN
+          </td>
+        `;
+        this.passengersTableBodyEl.appendChild(tr);
+      });
+    }
+
+    // 4. Payment & Contact Summary
+    if (this.paymentStatusDisplayEl) {
+      this.paymentStatusDisplayEl.textContent = 'Ödənildi ✓';
+    }
+
+    if (this.paymentMethodDisplayEl) {
+      const method = b.payment?.paymentMethod || 'Bank Kartı (Visa/Mastercard)';
+      this.paymentMethodDisplayEl.textContent = method;
+    }
+
+    if (this.paymentRefDisplayEl) {
+      const ref = b.payment?.transactionReference || `TXN-${b.pnrCode}`;
+      this.paymentRefDisplayEl.textContent = ref;
+    }
+
+    if (this.paymentTotalDisplayEl) {
+      const total = Number(b.totalAmount || 0).toFixed(2);
+      this.paymentTotalDisplayEl.textContent = `${total} AZN`;
+    }
+
+    if (this.contactEmailDisplayEl) {
+      this.contactEmailDisplayEl.textContent = b.contactEmail || '---';
+    }
+
+    if (this.contactPhoneDisplayEl) {
+      this.contactPhoneDisplayEl.textContent = b.contactPhone || '---';
+    }
+
+    // Show content
+    if (this.bookingContentEl) {
+      this.bookingContentEl.classList.remove('hidden');
+    }
+  }
+
+  renderFromSessionData(session) {
+    if (!session) return;
+
+    const flight = session.flight || {};
+    const depAirport = flight.departureAirport || {};
+    const arrAirport = flight.arrivalAirport || {};
+
+    this.bookingData = {
+      pnrCode: session.pnrCode,
+      status: 'Confirmed',
+      totalAmount: session.totalAmount,
+      contactEmail: session.contact?.email || '',
+      contactPhone: session.contact?.phone || '',
+      createdAtUtc: session.timestamp || new Date().toISOString(),
+      airlineName: flight.airline?.name || 'Azerbaijan Airlines (AZAL)',
+      flightNumber: flight.flightNumber || '---',
+      aircraftModel: flight.aircraftModel || '',
+      departureAirportCode: depAirport.code || 'GYD',
+      departureAirportName: depAirport.name || 'Heydar Aliyev International Airport',
+      departureCity: depAirport.city || 'Baku',
+      arrivalAirportCode: arrAirport.code || 'IST',
+      arrivalAirportName: arrAirport.name || 'Istanbul Airport',
+      arrivalCity: arrAirport.city || 'Istanbul',
+      departureTimeUtc: flight.departureTimeUtc,
+      arrivalTimeUtc: flight.arrivalTimeUtc,
+      tickets: (session.passengers || []).map((p, idx) => ({
+        ticketNumber: `${session.pnrCode}-${idx + 1}`,
+        passengerFirstName: p.firstName,
+        passengerLastName: p.lastName,
+        passportNumber: p.passportNumber,
+        seatNumber: p.seatNumber || `Seat ${idx + 1}`,
+        seatClass: 'Economy',
+        price: session.totalAmount / (session.passengers.length || 1)
+      })),
+      payment: {
+        paymentMethod: 'Bank Kartı',
+        transactionReference: `TXN-${session.pnrCode}`,
+        status: 'Success'
+      }
+    };
+
+    this.renderBooking();
+  }
+
+  copyPnrToClipboard() {
+    if (!this.pnrCode) return;
+
+    navigator.clipboard
+      .writeText(this.pnrCode)
+      .then(() => {
+        if (this.copyTextEl) this.copyTextEl.textContent = 'Kopyalandı! ✓';
+        toast.success(`PNR kodu kopyalandı: ${this.pnrCode}`);
+        setTimeout(() => {
+          if (this.copyTextEl) this.copyTextEl.textContent = 'Kopyala';
+        }, 2000);
+      })
+      .catch((err) => {
+        console.error('Clipboard copy failed:', err);
+        toast.error('Kopyalama uğursuz oldu. Kodu əllə seçin: ' + this.pnrCode);
+      });
+  }
+
+  showLoading(isLoading) {
+    if (this.loadingEl) {
+      if (isLoading) {
+        this.loadingEl.classList.remove('hidden');
+        this.loadingEl.style.display = 'block';
+      } else {
+        this.loadingEl.classList.add('hidden');
+        this.loadingEl.style.display = 'none';
+      }
+    }
+  }
+
+  showLookupFallback(show) {
+    if (this.pnrLookupFallbackEl) {
+      if (show) {
+        this.pnrLookupFallbackEl.classList.remove('hidden');
+        this.pnrLookupFallbackEl.style.display = 'block';
+      } else {
+        this.pnrLookupFallbackEl.classList.add('hidden');
+        this.pnrLookupFallbackEl.style.display = 'none';
+      }
+    }
+  }
+
+  showLookupError(msg) {
+    if (this.lookupErrorEl) {
+      if (msg) {
+        this.lookupErrorEl.textContent = msg;
+        this.lookupErrorEl.classList.remove('hidden');
+      } else {
+        this.lookupErrorEl.textContent = '';
+        this.lookupErrorEl.classList.add('hidden');
+      }
+    }
+  }
+
+  formatDateOnly(date) {
+    const months = [
+      'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'İyun',
+      'İyul', 'Avqust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'
+    ];
+    return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+  }
+
+  formatTimeOnly(date) {
+    return new Intl.DateTimeFormat('az-AZ', {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'Asia/Baku',
+      hour12: false
+    }).format(date);
+  }
+
+  formatDateTime(date) {
+    const months = [
+      'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'İyun',
+      'İyul', 'Avqust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'
+    ];
+    const timeStr = this.formatTimeOnly(date);
+    return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}, ${timeStr}`;
+  }
+
+  escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+}
+
+// Instantiate and start on DOMContentLoaded
+document.addEventListener('DOMContentLoaded', () => {
+  const app = new ConfirmationApp();
+  app.init();
+});
