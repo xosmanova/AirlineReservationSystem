@@ -422,6 +422,27 @@
   color: var(--color-primary);
 }
 
+.selected-seat-remove {
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: var(--space-1);
+  margin-left: var(--space-2);
+  line-height: 1;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.selected-seat-remove:hover {
+  color: var(--color-danger);
+  background-color: rgba(239, 68, 68, 0.1);
+}
+
 .no-seats-selected {
   font-size: var(--text-xs);
   color: var(--color-text-muted);

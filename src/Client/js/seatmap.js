@@ -314,6 +314,7 @@ class SeatMapApp {
       'aria-label',
       `Oturacaq ${seat.seatNumber}, ${classAz} sinif, ${seat.price.toFixed(2)} AZN, ${statusAz}`
     );
+    btn.setAttribute('aria-pressed', isHeldByMe ? 'true' : 'false');
 
     // Inner number label & Tooltip
     btn.innerHTML = `
@@ -337,10 +338,11 @@ class SeatMapApp {
       this.selectedSeats.delete(seat.id);
       btnEl.classList.remove('seat-selected');
       btnEl.classList.add('seat-available');
+      btnEl.setAttribute('aria-pressed', 'false');
     } else {
       if (this.selectedSeats.size >= this.passengersCount) {
         toast.warning(
-          `Siz maksimum ${this.passengersCount} sərnişin üçün yer seçə bilərsiniz. Əlavə yer seçmək üçün əvvəlki seçimlərdən birini ləğv edin.`
+          `Siz maksimum ${this.passengersCount} sərnişin üçün yer seçə bilərsiniz. Yeni yer seçmək üçün əvvəlki seçimlərdən birini ləğv edin.`
         );
         return;
       }
@@ -348,6 +350,22 @@ class SeatMapApp {
       this.selectedSeats.set(seat.id, seat);
       btnEl.classList.add('seat-selected');
       btnEl.classList.remove('seat-available');
+      btnEl.setAttribute('aria-pressed', 'true');
+    }
+
+    this.updateSelectionSummary();
+  }
+
+  removeSeatSelection(seatId) {
+    if (!this.selectedSeats.has(seatId)) return;
+
+    this.selectedSeats.delete(seatId);
+
+    const btnEl = document.getElementById(`seat-${seatId}`);
+    if (btnEl) {
+      btnEl.classList.remove('seat-selected');
+      btnEl.classList.add('seat-available');
+      btnEl.setAttribute('aria-pressed', 'false');
     }
 
     this.updateSelectionSummary();
@@ -374,11 +392,36 @@ class SeatMapApp {
         this.selectedSeats.forEach((seat) => {
           const pill = document.createElement('div');
           pill.className = 'selected-seat-pill';
-          const classAz = seat.seatClass === 'Business' ? 'Biznes' : 'Ekonom';
+          const isBiz = seat.seatClass === 'Business';
+          const classAz = isBiz ? 'Biznes' : 'Ekonom';
+
           pill.innerHTML = `
-            <span class="selected-seat-id">${seat.seatNumber} (${classAz})</span>
-            <span class="selected-seat-price">${seat.price.toFixed(2)} ₼</span>
+            <div style="display: flex; align-items: center; gap: var(--space-2);">
+              <span class="selected-seat-id">${seat.seatNumber}</span>
+              <span class="badge ${isBiz ? 'badge-warning' : 'badge-subtle'}" style="font-size: 10px; padding: 2px 6px;">
+                ${classAz}
+              </span>
+            </div>
+            <div style="display: flex; align-items: center;">
+              <span class="selected-seat-price">${seat.price.toFixed(2)} ₼</span>
+              <button
+                type="button"
+                class="selected-seat-remove"
+                data-seat-id="${seat.id}"
+                aria-label="Oturacaq ${seat.seatNumber} seçimini ləğv et"
+                title="Seçimi ləğv et"
+              >✕</button>
+            </div>
           `;
+
+          const removeBtn = pill.querySelector('.selected-seat-remove');
+          if (removeBtn) {
+            removeBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              this.removeSeatSelection(seat.id);
+            });
+          }
+
           this.selectedSeatsContainerEl.appendChild(pill);
         });
       }
@@ -396,7 +439,14 @@ class SeatMapApp {
 
     // Continue button state
     if (this.btnContinueEl) {
-      this.btnContinueEl.disabled = selectedCount !== this.passengersCount;
+      if (selectedCount === this.passengersCount) {
+        this.btnContinueEl.disabled = false;
+        this.btnContinueEl.textContent = `Davam et və Yeri Kilidlə (${totalPrice.toFixed(2)} ₼)`;
+      } else {
+        this.btnContinueEl.disabled = true;
+        const remaining = this.passengersCount - selectedCount;
+        this.btnContinueEl.textContent = `Davam et və Yeri Kilidlə (Daha ${remaining} yer seçin)`;
+      }
     }
   }
 
