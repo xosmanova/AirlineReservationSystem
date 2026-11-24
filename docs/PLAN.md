@@ -257,9 +257,9 @@ Format: **Branch**, **Tapşırıqlar**, **Commit-lər**, **Bitmə meyarı**. Hə
 
 ### Gün 24: My Trips (F7)
 **Branch:** `feat/client-my-trips`
-- [ ] Tab-lar: gələcək, keçmiş, ləğv edilmiş; kartlar, detal modalı
-- [ ] Ləğv axını: `cancel-preview` göstər, təsdiq al, `cancel`, siyahını yenilə
-- [ ] PNR + soyad ilə axtarış qutusu (giriş tələb etməyən baxış)
+- [x] Tab-lar: gələcək, keçmiş, ləğv edilmiş; kartlar, detal modalı
+- [x] Ləğv axını: `cancel-preview` göstər, təsdiq al, `cancel`, siyahını yenilə
+- [x] PNR + soyad ilə axtarış qutusu (giriş tələb etməyən baxış)
 **Commit-lər:** `feat(client): add my trips page with tabs`, `feat(client): add booking details and cancellation flow`, `feat(client): add pnr lookup`
 **Bitmə meyarı:** bilet alıb görmək və ləğv etmək mümkündür.
 
