@@ -66,6 +66,10 @@ class CheckoutApp {
     this.cardCvvErrorEl = document.getElementById('card-cvv-error');
     this.cardBrandIconEl = document.getElementById('card-brand-icon');
 
+    this.paymentErrorBannerEl = document.getElementById('payment-error-banner');
+    this.paymentErrorTitleEl = document.getElementById('payment-error-title');
+    this.paymentErrorMessageEl = document.getElementById('payment-error-message');
+
     this.summaryRouteEl = document.getElementById('summary-route');
     this.summaryMetaEl = document.getElementById('summary-meta');
     this.summaryDateTimeDisplayEl = document.getElementById('summary-datetime-display');
@@ -133,6 +137,13 @@ class CheckoutApp {
         e.target.value = e.target.value.replace(/\D/g, '').substring(0, 4);
       });
     }
+
+    // Clear payment error banner when editing card fields
+    [this.cardHolderEl, this.cardNumberEl, this.cardExpiryEl, this.cardCvvEl].forEach((el) => {
+      if (el) {
+        el.addEventListener('input', () => this.clearPaymentError());
+      }
+    });
 
     window.addEventListener('beforeunload', () => {
       this.clearHoldTimer();
@@ -625,19 +636,51 @@ class CheckoutApp {
 
       if (err.status === 409) {
         toast.error(err.message || 'Rezervasiyanın vaxtı bitib və ya qiymət dəyişib.');
-        if (err.message && err.message.toLowerCase().includes('hold')) {
-          setTimeout(() => {
-            window.location.href = `seatmap.html?flightId=${this.flightId}&passengers=${this.passengersCount}`;
-          }, 2000);
+        if (err.message && (err.message.toLowerCase().includes('hold') || err.message.toLowerCase().includes('expired'))) {
+          this.showFatalError(
+            'Oturacaq rezervasiyasının 10 dəqiqəlik vaxtı bitdi. Zəhmət olmasa xəritədən yenidən yer seçin.',
+            `seatmap.html?flightId=${this.flightId}&passengers=${this.passengersCount}`,
+            'Oturacaq seçiminə qayıt'
+          );
+        } else if (err.message && err.message.toLowerCase().includes('price')) {
+          this.showPaymentError('Uçuşun bilet qiyməti dəyişdi. Məlumatlar yenilənir...', 'Qiymət Dəyişikliyi');
+          setTimeout(() => this.loadCheckoutData(), 2000);
+        } else {
+          this.showPaymentError(err.message || 'Münaqişə baş verdi. Zəhmət olmasa təkrar cəhd edin.', 'Xəta (409)');
         }
       } else if (err.status === 400) {
         toast.error(err.message || 'Daxil edilən məlumatlarda xəta var.');
+        this.showPaymentError(err.message || 'Məlumatları düzgün daxil edin.', 'Forma Xətası');
+      } else if (err.status === 502) {
+        toast.error('Ödəniş şlüzü ilə əlaqə kəsildi (502 Bad Gateway). Zəhmət olmasa bir az sonra yenidən cəhd edin. Yerləriniz rezervdə qalır.');
+        this.showPaymentError('Ödəniş şlüzü ilə əlaqə kəsildi (502 Bad Gateway). Yerləriniz rezervdə saxlanılır, bir az sonra yenidən cəhd edin.', 'Şlüz Xətası (502)');
       } else {
-        toast.error(err.message || 'Ödəniş zamanı xəta baş verdi. Zəhmət olmasa kart məlumatlarını yoxlayın.');
+        toast.error(err.message || 'Ödəniş bank tərəfindən rədd edildi.');
+        this.showPaymentError(
+          err.message || 'Ödəniş bank tərəfindən rədd edildi. Zəhmət olmasa kart məlumatlarınızı yoxlayın və ya başqa kartla cəhd edin. Yerləriniz rezervdə saxlanılır.',
+          'Ödəniş Rədd Edildi'
+        );
       }
     } finally {
       this.isSubmitting = false;
       this.setButtonBusy(this.btnPayEl, false, `Ödənişi Tamamla (${this.expectedTotalAmount.toFixed(2)} ₼)`);
+    }
+  }
+
+  showPaymentError(message, title = 'Ödəniş rədd edildi') {
+    if (this.paymentErrorBannerEl) {
+      if (this.paymentErrorTitleEl) this.paymentErrorTitleEl.textContent = title;
+      if (this.paymentErrorMessageEl) this.paymentErrorMessageEl.textContent = message;
+      this.paymentErrorBannerEl.classList.remove('hidden');
+      this.paymentErrorBannerEl.style.display = 'flex';
+      this.paymentErrorBannerEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+
+  clearPaymentError() {
+    if (this.paymentErrorBannerEl) {
+      this.paymentErrorBannerEl.classList.add('hidden');
+      this.paymentErrorBannerEl.style.display = 'none';
     }
   }
 

@@ -108,6 +108,15 @@
             <span>Bank Kartı ilə Ödəniş</span>
           </h2>
           <div class="payment-card">
+            <!-- Payment Error Banner (Displayed when payment is declined) -->
+            <div class="alert alert-danger hidden" id="payment-error-banner" style="margin-bottom: var(--space-4);">
+              <span class="alert-icon" aria-hidden="true">✕</span>
+              <div class="alert-content">
+                <div class="alert-title" id="payment-error-title">Ödəniş rədd edildi</div>
+                <div class="alert-message" id="payment-error-message">Zəhmət olmasa kart məlumatlarını yoxlayın və ya başqa kartla cəhd edin. Yerləriniz rezervdə qalır.</div>
+              </div>
+            </div>
+
             <div class="form-group">
               <label for="card-holder" class="form-label">Kart sahibinin Adı və Soyadı *</label>
               <input type="text" id="card-holder" class="form-input" placeholder="AD SOYAD (kart üzərindəki kimi)" required autocomplete="cc-name" />
