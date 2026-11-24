@@ -1,0 +1,528 @@
+/**
+ * SkyReserve - Booking Confirmation Styles
+ * Conforms to taste-skill guidelines: clean, accessible, modern airline aesthetic.
+ * Pure Vanilla CSS - Zero external dependencies.
+ */
+
+.confirmation-container {
+  max-width: 860px;
+  margin: var(--space-8) auto var(--space-16);
+  padding: 0 var(--space-4);
+}
+
+/* ==========================================================================
+   1. Success Hero Section
+   ========================================================================== */
+.confirmation-hero {
+  text-align: center;
+  margin-bottom: var(--space-8);
+  animation: fadeIn 0.4s ease-out;
+}
+
+.success-badge-circle {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto var(--space-4);
+  background-color: var(--color-success-bg);
+  border: 2px solid var(--color-success);
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-success);
+  font-size: 36px;
+  box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.12);
+}
+
+.confirmation-title {
+  font-size: var(--text-3xl);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-navy);
+  margin-bottom: var(--space-2);
+}
+
+.confirmation-subtitle {
+  font-size: var(--text-base);
+  color: var(--color-text-muted);
+  max-width: 600px;
+  margin: 0 auto;
+  line-height: var(--leading-relaxed);
+}
+
+/* ==========================================================================
+   2. PNR Highlight Card
+   ========================================================================== */
+.pnr-card {
+  background: linear-gradient(135deg, var(--color-navy) 0%, #1e3a8a 100%);
+  color: #ffffff;
+  border-radius: var(--radius-xl);
+  padding: var(--space-6) var(--space-8);
+  margin-bottom: var(--space-8);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  box-shadow: var(--shadow-lg);
+  position: relative;
+  overflow: hidden;
+}
+
+.pnr-card::after {
+  content: '';
+  position: absolute;
+  top: -40px;
+  right: -40px;
+  width: 140px;
+  height: 140px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0) 70%);
+  border-radius: var(--radius-full);
+  pointer-events: none;
+}
+
+.pnr-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.pnr-label {
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: #93c5fd;
+  font-weight: var(--font-weight-semibold);
+}
+
+.pnr-code-wrapper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.pnr-code-text {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-3xl);
+  font-weight: var(--font-weight-extrabold);
+  letter-spacing: 4px;
+  color: #ffffff;
+}
+
+.btn-copy-pnr {
+  background-color: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+  border-radius: var(--radius-md);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.btn-copy-pnr:hover {
+  background-color: rgba(255, 255, 255, 0.25);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.pnr-status-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.pnr-status-badge {
+  background-color: var(--color-success);
+  color: #ffffff;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.pnr-date {
+  font-size: var(--text-xs);
+  color: #bfdbfe;
+}
+
+/* ==========================================================================
+   3. Boarding Pass / Itinerary Card
+   ========================================================================== */
+.ticket-card {
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: var(--space-6);
+  overflow: hidden;
+}
+
+.ticket-header {
+  background-color: var(--color-bg-subtle);
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.airline-badge-info {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.airline-name {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+}
+
+.flight-number-tag {
+  background-color: var(--color-primary-light);
+  color: var(--color-primary);
+  font-weight: var(--font-weight-bold);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+}
+
+.aircraft-model {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+/* Route visualization */
+.flight-route-body {
+  padding: var(--space-6) var(--space-8);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.route-endpoint {
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+}
+
+.endpoint-time {
+  font-size: var(--text-2xl);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-navy);
+}
+
+.endpoint-code {
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+}
+
+.endpoint-city {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-main);
+}
+
+.endpoint-date {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  margin-top: var(--space-1);
+}
+
+.route-middle {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 var(--space-4);
+  max-width: 280px;
+}
+
+.flight-duration-label {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-medium);
+  margin-bottom: var(--space-1);
+}
+
+.flight-line {
+  width: 100%;
+  height: 2px;
+  background-color: var(--color-border);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.flight-plane-icon {
+  background-color: var(--color-bg-card);
+  padding: 0 var(--space-2);
+  color: var(--color-primary);
+  font-size: var(--text-sm);
+}
+
+.flight-type-badge {
+  font-size: var(--text-xs);
+  color: var(--color-success);
+  font-weight: var(--font-weight-semibold);
+  margin-top: var(--space-1);
+}
+
+/* ==========================================================================
+   4. Passengers & Seats Card
+   ========================================================================== */
+.card-section-title {
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+  margin-bottom: var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.passengers-table-wrapper {
+  overflow-x: auto;
+}
+
+.passengers-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.passengers-table th {
+  text-align: left;
+  background-color: var(--color-bg-muted);
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.passengers-table td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-main);
+  vertical-align: middle;
+}
+
+.passengers-table tr:last-child td {
+  border-bottom: none;
+}
+
+.seat-pill {
+  display: inline-block;
+  background-color: var(--color-primary-light);
+  color: var(--color-primary);
+  font-weight: var(--font-weight-bold);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono, monospace);
+}
+
+/* ==========================================================================
+   5. Payment & Order Breakdown
+   ========================================================================== */
+.summary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-6);
+  margin-bottom: var(--space-6);
+}
+
+.summary-card {
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-2) 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.summary-row.total {
+  border-top: 1px dashed var(--color-border);
+  margin-top: var(--space-2);
+  padding-top: var(--space-3);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+}
+
+.total-amount {
+  color: var(--color-primary);
+  font-size: var(--text-2xl);
+}
+
+/* ==========================================================================
+   6. Travel Notice Banner
+   ========================================================================== */
+.travel-notice {
+  background-color: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: var(--radius-lg);
+  padding: var(--space-4) var(--space-5);
+  margin-bottom: var(--space-8);
+  display: flex;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  color: #92400e;
+}
+
+.travel-notice-icon {
+  font-size: var(--text-lg);
+  flex-shrink: 0;
+}
+
+.travel-notice ul {
+  margin: var(--space-1) 0 0 var(--space-4);
+  padding: 0;
+}
+
+.travel-notice li {
+  margin-bottom: var(--space-1);
+}
+
+/* ==========================================================================
+   7. Action Buttons Bar
+   ========================================================================== */
+.action-buttons-bar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-top: var(--space-6);
+}
+
+/* Anonymous / Manual PNR Lookup Box */
+.lookup-prompt-card {
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+  max-width: 500px;
+  margin: var(--space-8) auto;
+  text-align: center;
+}
+
+/* ==========================================================================
+   8. Print Styles (@media print)
+   ========================================================================== */
+@media print {
+  /* Hide unwanted web elements */
+  #navbar-container,
+  .action-buttons-bar,
+  .btn-copy-pnr,
+  .travel-notice,
+  #toast-container,
+  footer {
+    display: none !important;
+  }
+
+  body {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    font-size: 12pt !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .confirmation-container {
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 15mm !important;
+  }
+
+  .pnr-card {
+    background: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+  }
+
+  .pnr-card::after {
+    display: none !important;
+  }
+
+  .pnr-code-text {
+    color: #ffffff !important;
+  }
+
+  .ticket-card,
+  .summary-card {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    page-break-inside: avoid;
+  }
+
+  .flight-route-body {
+    padding: 12pt !important;
+  }
+
+  .passengers-table th {
+    background-color: #f1f5f9 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .pnr-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .pnr-status-group {
+    align-items: flex-start;
+    width: 100%;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    padding-top: var(--space-3);
+  }
+
+  .flight-route-body {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+
+  .route-middle {
+    width: 100%;
+    max-width: 100%;
+    padding: var(--space-2) 0;
+  }
+
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .action-buttons-bar {
+    flex-direction: column;
+  }
+
+  .action-buttons-bar .btn {
+    width: 100%;
+  }
+}
