@@ -19,6 +19,7 @@ export const API_CONFIG = {
     FLIGHTS: `${API_BASE_URL}/api/v1/flights`,
     FLIGHT_DETAILS: (id) => `${API_BASE_URL}/api/v1/flights/${id}`,
     SEAT_MAP: (id) => `${API_BASE_URL}/api/v1/flights/${id}/seatmap`,
+    SEAT_MAP_STATUS: (id) => `${API_BASE_URL}/api/v1/flights/${id}/seatmap/status`,
     QUOTE: (id) => `${API_BASE_URL}/api/v1/flights/${id}/quote`,
     SEAT_HOLDS: (id) => `${API_BASE_URL}/api/v1/flights/${id}/holds`,
     MY_HOLDS: (id) => `${API_BASE_URL}/api/v1/flights/${id}/holds/mine`,
