@@ -546,9 +546,119 @@ class MyTripsApp {
     }
   }
 
-  initiateCancellation(bookingId) {
-    // Placeholder for Operation 3: Cancellation Flow
-    toast.info(`Rezervasiya ləğvi hazırlanır (ID: ${bookingId})...`);
+  async initiateCancellation(bookingId) {
+    const cancelBtn = this.tripsListEl ? this.tripsListEl.querySelector(`.btn-trip-cancel[data-booking-id="${bookingId}"]`) : null;
+    if (cancelBtn) {
+      cancelBtn.disabled = true;
+      cancelBtn.textContent = 'Hesablanır...';
+    }
+
+    try {
+      // 1. Fetch cancellation preview from backend
+      const preview = await http.get(API_CONFIG.ENDPOINTS.CANCEL_PREVIEW(bookingId));
+
+      if (!preview) {
+        toast.error('Ləğvetmə şərtlərini hesablamaq mümkün olmadı.');
+        return;
+      }
+
+      if (!preview.canCancel) {
+        const modal = new Modal({
+          title: `Ləğvetmə Mümkün Deyil — PNR: ${preview.pnrCode}`,
+          body: `
+            <div class="alert alert-danger" style="margin-bottom: var(--space-4);">
+              <span class="alert-icon">⚠️</span>
+              <div class="alert-content">
+                <div class="alert-title">Rezervasiya ləğv edilə bilməz</div>
+                <div class="alert-message">${this.escapeHtml(preview.reason || 'Aviaşirkətin qaydalarına əsasən bu uçuş üçün biletin ləğvi artıq mümkün deyil.')}</div>
+              </div>
+            </div>
+          `,
+          confirmText: 'Aydındır',
+          showCancel: false
+        });
+        modal.open();
+        return;
+      }
+
+      // 2. Open cancellation confirmation modal with itemized refund breakdown
+      const modalBody = `
+        <div>
+          <div class="alert alert-warning" style="margin-bottom: var(--space-4);">
+            <span class="alert-icon">⚠️</span>
+            <div class="alert-content">
+              <div class="alert-title">Diqqət: Bu əməliyyat geri qaytarılmır!</div>
+              <div class="alert-message">
+                Rezervasiyanı ləğv etdikdə təyin olunmuş bütün oturacaqlar dərhal azad ediləcək və biletləriniz ləğv olunacaq.
+              </div>
+            </div>
+          </div>
+
+          <div class="cancel-preview-box">
+            <div class="cancel-calc-row">
+              <span>İlkin Ödəniş Məbləği:</span>
+              <strong>${Number(preview.totalAmount || 0).toFixed(2)} AZN</strong>
+            </div>
+            <div class="cancel-calc-row">
+              <span>Cərimə / Rüsum (${100 - Number(preview.refundPercentage || 0)}%):</span>
+              <span style="color: var(--color-danger); font-weight: 600;">-${Number(preview.penaltyAmount || 0).toFixed(2)} AZN</span>
+            </div>
+            <div class="cancel-calc-row">
+              <span>Qaytarılma Faizi:</span>
+              <span class="badge badge-subtle">${preview.refundPercentage}%</span>
+            </div>
+            <div class="cancel-calc-row total-refund">
+              <span>Sizə Qaytarılacaq Məbləğ:</span>
+              <span>${Number(preview.refundAmount || 0).toFixed(2)} AZN</span>
+            </div>
+          </div>
+
+          <div style="font-size: var(--text-xs); color: var(--color-text-muted); line-height: 1.5;">
+            <strong>Aviaşirkətin qaydası:</strong> ${this.escapeHtml(preview.reason)}
+            <br>
+            Məbləğ ödəniş etdiyiniz bank kartına 3-5 iş günü ərzində qaytarılacaqdır.
+          </div>
+        </div>
+      `;
+
+      const modal = new Modal({
+        title: `Rezervasiyanı ləğv etmək istəyirsiniz? (PNR: ${preview.pnrCode})`,
+        body: modalBody,
+        confirmText: 'Bəli, Rezervasiyanı Ləğv Et',
+        cancelText: 'İmtina',
+        onConfirm: async () => {
+          try {
+            await http.post(API_CONFIG.ENDPOINTS.CANCEL_BOOKING(bookingId));
+            toast.success(`Rezervasiya uğurla ləğv edildi. Qaytarılacaq məbləğ: ${Number(preview.refundAmount || 0).toFixed(2)} AZN`);
+            
+            // Reload all bookings and switch to cancelled tab
+            await this.loadAllBookings();
+            this.switchTab('cancelled');
+          } catch (cancelErr) {
+            console.error('Cancellation failed:', cancelErr);
+            toast.error(cancelErr.message || 'Ləğv edilərkən xəta baş verdi.');
+          }
+        }
+      });
+
+      modal.open();
+      if (modal.backdropEl) {
+        modal.backdropEl.classList.add('modal-cancel-backdrop');
+        const confirmBtn = modal.backdropEl.querySelector('.btn-modal-confirm');
+        if (confirmBtn) {
+          confirmBtn.classList.remove('btn-primary');
+          confirmBtn.classList.add('btn-danger');
+        }
+      }
+    } catch (err) {
+      console.error('Failed to get cancel preview:', err);
+      toast.error(err.message || 'Ləğvetmə önbaxışı alına bilmədi.');
+    } finally {
+      if (cancelBtn) {
+        cancelBtn.disabled = false;
+        cancelBtn.textContent = 'Ləğv et';
+      }
+    }
   }
 
   showSkeleton(show) {
