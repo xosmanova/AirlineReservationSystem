@@ -121,3 +121,9 @@ p:last-child {
   white-space: nowrap;
   border-width: 0;
 }
+
+/* Visibility Utilities */
+.hidden {
+  display: none !important;
+}
+

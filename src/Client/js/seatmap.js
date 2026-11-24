@@ -1,0 +1,880 @@
+/**
+ * SkyReserve - Interactive Seat Map Module (Day 22)
+ * Renders stylized aircraft fuselage, seat grid, tooltips, and real-time selection summary.
+ */
+
+import { http } from './api/http.js';
+import { API_CONFIG } from './api/config.js';
+import { initNavbar } from './components/navbar.js';
+import { toast } from './components/toast.js';
+import { auth } from './auth.js';
+
+class SeatMapApp {
+  constructor() {
+    this.urlParams = new URLSearchParams(window.location.search);
+    this.flightId = parseInt(this.urlParams.get('flightId') || '0', 10);
+    this.passengersCount = Math.max(1, Math.min(9, parseInt(this.urlParams.get('passengers') || '1', 10)));
+
+    // State
+    this.flight = null;
+    this.seatMapData = null;
+    this.selectedSeats = new Map(); // seatId -> seatObject
+    this.holdTimerInterval = null;
+    this.holdExpiresAt = null;
+    this.pollingInterval = null;
+    this.isPollingActive = false;
+
+    // DOM Elements
+    this.summaryRouteEl = document.getElementById('summary-route');
+    this.summaryFlightNumberEl = document.getElementById('summary-flight-number');
+    this.summaryAircraftEl = document.getElementById('summary-aircraft');
+    this.summaryDateTimeEl = document.getElementById('summary-datetime');
+    this.summaryPassengersEl = document.getElementById('summary-passengers');
+    this.btnBackFlightsEl = document.getElementById('btn-back-flights');
+
+    this.loadingEl = document.getElementById('seatmap-loading');
+    this.errorEl = document.getElementById('seatmap-error');
+    this.errorTextEl = document.getElementById('seatmap-error-text');
+    this.btnRetryEl = document.getElementById('btn-retry-seatmap');
+    this.fuselageContainerEl = document.getElementById('fuselage-container');
+    this.cabinGridEl = document.getElementById('cabin-grid');
+
+    this.selectionCounterEl = document.getElementById('selection-counter');
+    this.selectedSeatsContainerEl = document.getElementById('selected-seats-container');
+    this.noSeatsPlaceholderEl = document.getElementById('no-seats-placeholder');
+    this.totalPriceValEl = document.getElementById('total-price-val');
+
+    this.btnContinueEl = document.getElementById('btn-continue');
+    this.btnCheckoutEl = document.getElementById('btn-checkout');
+    this.btnReleaseHoldEl = document.getElementById('btn-release-hold');
+
+    this.holdTimerCardEl = document.getElementById('hold-timer-card');
+    this.timerCountdownEl = document.getElementById('timer-countdown');
+
+    this.init();
+  }
+
+  async init() {
+    // Initialize common navigation
+    initNavbar('#navbar-container');
+
+    // Update back button link with search query if preserved
+    if (this.btnBackFlightsEl && document.referrer && document.referrer.includes('flights.html')) {
+      this.btnBackFlightsEl.href = document.referrer;
+    }
+
+    if (!this.flightId || isNaN(this.flightId)) {
+      this.showError('Uçuş nömrəsi tapılmadı və ya etibarsızdır. Zəhmət olmasa uçuş axtarışına qayıdın.');
+      return;
+    }
+
+    // Attach retry button listener
+    if (this.btnRetryEl) {
+      this.btnRetryEl.addEventListener('click', () => {
+        this.loadFlightAndSeatMap();
+      });
+    }
+
+    // Attach action button listeners (will be used in Operations 2 & 3)
+    this.setupEventListeners();
+
+    // Load initial data
+    await this.loadFlightAndSeatMap();
+  }
+
+  setupEventListeners() {
+    if (this.btnContinueEl) {
+      this.btnContinueEl.addEventListener('click', () => this.handleContinueToHold());
+    }
+
+    if (this.btnReleaseHoldEl) {
+      this.btnReleaseHoldEl.addEventListener('click', () => this.handleReleaseHolds());
+    }
+
+    if (this.btnCheckoutEl) {
+      this.btnCheckoutEl.addEventListener('click', () => this.handleProceedToCheckout());
+    }
+
+    this.setupVisibilityListener();
+    this.setupGridKeyboardNavigation();
+
+    window.addEventListener('beforeunload', () => {
+      this.stopPolling();
+      this.clearHoldTimer();
+    });
+  }
+
+  setupVisibilityListener() {
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        // Tab is hidden / backgrounded: pause polling to save bandwidth & battery
+        this.stopPolling();
+      } else {
+        // Tab restored: immediately poll once and resume 8-second interval
+        this.pollSeatStatus();
+        this.startPolling();
+      }
+    });
+  }
+
+  setupGridKeyboardNavigation() {
+    if (!this.cabinGridEl) return;
+
+    this.cabinGridEl.addEventListener('keydown', (e) => {
+      const target = e.target;
+      if (!target || !target.classList.contains('seat-btn')) return;
+
+      const rowEl = target.closest('.cabin-row');
+      if (!rowEl) return;
+
+      const currentRowNum = parseInt(rowEl.dataset.rowNumber, 10);
+      const seatNumber = target.dataset.seatNumber;
+      const colLetter = seatNumber.replace(/[0-9]/g, '');
+
+      let nextBtn = null;
+
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        const seatsInRow = Array.from(rowEl.querySelectorAll('.seat-btn'));
+        const idx = seatsInRow.indexOf(target);
+        if (idx !== -1 && idx < seatsInRow.length - 1) {
+          nextBtn = seatsInRow[idx + 1];
+        }
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const seatsInRow = Array.from(rowEl.querySelectorAll('.seat-btn'));
+        const idx = seatsInRow.indexOf(target);
+        if (idx > 0) {
+          nextBtn = seatsInRow[idx - 1];
+        }
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        const nextRowEl = this.cabinGridEl.querySelector(`.cabin-row[data-row-number="${currentRowNum + 1}"]`);
+        if (nextRowEl) {
+          nextBtn = nextRowEl.querySelector(`.seat-btn[data-seat-number="${currentRowNum + 1}${colLetter}"]`);
+          if (!nextBtn) {
+            nextBtn = nextRowEl.querySelector('.seat-btn');
+          }
+        }
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        const prevRowEl = this.cabinGridEl.querySelector(`.cabin-row[data-row-number="${currentRowNum - 1}"]`);
+        if (prevRowEl) {
+          nextBtn = prevRowEl.querySelector(`.seat-btn[data-seat-number="${currentRowNum - 1}${colLetter}"]`);
+          if (!nextBtn) {
+            nextBtn = prevRowEl.querySelector('.seat-btn');
+          }
+        }
+      }
+
+      if (nextBtn) {
+        nextBtn.focus();
+      }
+    });
+  }
+
+  startPolling() {
+    this.stopPolling();
+    this.isPollingActive = true;
+
+    this.pollingInterval = setInterval(() => {
+      this.pollSeatStatus();
+    }, 8000);
+  }
+
+  stopPolling() {
+    if (this.pollingInterval) {
+      clearInterval(this.pollingInterval);
+      this.pollingInterval = null;
+    }
+    this.isPollingActive = false;
+  }
+
+  async pollSeatStatus() {
+    if (!this.flightId || document.hidden) return;
+
+    try {
+      const statusData = await http.get(API_CONFIG.ENDPOINTS.SEAT_MAP_STATUS(this.flightId));
+      if (!statusData || !Array.isArray(statusData.seats)) return;
+
+      this.applySeatStatusDelta(statusData.seats);
+    } catch (err) {
+      console.debug('Seat status polling failed (will retry in next cycle):', err);
+    }
+  }
+
+  applySeatStatusDelta(statusItems) {
+    const nonAvailableMap = new Map();
+    statusItems.forEach((item) => {
+      nonAvailableMap.set(item.seatId, item);
+    });
+
+    if (!this.cabinGridEl) return;
+    const seatButtons = this.cabinGridEl.querySelectorAll('.seat-btn');
+
+    seatButtons.forEach((btn) => {
+      const seatId = parseInt(btn.dataset.seatId, 10);
+      const seatNumber = btn.dataset.seatNumber;
+      const seatClass = btn.dataset.seatClass;
+      const price = parseFloat(btn.dataset.price || '0');
+      const classAz = seatClass === 'Business' ? 'Biznes' : 'Ekonom';
+
+      const nonAvailableItem = nonAvailableMap.get(seatId);
+
+      if (nonAvailableItem) {
+        const isHeldByMe = Boolean(nonAvailableItem.heldByMe);
+        const statusStr = typeof nonAvailableItem.status === 'string'
+          ? nonAvailableItem.status
+          : (nonAvailableItem.status === 2 ? 'Occupied' : (nonAvailableItem.status === 1 ? 'Held' : 'Blocked'));
+
+        if (isHeldByMe) {
+          btn.className = 'seat-btn seat-selected';
+          btn.setAttribute('aria-pressed', 'true');
+          btn.setAttribute('aria-label', `Oturacaq ${seatNumber}, ${classAz} sinif, ${price.toFixed(2)} AZN, Sizin tərəfinizdən seçilmiş`);
+          if (this.isHoldActive) {
+            btn.disabled = true;
+          }
+        } else if (statusStr === 'Occupied') {
+          if (this.selectedSeats.has(seatId)) {
+            this.removeSeatSelection(seatId);
+            toast.warning(`Oturacaq ${seatNumber} artıq satılıb və seçiminizdən çıxarıldı.`);
+          }
+          btn.className = 'seat-btn seat-occupied';
+          btn.disabled = true;
+          btn.setAttribute('aria-pressed', 'false');
+          btn.setAttribute('aria-label', `Oturacaq ${seatNumber}, ${classAz} sinif, ${price.toFixed(2)} AZN, Məşğul yer`);
+        } else if (statusStr === 'Held') {
+          if (this.selectedSeats.has(seatId)) {
+            this.removeSeatSelection(seatId);
+            toast.warning(`Oturacaq ${seatNumber} başqa sərnişin tərəfindən tutuldu və seçiminizdən çıxarıldı.`);
+          }
+          btn.className = 'seat-btn seat-held';
+          btn.disabled = true;
+          btn.setAttribute('aria-pressed', 'false');
+          btn.setAttribute('aria-label', `Oturacaq ${seatNumber}, ${classAz} sinif, ${price.toFixed(2)} AZN, Başqası tərəfindən tutulan`);
+        }
+      } else {
+        // Seat is Available
+        if (!this.selectedSeats.has(seatId)) {
+          btn.className = 'seat-btn seat-available';
+          btn.disabled = this.isHoldActive;
+          btn.setAttribute('aria-pressed', 'false');
+          btn.setAttribute('aria-label', `Oturacaq ${seatNumber}, ${classAz} sinif, ${price.toFixed(2)} AZN, Boş yer`);
+        }
+      }
+    });
+  }
+
+  async loadFlightAndSeatMap() {
+    this.setLoading(true);
+
+    try {
+      // Parallel fetch: Flight Details + Seat Map
+      const [flightRes, seatMapRes] = await Promise.all([
+        http.get(API_CONFIG.ENDPOINTS.FLIGHT_DETAILS(this.flightId)),
+        http.get(API_CONFIG.ENDPOINTS.SEAT_MAP(this.flightId))
+      ]);
+
+      this.flight = flightRes;
+      this.seatMapData = seatMapRes;
+
+      this.renderFlightSummary();
+      this.renderCabinGrid();
+      this.updateSelectionSummary();
+
+      // Check if user has active holds for this flight (e.g. on page refresh or revisit)
+      if (auth.isAuthenticated()) {
+        await this.checkExistingHolds();
+      }
+
+      this.setLoading(false);
+      this.startPolling();
+    } catch (err) {
+      console.error('Failed to load seat map data:', err);
+      this.showError(err.message || 'Oturacaq xəritəsi yüklənərkən xəta baş verdi.');
+    }
+  }
+
+  renderFlightSummary() {
+    if (!this.flight) return;
+
+    const origCity = this.flight.departureAirport?.city || 'Bakı';
+    const origCode = this.flight.departureAirport?.iataCode || 'GYD';
+    const destCity = this.flight.arrivalAirport?.city || 'Təyinat';
+    const destCode = this.flight.arrivalAirport?.iataCode || '---';
+
+    if (this.summaryRouteEl) {
+      this.summaryRouteEl.textContent = `${origCity} (${origCode}) ➔ ${destCity} (${destCode})`;
+    }
+
+    if (this.summaryFlightNumberEl) {
+      const airline = this.flight.airline?.name || this.seatMapData?.airlineName || '';
+      this.summaryFlightNumberEl.textContent = `${this.flight.flightNumber} • ${airline}`;
+    }
+
+    if (this.summaryAircraftEl) {
+      this.summaryAircraftEl.textContent = this.flight.aircraftModel || this.seatMapData?.aircraftModel || 'Airbus A320';
+    }
+
+    if (this.summaryDateTimeEl && this.flight.departureTimeUtc) {
+      const depDate = new Date(this.flight.departureTimeUtc);
+      const formattedDate = this.formatDateTime(depDate);
+      this.summaryDateTimeEl.textContent = formattedDate;
+    }
+
+    if (this.summaryPassengersEl) {
+      this.summaryPassengersEl.textContent = `${this.passengersCount} sərnişin`;
+    }
+  }
+
+  renderCabinGrid() {
+    if (!this.cabinGridEl || !this.seatMapData || !this.seatMapData.rows) return;
+
+    this.cabinGridEl.innerHTML = '';
+
+    // 1. Column letters header
+    const headerRow = document.createElement('div');
+    headerRow.className = 'columns-header-row';
+    headerRow.setAttribute('aria-hidden', 'true');
+    headerRow.innerHTML = `
+      <div></div>
+      <div>A</div>
+      <div>B</div>
+      <div>C</div>
+      <div class="aisle-gap"></div>
+      <div>D</div>
+      <div>E</div>
+      <div>F</div>
+      <div></div>
+    `;
+    this.cabinGridEl.appendChild(headerRow);
+
+    // 2. Track current class for dividers
+    let lastClass = null;
+
+    this.seatMapData.rows.forEach((row) => {
+      // Cabin Class Divider
+      if (row.seatClass !== lastClass) {
+        const divider = document.createElement('div');
+        divider.className = 'cabin-divider';
+        const isBiz = row.seatClass === 'Business';
+        divider.innerHTML = `
+          <span class="cabin-badge ${isBiz ? 'business' : ''}">
+            ${isBiz ? 'Biznes Sinif' : 'Ekonom Sinif'}
+          </span>
+        `;
+        this.cabinGridEl.appendChild(divider);
+        lastClass = row.seatClass;
+      }
+
+      // Exit Row Marker
+      if (row.isExitRow) {
+        const exitMarker = document.createElement('div');
+        exitMarker.className = 'exit-row-marker';
+        exitMarker.innerHTML = `
+          <span>◀ Təcili Çıxış</span>
+          <span>Təcili Çıxış ▶</span>
+        `;
+        this.cabinGridEl.appendChild(exitMarker);
+      }
+
+      // Cabin Row Container
+      const rowEl = document.createElement('div');
+      rowEl.className = 'cabin-row';
+      rowEl.dataset.rowNumber = row.rowNumber;
+
+      // Left Row Number
+      const leftRowNum = document.createElement('span');
+      leftRowNum.className = 'row-number';
+      leftRowNum.textContent = row.rowNumber;
+      rowEl.appendChild(leftRowNum);
+
+      // Render Seats
+      const isBusiness = row.seatClass === 'Business';
+      const seatsByCol = new Map();
+      row.seats.forEach((s) => seatsByCol.set(s.columnLetter, s));
+
+      // Left Columns: A, B, C
+      ['A', 'B', 'C'].forEach((col) => {
+        if (isBusiness && col === 'B') {
+          // Empty space in business 2x2 layout
+          const space = document.createElement('div');
+          space.className = 'seat-empty-space';
+          space.setAttribute('aria-hidden', 'true');
+          rowEl.appendChild(space);
+        } else {
+          const seat = seatsByCol.get(col);
+          rowEl.appendChild(this.createSeatElement(seat));
+        }
+      });
+
+      // Aisle Gap
+      const aisle = document.createElement('div');
+      aisle.className = 'aisle-gap';
+      aisle.setAttribute('aria-hidden', 'true');
+      rowEl.appendChild(aisle);
+
+      // Right Columns: D, E, F
+      ['D', 'E', 'F'].forEach((col) => {
+        if (isBusiness && col === 'E') {
+          // Empty space in business 2x2 layout
+          const space = document.createElement('div');
+          space.className = 'seat-empty-space';
+          space.setAttribute('aria-hidden', 'true');
+          rowEl.appendChild(space);
+        } else {
+          const seat = seatsByCol.get(col);
+          rowEl.appendChild(this.createSeatElement(seat));
+        }
+      });
+
+      // Right Row Number
+      const rightRowNum = document.createElement('span');
+      rightRowNum.className = 'row-number';
+      rightRowNum.textContent = row.rowNumber;
+      rowEl.appendChild(rightRowNum);
+
+      this.cabinGridEl.appendChild(rowEl);
+    });
+  }
+
+  createSeatElement(seat) {
+    if (!seat) {
+      const space = document.createElement('div');
+      space.className = 'seat-empty-space';
+      space.setAttribute('aria-hidden', 'true');
+      return space;
+    }
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = `seat-${seat.id}`;
+    btn.dataset.seatId = seat.id;
+    btn.dataset.seatNumber = seat.seatNumber;
+    btn.dataset.seatClass = seat.seatClass;
+    btn.dataset.price = seat.price;
+    btn.dataset.status = seat.status;
+
+    const isAvailable = seat.status === 'Available';
+    const isOccupied = seat.status === 'Occupied';
+    const isHeld = seat.status === 'Held';
+    const isHeldByMe = Boolean(seat.heldByMe);
+
+    // Initial classes
+    btn.className = 'seat-btn';
+    if (isHeldByMe) {
+      btn.classList.add('seat-selected');
+      this.selectedSeats.set(seat.id, seat);
+    } else if (isAvailable) {
+      btn.classList.add('seat-available');
+    } else if (isOccupied) {
+      btn.classList.add('seat-occupied');
+      btn.disabled = true;
+    } else if (isHeld) {
+      btn.classList.add('seat-held');
+      btn.disabled = true;
+    } else {
+      btn.classList.add('seat-blocked');
+      btn.disabled = true;
+    }
+
+    // Accessible Label
+    const classAz = seat.seatClass === 'Business' ? 'Biznes' : 'Ekonom';
+    let statusAz = 'Boş yer';
+    if (isOccupied) statusAz = 'Məşğul yer';
+    if (isHeld) statusAz = 'Başqası tərəfindən tutulan';
+    if (isHeldByMe) statusAz = 'Sizin tərəfinizdən seçilmiş';
+
+    btn.setAttribute(
+      'aria-label',
+      `Oturacaq ${seat.seatNumber}, ${classAz} sinif, ${seat.price.toFixed(2)} AZN, ${statusAz}`
+    );
+    btn.setAttribute('aria-pressed', isHeldByMe ? 'true' : 'false');
+
+    // Inner number label & Tooltip
+    btn.innerHTML = `
+      <span class="seat-number-label">${seat.seatNumber}</span>
+      <span class="seat-tooltip" role="tooltip">${seat.seatNumber} • ${classAz} • ${seat.price.toFixed(2)} ₼</span>
+    `;
+
+    // Click handler for selection
+    btn.addEventListener('click', () => this.handleSeatClick(seat, btn));
+
+    return btn;
+  }
+
+  handleSeatClick(seat, btnEl) {
+    if (seat.status !== 'Available' && !seat.heldByMe && !this.selectedSeats.has(seat.id)) {
+      return;
+    }
+
+    // Toggle selection
+    if (this.selectedSeats.has(seat.id)) {
+      this.selectedSeats.delete(seat.id);
+      btnEl.classList.remove('seat-selected');
+      btnEl.classList.add('seat-available');
+      btnEl.setAttribute('aria-pressed', 'false');
+    } else {
+      if (this.selectedSeats.size >= this.passengersCount) {
+        toast.warning(
+          `Siz maksimum ${this.passengersCount} sərnişin üçün yer seçə bilərsiniz. Yeni yer seçmək üçün əvvəlki seçimlərdən birini ləğv edin.`
+        );
+        return;
+      }
+
+      this.selectedSeats.set(seat.id, seat);
+      btnEl.classList.add('seat-selected');
+      btnEl.classList.remove('seat-available');
+      btnEl.setAttribute('aria-pressed', 'true');
+    }
+
+    this.updateSelectionSummary();
+  }
+
+  removeSeatSelection(seatId) {
+    if (!this.selectedSeats.has(seatId)) return;
+
+    this.selectedSeats.delete(seatId);
+
+    const btnEl = document.getElementById(`seat-${seatId}`);
+    if (btnEl) {
+      btnEl.classList.remove('seat-selected');
+      btnEl.classList.add('seat-available');
+      btnEl.setAttribute('aria-pressed', 'false');
+    }
+
+    this.updateSelectionSummary();
+  }
+
+  updateSelectionSummary() {
+    const selectedCount = this.selectedSeats.size;
+
+    // Counter badge
+    if (this.selectionCounterEl) {
+      this.selectionCounterEl.textContent = `${selectedCount} / ${this.passengersCount} yer seçilib`;
+    }
+
+    // Render pills in sidebar
+    if (this.selectedSeatsContainerEl) {
+      if (selectedCount === 0) {
+        this.selectedSeatsContainerEl.innerHTML = `
+          <div class="no-seats-selected" id="no-seats-placeholder">
+            Zəhmət olmasa təyyarə sxemindən yer seçin
+          </div>
+        `;
+      } else {
+        this.selectedSeatsContainerEl.innerHTML = '';
+        this.selectedSeats.forEach((seat) => {
+          const pill = document.createElement('div');
+          pill.className = 'selected-seat-pill';
+          const isBiz = seat.seatClass === 'Business';
+          const classAz = isBiz ? 'Biznes' : 'Ekonom';
+
+          pill.innerHTML = `
+            <div style="display: flex; align-items: center; gap: var(--space-2);">
+              <span class="selected-seat-id">${seat.seatNumber}</span>
+              <span class="badge ${isBiz ? 'badge-warning' : 'badge-subtle'}" style="font-size: 10px; padding: 2px 6px;">
+                ${classAz}
+              </span>
+            </div>
+            <div style="display: flex; align-items: center;">
+              <span class="selected-seat-price">${seat.price.toFixed(2)} ₼</span>
+              <button
+                type="button"
+                class="selected-seat-remove"
+                data-seat-id="${seat.id}"
+                aria-label="Oturacaq ${seat.seatNumber} seçimini ləğv et"
+                title="Seçimi ləğv et"
+              >✕</button>
+            </div>
+          `;
+
+          const removeBtn = pill.querySelector('.selected-seat-remove');
+          if (removeBtn) {
+            removeBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              this.removeSeatSelection(seat.id);
+            });
+          }
+
+          this.selectedSeatsContainerEl.appendChild(pill);
+        });
+      }
+    }
+
+    // Total price
+    let totalPrice = 0;
+    this.selectedSeats.forEach((s) => {
+      totalPrice += s.price;
+    });
+
+    if (this.totalPriceValEl) {
+      this.totalPriceValEl.textContent = `${totalPrice.toFixed(2)} ₼`;
+    }
+
+    // Continue button state
+    if (this.btnContinueEl) {
+      if (selectedCount === this.passengersCount) {
+        this.btnContinueEl.disabled = false;
+        this.btnContinueEl.textContent = `Davam et və Yeri Kilidlə (${totalPrice.toFixed(2)} ₼)`;
+      } else {
+        this.btnContinueEl.disabled = true;
+        const remaining = this.passengersCount - selectedCount;
+        this.btnContinueEl.textContent = `Davam et və Yeri Kilidlə (Daha ${remaining} yer seçin)`;
+      }
+    }
+  }
+
+  async checkExistingHolds() {
+    try {
+      const myHolds = await http.get(API_CONFIG.ENDPOINTS.MY_HOLDS(this.flightId));
+      if (myHolds && myHolds.heldSeats && myHolds.heldSeats.length > 0 && myHolds.remainingSeconds > 0) {
+        this.selectedSeats.clear();
+        myHolds.heldSeats.forEach((item) => {
+          const seat = this.findSeatById(item.seatId);
+          if (seat) {
+            this.selectedSeats.set(seat.id, seat);
+            const btnEl = document.getElementById(`seat-${seat.id}`);
+            if (btnEl) {
+              btnEl.classList.add('seat-selected');
+              btnEl.classList.remove('seat-available');
+              btnEl.setAttribute('aria-pressed', 'true');
+            }
+          }
+        });
+
+        this.updateSelectionSummary();
+        this.startHoldCountdown(myHolds.remainingSeconds, myHolds.expiresAtUtc);
+        this.setHoldActiveState(true);
+      }
+    } catch (err) {
+      console.debug('No existing active holds found for user:', err);
+    }
+  }
+
+  async handleContinueToHold() {
+    // 1. Guard authentication
+    if (!auth.isAuthenticated()) {
+      toast.info('Yerləri rezerv etmək üçün zəhmət olmasa sistemə daxil olun.');
+      auth.requireAuth();
+      return;
+    }
+
+    // 2. Validate selected seats
+    if (this.selectedSeats.size !== this.passengersCount) {
+      toast.warning(`Zəhmət olmasa ${this.passengersCount} sərnişin üçün yer seçin.`);
+      return;
+    }
+
+    const seatIds = Array.from(this.selectedSeats.keys());
+    this.setButtonBusy(this.btnContinueEl, true, 'Yerlər kilidlənir...');
+
+    try {
+      const result = await http.post(API_CONFIG.ENDPOINTS.SEAT_HOLDS(this.flightId), { seatIds });
+      toast.success('Yerləriniz 10 dəqiqə müddətinə uğurla rezerv olundu!');
+
+      this.startHoldCountdown(result.remainingSeconds || 600, result.expiresAtUtc);
+      this.setHoldActiveState(true);
+    } catch (err) {
+      console.error('Failed to create seat hold:', err);
+
+      if (err.status === 409) {
+        toast.error('Bu yer(lər) artıq başqa sərnişin tərəfindən tutulub. Zəhmət olmasa başqa yer seçin.');
+        // Refresh map to display updated occupied/held seats
+        await this.loadFlightAndSeatMap();
+      } else {
+        toast.error(err.message || 'Yerləri rezerv etmək mümkün olmadı.');
+      }
+    } finally {
+      this.setButtonBusy(this.btnContinueEl, false);
+      this.updateSelectionSummary();
+    }
+  }
+
+  async handleReleaseHolds() {
+    this.setButtonBusy(this.btnReleaseHoldEl, true, 'Ləğv edilir...');
+
+    try {
+      await http.del(API_CONFIG.ENDPOINTS.SEAT_HOLDS(this.flightId));
+      this.clearHoldTimer();
+      this.setHoldActiveState(false);
+      this.selectedSeats.clear();
+      toast.info('Yer rezervasiyası ləğv edildi. Yeni yer seçə bilərsiniz.');
+      await this.loadFlightAndSeatMap();
+    } catch (err) {
+      console.error('Failed to release seat holds:', err);
+      toast.error('Rezervasiyanı ləğv etmək mümkün olmadı: ' + (err.message || ''));
+    } finally {
+      this.setButtonBusy(this.btnReleaseHoldEl, false, 'Seçimi dəyiş');
+      this.updateSelectionSummary();
+    }
+  }
+
+  handleProceedToCheckout() {
+    if (!auth.requireAuth()) return;
+
+    // Navigate to checkout with flightId and passengersCount
+    window.location.href = `checkout.html?flightId=${this.flightId}&passengers=${this.passengersCount}`;
+  }
+
+  startHoldCountdown(remainingSeconds, expiresAtUtc) {
+    this.clearHoldTimer();
+
+    const targetTime = expiresAtUtc
+      ? new Date(expiresAtUtc).getTime()
+      : Date.now() + remainingSeconds * 1000;
+
+    const updateTimer = () => {
+      const now = Date.now();
+      const diffSeconds = Math.max(0, Math.floor((targetTime - now) / 1000));
+
+      const minutes = Math.floor(diffSeconds / 60);
+      const seconds = diffSeconds % 60;
+      const formatted = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+      if (this.timerCountdownEl) {
+        this.timerCountdownEl.textContent = formatted;
+      }
+
+      if (diffSeconds <= 0) {
+        this.clearHoldTimer();
+        toast.warning('Rezervasiya müddəti (10 dəqiqə) bitdi. Zəhmət olmasa yerləri yenidən seçin.');
+        this.setHoldActiveState(false);
+        this.selectedSeats.clear();
+        this.loadFlightAndSeatMap();
+      }
+    };
+
+    updateTimer();
+    this.holdTimerInterval = setInterval(updateTimer, 1000);
+  }
+
+  clearHoldTimer() {
+    if (this.holdTimerInterval) {
+      clearInterval(this.holdTimerInterval);
+      this.holdTimerInterval = null;
+    }
+  }
+
+  setHoldActiveState(isActive) {
+    this.isHoldActive = isActive;
+
+    if (this.holdTimerCardEl) {
+      this.holdTimerCardEl.classList.toggle('is-active', isActive);
+      this.holdTimerCardEl.style.display = isActive ? 'block' : 'none';
+    }
+
+    if (this.btnContinueEl) {
+      this.btnContinueEl.classList.toggle('hidden', isActive);
+      this.btnContinueEl.style.display = isActive ? 'none' : 'block';
+    }
+
+    if (this.btnCheckoutEl) {
+      this.btnCheckoutEl.classList.toggle('hidden', !isActive);
+      this.btnCheckoutEl.style.display = isActive ? 'block' : 'none';
+    }
+
+    if (this.btnReleaseHoldEl) {
+      this.btnReleaseHoldEl.classList.toggle('hidden', !isActive);
+      this.btnReleaseHoldEl.style.display = isActive ? 'block' : 'none';
+    }
+
+    // Disable modifying seats on map directly while hold is active
+    const seatButtons = this.cabinGridEl ? this.cabinGridEl.querySelectorAll('.seat-btn') : [];
+    seatButtons.forEach((btn) => {
+      if (isActive) {
+        btn.disabled = true;
+      } else {
+        const isOccupied = btn.classList.contains('seat-occupied');
+        const isHeld = btn.classList.contains('seat-held');
+        const isBlocked = btn.classList.contains('seat-blocked');
+        btn.disabled = isOccupied || isHeld || isBlocked;
+      }
+    });
+
+    // Disable pill remove buttons while hold is active
+    const removeButtons = this.selectedSeatsContainerEl
+      ? this.selectedSeatsContainerEl.querySelectorAll('.selected-seat-remove')
+      : [];
+    removeButtons.forEach((b) => {
+      b.disabled = isActive;
+      b.style.display = isActive ? 'none' : 'inline-flex';
+    });
+  }
+
+  findSeatById(seatId) {
+    if (!this.seatMapData || !this.seatMapData.rows) return null;
+    for (const row of this.seatMapData.rows) {
+      for (const seat of row.seats) {
+        if (seat.id === seatId) return seat;
+      }
+    }
+    return null;
+  }
+
+  setButtonBusy(btn, isBusy, text = null) {
+    if (!btn) return;
+    btn.disabled = isBusy;
+    if (text) {
+      btn.textContent = text;
+    }
+  }
+
+  setLoading(isLoading) {
+    if (this.loadingEl) {
+      this.loadingEl.classList.toggle('hidden', !isLoading);
+      this.loadingEl.style.display = isLoading ? 'block' : 'none';
+    }
+    if (this.fuselageContainerEl) {
+      this.fuselageContainerEl.classList.toggle('hidden', isLoading);
+      this.fuselageContainerEl.style.display = isLoading ? 'none' : 'block';
+    }
+    if (this.errorEl) {
+      this.errorEl.classList.add('hidden');
+      this.errorEl.style.display = 'none';
+    }
+  }
+
+  showError(message) {
+    if (this.loadingEl) {
+      this.loadingEl.classList.add('hidden');
+      this.loadingEl.style.display = 'none';
+    }
+    if (this.fuselageContainerEl) {
+      this.fuselageContainerEl.classList.add('hidden');
+      this.fuselageContainerEl.style.display = 'none';
+    }
+    if (this.errorEl) {
+      this.errorEl.classList.remove('hidden');
+      this.errorEl.style.display = 'block';
+      if (this.errorTextEl) {
+        this.errorTextEl.textContent = message;
+      }
+    }
+    toast.error(message);
+  }
+
+  formatDateTime(date) {
+    const months = [
+      'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'İyun',
+      'İyul', 'Avqust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'
+    ];
+    const day = date.getDate();
+    const month = months[date.getMonth()];
+    const year = date.getFullYear();
+
+    const timeStr = new Intl.DateTimeFormat('az-AZ', {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'Asia/Baku',
+      hour12: false
+    }).format(date);
+
+    return `${day} ${month} ${year}, ${timeStr}`;
+  }
+}
+
+// Instantiate on DOM load
+document.addEventListener('DOMContentLoaded', () => {
+  new SeatMapApp();
+});

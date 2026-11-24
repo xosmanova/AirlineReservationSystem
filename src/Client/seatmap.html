@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Oturacaq Seçimi | SkyReserve</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/navbar.css">
+  <link rel="stylesheet" href="css/toast.css">
+  <link rel="stylesheet" href="css/seatmap.css">
+</head>
+<body>
+  <!-- Header / Navigation -->
+  <div id="navbar-container"></div>
+
+  <!-- Flight Summary Bar -->
+  <section class="seatmap-header-bar">
+    <div class="container">
+      <div class="seatmap-header-content">
+        <div class="flight-summary-main">
+          <a href="flights.html" class="btn btn-ghost btn-sm" id="btn-back-flights" style="color: #ffffff; padding: 0 var(--space-2); margin-right: var(--space-2);" title="Uçuş nəticələrinə qayıt">
+            ← Geri
+          </a>
+          <span class="flight-summary-route" id="summary-route">Yüklənir...</span>
+          <span class="seatmap-badge" id="summary-flight-number">---</span>
+        </div>
+
+        <div class="flight-summary-meta">
+          <div class="seatmap-badge" id="summary-aircraft">---</div>
+          <div class="seatmap-badge" id="summary-datetime">---</div>
+          <div class="seatmap-badge" id="summary-passengers">1 sərnişin</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Seat Map Content -->
+  <main class="container">
+    <div class="seatmap-layout">
+      <!-- Left: Airplane Cabin Fuselage Graphic -->
+      <section class="airplane-wrapper" aria-label="Təyyarə salonunun sxemi">
+        <div class="mobile-scroll-hint" aria-hidden="true">
+          <span>📱</span>
+          <span>Bütün sıraları görmək üçün sağa və ya sola sürüşdürün</span>
+        </div>
+
+        <!-- Loading State -->
+        <div id="seatmap-loading" style="text-align: center; padding: var(--space-12) 0;">
+          <div class="spinner" style="margin: 0 auto var(--space-4);"></div>
+          <p style="color: var(--color-text-muted); font-size: var(--text-sm);">Oturacaq xəritəsi yüklənir...</p>
+        </div>
+
+        <!-- Error State -->
+        <div id="seatmap-error" class="hidden" style="text-align: center; padding: var(--space-12) 0;">
+          <p style="color: var(--color-danger); font-size: var(--text-base); margin-bottom: var(--space-4);" id="seatmap-error-text"></p>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-retry-seatmap">Yenidən cəhd et</button>
+        </div>
+
+        <!-- Fuselage Container -->
+        <div id="fuselage-container" class="fuselage-container hidden">
+          <!-- Cockpit Nose -->
+          <div class="cockpit-nose" aria-hidden="true">
+            <div class="cockpit-window"></div>
+            <div class="cockpit-window"></div>
+          </div>
+
+          <!-- Cabin Grid -->
+          <div id="cabin-grid" class="cabin-grid" role="region" aria-label="Oturacaqlar cədvəli">
+            <!-- Rendered dynamically by seatmap.js -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Sticky Selection Summary & Hold Timer Sidebar -->
+      <aside class="seatmap-sidebar" aria-label="Seçim və rezervasiya paneli">
+        <!-- 10-Minute Hold Countdown Box (Hidden until hold is active) -->
+        <div class="hold-timer-card" id="hold-timer-card">
+          <div class="timer-heading">Yerləriniz rezerv olundu</div>
+          <div class="timer-countdown" id="timer-countdown">10:00</div>
+          <div style="font-size: var(--text-xs); color: #92400e; margin-top: var(--space-1);">
+            Ödənişi tamamlamaq üçün qalan vaxt
+          </div>
+        </div>
+
+        <!-- Selection Summary Card -->
+        <div class="selection-card">
+          <h2 class="selection-title">Seçilmiş Yerlər</h2>
+          <div class="selection-counter-badge" id="selection-counter">
+            0 / 1 yer seçilib
+          </div>
+
+          <div class="selected-seats-container" id="selected-seats-container">
+            <div class="no-seats-selected" id="no-seats-placeholder">
+              Zəhmət olmasa təyyarə sxemindən yer seçin
+            </div>
+          </div>
+
+          <div class="price-summary-box">
+            <span style="font-size: var(--text-sm); color: var(--color-text-muted);">Cəmi məbləğ:</span>
+            <span class="total-price-val" id="total-price-val">0.00 ₼</span>
+          </div>
+
+          <!-- Action Buttons -->
+          <div style="display: flex; flex-direction: column; gap: var(--space-3);">
+            <button
+              type="button"
+              class="btn btn-primary btn-block"
+              id="btn-continue"
+              disabled
+            >
+              Davam et və Yeri Kilidlə
+            </button>
+
+            <button
+              type="button"
+              class="btn btn-success btn-block hidden"
+              id="btn-checkout"
+            >
+              Ödənişə keç (Checkout) ➔
+            </button>
+
+            <button
+              type="button"
+              class="btn btn-outline btn-block hidden"
+              id="btn-release-hold"
+            >
+              Seçimi dəyiş
+            </button>
+          </div>
+        </div>
+
+        <!-- Legend Card -->
+        <div class="legend-card">
+          <h3 class="legend-heading">İşarələrin İzahı</h3>
+          <ul class="legend-list" style="list-style: none; padding: 0; margin: 0;">
+            <li class="legend-item">
+              <span class="legend-box legend-available"></span>
+              <span>Boş yer (Seçilə bilər)</span>
+            </li>
+            <li class="legend-item">
+              <span class="legend-box legend-selected"></span>
+              <span>Sizin seçdiyiniz yer</span>
+            </li>
+            <li class="legend-item">
+              <span class="legend-box legend-held"></span>
+              <span>Başqası tərəfindən tutulan</span>
+            </li>
+            <li class="legend-item">
+              <span class="legend-box legend-occupied">✕</span>
+              <span>Məşğul yer (Satılıb)</span>
+            </li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer" style="border-top: 1px solid var(--color-border); background-color: var(--color-bg-subtle); padding: var(--space-8) 0; text-align: center; color: var(--color-text-muted); font-size: var(--text-sm); margin-top: var(--space-12);">
+    <div class="container">
+      <p>&copy; 2026 SkyReserve. Final Project - Code Academy.</p>
+    </div>
+  </footer>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- Scripts -->
+  <script type="module" src="js/seatmap.js"></script>
+</body>
+</html>
