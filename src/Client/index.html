@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="css/navbar.css">
   <link rel="stylesheet" href="css/toast.css">
   <link rel="stylesheet" href="css/autocomplete.css">
+  <link rel="stylesheet" href="css/voice.css">
   <style>
     .hero-banner {
       padding: var(--space-12) 0 var(--space-8);
@@ -106,7 +107,7 @@
                 Haradan (Çıxış)
                 <span class="required" aria-hidden="true">*</span>
               </label>
-              <div class="autocomplete-wrapper">
+              <div class="autocomplete-wrapper input-with-mic">
                 <input
                   type="text"
                   id="origin-input"
@@ -116,6 +117,7 @@
                   required
                 />
                 <input type="hidden" id="origin-id" name="departureAirportId" />
+                <button type="button" class="btn-field-mic" id="btn-mic-origin" data-field="origin" title="Çıxış şəhərini səslə deyin (məs: 'Bakı')">🎙️</button>
               </div>
               <div class="form-error" id="origin-error" role="alert"></div>
             </div>
@@ -139,7 +141,7 @@
                 Haraya (Təyinat)
                 <span class="required" aria-hidden="true">*</span>
               </label>
-              <div class="autocomplete-wrapper">
+              <div class="autocomplete-wrapper input-with-mic">
                 <input
                   type="text"
                   id="dest-input"
@@ -149,6 +151,7 @@
                   required
                 />
                 <input type="hidden" id="dest-id" name="arrivalAirportId" />
+                <button type="button" class="btn-field-mic" id="btn-mic-dest" data-field="dest" title="Təyinat şəhərini səslə deyin (məs: 'İstanbul')">🎙️</button>
               </div>
               <div class="form-error" id="dest-error" role="alert"></div>
             </div>
@@ -159,20 +162,23 @@
                 Uçuş tarixi
                 <span class="required" aria-hidden="true">*</span>
               </label>
-              <input
-                type="date"
-                id="departure-date"
-                name="departureDate"
-                class="form-input"
-                required
-              />
+              <div class="input-with-mic">
+                <input
+                  type="date"
+                  id="departure-date"
+                  name="departureDate"
+                  class="form-input"
+                  required
+                />
+                <button type="button" class="btn-field-mic" id="btn-mic-date" data-field="date" title="Uçuş tarixini səslə deyin (məs: 'sabah', '15 dekabr')">🎙️</button>
+              </div>
               <div class="form-error" id="date-error" role="alert"></div>
             </div>
 
             <!-- Passenger Stepper -->
             <div class="form-group" style="margin-bottom: 0;">
               <label class="form-label">Sərnişin sayı</label>
-              <div class="stepper-group">
+              <div class="stepper-group input-with-mic" style="position: relative;">
                 <button
                   type="button"
                   class="stepper-btn"
@@ -191,15 +197,23 @@
                   +
                 </button>
                 <input type="hidden" id="passenger-count" name="passengersCount" value="1" />
+                <button type="button" class="btn-field-mic" id="btn-mic-passengers" data-field="passengers" title="Sərnişin sayını səslə deyin (məs: 'iki nəfər')">🎙️</button>
               </div>
             </div>
           </div>
 
-          <!-- Footer with Speech hint and Submit -->
+          <!-- Footer with Global Voice Search and Submit -->
           <div class="search-form-footer">
-            <div class="voice-search-hint">
-              <span class="mic-icon" aria-hidden="true">🎙️</span>
-              <span>Tezliklə: "Bakıdan İstanbula sabah 2 bilet" səsli axtarışı</span>
+            <div class="global-voice-container">
+              <button type="button" class="btn-voice-global" id="btn-voice-search" title="Təbii cümlə ilə səsli axtarış">
+                <span class="voice-mic-icon">🎙️</span>
+                <span id="voice-btn-label">Səslə axtar ("Bakıdan İstanbula sabah 2 nəfər")</span>
+              </button>
+
+              <div class="voice-lang-switch" role="group" aria-label="Səs tanıma dili">
+                <button type="button" class="voice-lang-btn active" id="btn-lang-az" data-lang="az-AZ" title="Azərbaycan dili">AZ</button>
+                <button type="button" class="voice-lang-btn" id="btn-lang-en" data-lang="en-US" title="English">EN</button>
+              </div>
             </div>
 
             <button type="submit" class="btn btn-primary btn-lg" id="btn-search-flights">
@@ -210,6 +224,22 @@
       </div>
     </div>
   </section>
+
+  <!-- Voice Recognition Floating Feedback Overlay -->
+  <aside class="voice-listening-overlay" id="voice-overlay" aria-live="assertive" role="status">
+    <div class="voice-wave-bars">
+      <div class="voice-bar"></div>
+      <div class="voice-bar"></div>
+      <div class="voice-bar"></div>
+      <div class="voice-bar"></div>
+      <div class="voice-bar"></div>
+    </div>
+    <div class="voice-transcript-wrapper">
+      <div class="voice-listening-status" id="voice-status">Dinləyirəm...</div>
+      <div class="voice-live-transcript" id="voice-transcript">Danışın...</div>
+    </div>
+    <button type="button" class="voice-btn-close" id="btn-voice-cancel" aria-label="Səs qəbulunu dayandır">✕</button>
+  </aside>
 
   <!-- Key Highlights -->
   <main class="container">

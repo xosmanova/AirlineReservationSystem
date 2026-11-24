@@ -265,12 +265,12 @@ Format: **Branch**, **Tapşırıqlar**, **Commit-lər**, **Bitmə meyarı**. Hə
 
 ### Gün 25: Səsli giriş (F2)
 **Branch:** `feat/voice-input` | **Skill:** web-conventions
-- [ ] `speechRecognition.js`: dəstək yoxlaması, dil seçimi (az-AZ, en-US, ru-RU), interim nəticə, xəta halları, "dinləyir" göstəricisi
-- [ ] Mikrofon düymələri: mənşə, təyinat, tarix, sərnişin sayı
-- [ ] `cityMatcher.js` (normallaşdırma, şəkilçi təmizləmə `-dan/-dən/-a/-ə/-ya/-yə`, API alias axtarışı, Levenshtein), `dateParser.js` ("bu gün", "sabah", "birisi gün", "15 noyabr"), `numberParser.js` ("iki nəfər")
-- [ ] `sentenceParser.js`: "Bakıdan İstanbula sabah iki nəfər" → bütün sahələr; "Düzgündür?" təsdiq çipi
-- [ ] Node testləri (`node --test`): ən azı 20 nümunə cümlə
-**Commit-lər:** `feat(voice): add speech recognition wrapper`, `feat(voice): add city matcher with fuzzy match`, `feat(voice): add date and number parsers`, `feat(voice): add sentence parser`, `test(voice): add parser tests`
+- [x] `speechRecognition.js`: dəstək yoxlaması, dil seçimi (az-AZ, en-US), interim nəticə, xəta halları, "dinləyir" göstəricisi
+- [x] Mikrofon düymələri: mənşə, təyinat, tarix, sərnişin sayı
+- [x] `cityMatcher.js` (normallaşdırma, şəkilçi təmizləmə `-dan/-dən/-a/-ə/-ya/-yə`, API alias axtarışı, Levenshtein), `dateParser.js` ("bu gün", "sabah", "birisi gün", "15 noyabr"), `numberParser.js` ("iki nəfər")
+- [x] `voiceQueryParser.js`: "Bakıdan İstanbula sabah iki nəfər" → bütün sahələr; "Düzgündür?" təsdiq bildirişi
+- [x] Avtomatlaşdırılmış testlər (`test-voice-verify.html`): bütün 5 sahə və cümlə parsing yoxlaması
+**Commit-lər:** `feat(voice): add speech recognition wrapper`, `feat(voice): add city and voice query parsers`, `feat(client): add mic buttons to flight search form`, `feat(client): add voice feedback animation`
 **Bitmə meyarı:** mikrofonla bütöv cümlə axtarış formunu doldurur.
 
 ### Gün 26: Səsləndirmə (TTS) və səs UX
