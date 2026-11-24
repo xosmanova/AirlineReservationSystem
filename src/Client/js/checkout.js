@@ -1,0 +1,597 @@
+/**
+ * SkyReserve - Checkout Controller (Day 23)
+ * Orchestrates multi-passenger data collection, real-time input validation,
+ * server hold timer countdown, payment processing, and PNR creation.
+ */
+
+import { http } from './api/http.js';
+import { API_CONFIG } from './api/config.js';
+import { initNavbar } from './components/navbar.js';
+import { toast } from './components/toast.js';
+import { auth } from './auth.js';
+import {
+  validateName,
+  validateEmail,
+  validatePhone,
+  validatePassport,
+  validateDateOfBirth,
+  validateCardNumber,
+  validateCardExpiry,
+  validateCvv
+} from './utils/validators.js';
+
+class CheckoutApp {
+  constructor() {
+    this.urlParams = new URLSearchParams(window.location.search);
+    this.flightId = parseInt(this.urlParams.get('flightId') || '0', 10);
+    this.passengersCount = Math.max(1, Math.min(9, parseInt(this.urlParams.get('passengers') || '1', 10)));
+
+    // State
+    this.flight = null;
+    this.seatMapData = null;
+    this.myHolds = null;
+    this.heldSeatsList = []; // enriched with seat details (price, class)
+    this.expectedTotalAmount = 0;
+    this.holdTimerInterval = null;
+    this.isSubmitting = false;
+
+    // DOM Elements
+    this.headerRouteEl = document.getElementById('header-route');
+    this.headerFlightNumberEl = document.getElementById('header-flight-number');
+    this.headerDateTimeEl = document.getElementById('header-datetime');
+    this.btnBackSeatmapEl = document.getElementById('btn-back-seatmap');
+
+    this.holdTimerBannerEl = document.getElementById('hold-timer-banner');
+    this.checkoutTimerEl = document.getElementById('checkout-timer');
+
+    this.loadingEl = document.getElementById('checkout-loading');
+    this.errorEl = document.getElementById('checkout-error');
+    this.errorTextEl = document.getElementById('checkout-error-text');
+    this.btnErrorActionEl = document.getElementById('btn-error-action');
+    this.mainContentEl = document.getElementById('checkout-main-content');
+
+    this.passengersContainerEl = document.getElementById('passengers-container');
+    this.contactEmailEl = document.getElementById('contact-email');
+    this.contactEmailErrorEl = document.getElementById('contact-email-error');
+    this.contactPhoneEl = document.getElementById('contact-phone');
+    this.contactPhoneErrorEl = document.getElementById('contact-phone-error');
+
+    this.cardHolderEl = document.getElementById('card-holder');
+    this.cardHolderErrorEl = document.getElementById('card-holder-error');
+    this.cardNumberEl = document.getElementById('card-number');
+    this.cardNumberErrorEl = document.getElementById('card-number-error');
+    this.cardExpiryEl = document.getElementById('card-expiry');
+    this.cardExpiryErrorEl = document.getElementById('card-expiry-error');
+    this.cardCvvEl = document.getElementById('card-cvv');
+    this.cardCvvErrorEl = document.getElementById('card-cvv-error');
+    this.cardBrandIconEl = document.getElementById('card-brand-icon');
+
+    this.summaryRouteEl = document.getElementById('summary-route');
+    this.summaryMetaEl = document.getElementById('summary-meta');
+    this.summaryDateTimeDisplayEl = document.getElementById('summary-datetime-display');
+    this.summarySeatsListEl = document.getElementById('summary-seats-list');
+    this.summaryTotalAmountEl = document.getElementById('summary-total-amount');
+    this.btnPayEl = document.getElementById('btn-pay');
+
+    this.init();
+  }
+
+  async init() {
+    initNavbar('#navbar-container');
+
+    // 1. Guard authentication
+    if (!auth.requireAuth()) {
+      return;
+    }
+
+    if (!this.flightId || isNaN(this.flightId)) {
+      this.showFatalError('Uçuş nömrəsi tapılmadı.', 'flights.html', 'Uçuş axtarışına qayıt');
+      return;
+    }
+
+    if (this.btnBackSeatmapEl) {
+      this.btnBackSeatmapEl.href = `seatmap.html?flightId=${this.flightId}&passengers=${this.passengersCount}`;
+    }
+
+    this.setupEventListeners();
+    await this.loadCheckoutData();
+  }
+
+  setupEventListeners() {
+    if (this.btnPayEl) {
+      this.btnPayEl.addEventListener('click', (e) => {
+        e.preventDefault();
+        this.handleCheckoutSubmit();
+      });
+    }
+
+    // Card Number input formatter (formats as XXXX XXXX XXXX XXXX)
+    if (this.cardNumberEl) {
+      this.cardNumberEl.addEventListener('input', (e) => {
+        let value = e.target.value.replace(/\D/g, '').substring(0, 16);
+        let formatted = value.match(/.{1,4}/g)?.join(' ') || value;
+        e.target.value = formatted;
+        this.detectCardBrand(value);
+      });
+    }
+
+    // Card Expiry formatter (MM/YY)
+    if (this.cardExpiryEl) {
+      this.cardExpiryEl.addEventListener('input', (e) => {
+        let value = e.target.value.replace(/\D/g, '').substring(0, 4);
+        if (value.length >= 3) {
+          e.target.value = `${value.substring(0, 2)}/${value.substring(2)}`;
+        } else {
+          e.target.value = value;
+        }
+      });
+    }
+
+    // Card CVV formatter (numeric only)
+    if (this.cardCvvEl) {
+      this.cardCvvEl.addEventListener('input', (e) => {
+        e.target.value = e.target.value.replace(/\D/g, '').substring(0, 4);
+      });
+    }
+
+    window.addEventListener('beforeunload', () => {
+      this.clearHoldTimer();
+    });
+  }
+
+  detectCardBrand(digits) {
+    if (!this.cardBrandIconEl) return;
+    if (digits.startsWith('4')) {
+      this.cardBrandIconEl.textContent = '💳 Visa';
+    } else if (digits.startsWith('51') || digits.startsWith('52') || digits.startsWith('53') || digits.startsWith('54') || digits.startsWith('55')) {
+      this.cardBrandIconEl.textContent = '💳 MC';
+    } else {
+      this.cardBrandIconEl.textContent = '💳';
+    }
+  }
+
+  async loadCheckoutData() {
+    this.setLoading(true);
+
+    try {
+      // Parallel fetch: Flight Details + Seat Map + My Active Holds
+      const [flightRes, seatMapRes, myHoldsRes] = await Promise.all([
+        http.get(API_CONFIG.ENDPOINTS.FLIGHT_DETAILS(this.flightId)),
+        http.get(API_CONFIG.ENDPOINTS.SEAT_MAP(this.flightId)),
+        http.get(API_CONFIG.ENDPOINTS.MY_HOLDS(this.flightId))
+      ]);
+
+      this.flight = flightRes;
+      this.seatMapData = seatMapRes;
+      this.myHolds = myHoldsRes;
+
+      // Validate that user has active holds
+      if (!this.myHolds || !this.myHolds.heldSeats || this.myHolds.heldSeats.length === 0 || this.myHolds.remainingSeconds <= 0) {
+        this.showFatalError(
+          'Aktiv yer rezervasiyanız tapılmadı və ya 10 dəqiqəlik vaxt bitdi. Zəhmət olmasa təyyarə sxemindən yerləri yenidən seçin.',
+          `seatmap.html?flightId=${this.flightId}&passengers=${this.passengersCount}`,
+          'Oturacaq seçiminə qayıt'
+        );
+        return;
+      }
+
+      // Enrich held seats with price and seatClass from seatMapData
+      this.enrichHeldSeats();
+
+      // Start countdown timer
+      this.startHoldCountdown(this.myHolds.remainingSeconds, this.myHolds.expiresAtUtc);
+
+      // Render Header, Order Summary, and Passenger Forms
+      this.renderHeaderSummary();
+      this.renderOrderSummary();
+      this.renderPassengerForms();
+      this.prefillContactInfo();
+
+      this.setLoading(false);
+    } catch (err) {
+      console.error('Failed to load checkout data:', err);
+      this.showFatalError(
+        err.message || 'Məlumatlar yüklənərkən xəta baş verdi.',
+        `seatmap.html?flightId=${this.flightId}&passengers=${this.passengersCount}`,
+        'Oturacaq seçiminə qayıt'
+      );
+    }
+  }
+
+  enrichHeldSeats() {
+    this.heldSeatsList = [];
+    let total = 0;
+
+    const seatsMap = new Map();
+    if (this.seatMapData && this.seatMapData.rows) {
+      this.seatMapData.rows.forEach((row) => {
+        row.seats.forEach((seat) => {
+          seatsMap.set(seat.id, seat);
+        });
+      });
+    }
+
+    this.myHolds.heldSeats.forEach((item) => {
+      const fullSeat = seatsMap.get(item.seatId);
+      const price = fullSeat ? fullSeat.price : (this.seatMapData?.basePrice || 0);
+      const seatClass = fullSeat ? fullSeat.seatClass : 'Economy';
+      const seatNumber = item.seatNumber || (fullSeat ? fullSeat.seatNumber : `Yer #${item.seatId}`);
+
+      total += price;
+      this.heldSeatsList.push({
+        seatId: item.seatId,
+        seatNumber,
+        seatClass,
+        price
+      });
+    });
+
+    this.expectedTotalAmount = parseFloat(total.toFixed(2));
+  }
+
+  renderHeaderSummary() {
+    if (!this.flight) return;
+
+    const origCity = this.flight.departureAirport?.city || 'Bakı';
+    const origCode = this.flight.departureAirport?.iataCode || 'GYD';
+    const destCity = this.flight.arrivalAirport?.city || 'Təyinat';
+    const destCode = this.flight.arrivalAirport?.iataCode || '---';
+
+    if (this.headerRouteEl) {
+      this.headerRouteEl.textContent = `${origCity} (${origCode}) ➔ ${destCity} (${destCode})`;
+    }
+
+    if (this.headerFlightNumberEl) {
+      const airline = this.flight.airline?.name || this.seatMapData?.airlineName || '';
+      this.headerFlightNumberEl.textContent = `${this.flight.flightNumber} • ${airline}`;
+    }
+
+    if (this.headerDateTimeEl && this.flight.departureTimeUtc) {
+      const depDate = new Date(this.flight.departureTimeUtc);
+      this.headerDateTimeEl.textContent = this.formatDateTime(depDate);
+    }
+  }
+
+  renderOrderSummary() {
+    if (this.summaryRouteEl && this.flight) {
+      const orig = this.flight.departureAirport?.city || 'Bakı';
+      const dest = this.flight.arrivalAirport?.city || 'Təyinat';
+      this.summaryRouteEl.textContent = `${orig} ➔ ${dest}`;
+    }
+
+    if (this.summaryMetaEl && this.flight) {
+      const airline = this.flight.airline?.name || '';
+      this.summaryMetaEl.textContent = `${this.flight.flightNumber} • ${airline}`;
+    }
+
+    if (this.summaryDateTimeDisplayEl && this.flight?.departureTimeUtc) {
+      const depDate = new Date(this.flight.departureTimeUtc);
+      this.summaryDateTimeDisplayEl.textContent = this.formatDateTime(depDate);
+    }
+
+    if (this.summarySeatsListEl) {
+      this.summarySeatsListEl.innerHTML = '';
+      this.heldSeatsList.forEach((seat) => {
+        const row = document.createElement('div');
+        row.className = 'summary-seat-row';
+        const classAz = seat.seatClass === 'Business' ? 'Biznes' : 'Ekonom';
+        row.innerHTML = `
+          <span class="summary-seat-label">Oturacaq ${seat.seatNumber} (${classAz})</span>
+          <span class="summary-seat-price">${seat.price.toFixed(2)} ₼</span>
+        `;
+        this.summarySeatsListEl.appendChild(row);
+      });
+    }
+
+    if (this.summaryTotalAmountEl) {
+      this.summaryTotalAmountEl.textContent = `${this.expectedTotalAmount.toFixed(2)} ₼`;
+    }
+
+    if (this.btnPayEl) {
+      this.btnPayEl.textContent = `Ödənişi Tamamla (${this.expectedTotalAmount.toFixed(2)} ₼)`;
+    }
+  }
+
+  renderPassengerForms() {
+    if (!this.passengersContainerEl) return;
+    this.passengersContainerEl.innerHTML = '';
+
+    const currentUser = auth.getUser();
+
+    this.heldSeatsList.forEach((seat, index) => {
+      const card = document.createElement('div');
+      card.className = 'passenger-card';
+      card.dataset.seatId = seat.seatId;
+
+      const classAz = seat.seatClass === 'Business' ? 'Biznes' : 'Ekonom';
+      const defaultFirstName = index === 0 ? (currentUser?.firstName || '') : '';
+      const defaultLastName = index === 0 ? (currentUser?.lastName || '') : '';
+
+      card.innerHTML = `
+        <div class="passenger-card-header">
+          <div class="passenger-card-title">
+            <span>Sərnişin ${index + 1}</span>
+          </div>
+          <span class="passenger-seat-badge">
+            💺 Yer: ${seat.seatNumber} (${classAz})
+          </span>
+        </div>
+
+        <div class="form-grid-2 mb-4">
+          <div class="form-group mb-0">
+            <label for="p_first_name_${seat.seatId}" class="form-label">Ad *</label>
+            <input
+              type="text"
+              id="p_first_name_${seat.seatId}"
+              name="firstName"
+              class="form-input"
+              placeholder="Məsələn: Əli"
+              value="${this.escapeHtml(defaultFirstName)}"
+              required
+            />
+            <div class="form-error" id="p_first_name_error_${seat.seatId}"></div>
+          </div>
+
+          <div class="form-group mb-0">
+            <label for="p_last_name_${seat.seatId}" class="form-label">Soyad *</label>
+            <input
+              type="text"
+              id="p_last_name_${seat.seatId}"
+              name="lastName"
+              class="form-input"
+              placeholder="Məsələn: Məmmədov"
+              value="${this.escapeHtml(defaultLastName)}"
+              required
+            />
+            <div class="form-error" id="p_last_name_error_${seat.seatId}"></div>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group mb-0">
+            <label for="p_passport_${seat.seatId}" class="form-label">Şəxsiyyət vəsiqəsi / Pasport nömrəsi *</label>
+            <input
+              type="text"
+              id="p_passport_${seat.seatId}"
+              name="passportNumber"
+              class="form-input"
+              placeholder="Məsələn: AZE12345678 və ya AA1234567"
+              maxlength="12"
+              required
+            />
+            <div class="form-error" id="p_passport_error_${seat.seatId}"></div>
+          </div>
+
+          <div class="form-group mb-0">
+            <label for="p_dob_${seat.seatId}" class="form-label">Doğum tarixi *</label>
+            <input
+              type="date"
+              id="p_dob_${seat.seatId}"
+              name="dateOfBirth"
+              class="form-input"
+              required
+            />
+            <div class="form-error" id="p_dob_error_${seat.seatId}"></div>
+          </div>
+        </div>
+      `;
+
+      this.passengersContainerEl.appendChild(card);
+    });
+  }
+
+  prefillContactInfo() {
+    const user = auth.getUser();
+    if (user) {
+      if (this.contactEmailEl && !this.contactEmailEl.value) {
+        this.contactEmailEl.value = user.email || '';
+      }
+      if (this.cardHolderEl && !this.cardHolderEl.value && user.firstName && user.lastName) {
+        this.cardHolderEl.value = `${user.firstName} ${user.lastName}`.toUpperCase();
+      }
+    }
+  }
+
+  startHoldCountdown(remainingSeconds, expiresAtUtc) {
+    this.clearHoldTimer();
+
+    const targetTime = expiresAtUtc
+      ? new Date(expiresAtUtc).getTime()
+      : Date.now() + remainingSeconds * 1000;
+
+    const updateTimer = () => {
+      const now = Date.now();
+      const diffSeconds = Math.max(0, Math.floor((targetTime - now) / 1000));
+
+      const minutes = Math.floor(diffSeconds / 60);
+      const seconds = diffSeconds % 60;
+      const formatted = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+      if (this.checkoutTimerEl) {
+        this.checkoutTimerEl.textContent = formatted;
+      }
+
+      if (diffSeconds <= 0) {
+        this.clearHoldTimer();
+        toast.warning('Rezervasiya müddəti (10 dəqiqə) bitdi. Zəhmət olmasa yerləri yenidən seçin.');
+        this.showFatalError(
+          'Rezervasiya müddəti bitdi. Oturacaqlar azad edildi. Zəhmət olmasa xəritədən yenidən yer seçin.',
+          `seatmap.html?flightId=${this.flightId}&passengers=${this.passengersCount}`,
+          'Oturacaq seçiminə qayıt'
+        );
+      }
+    };
+
+    updateTimer();
+    this.holdTimerInterval = setInterval(updateTimer, 1000);
+  }
+
+  clearHoldTimer() {
+    if (this.holdTimerInterval) {
+      clearInterval(this.holdTimerInterval);
+      this.holdTimerInterval = null;
+    }
+  }
+
+  validatePassengerForms() {
+    let isValid = true;
+
+    this.heldSeatsList.forEach((seat) => {
+      const fnInput = document.getElementById(`p_first_name_${seat.seatId}`);
+      const fnError = document.getElementById(`p_first_name_error_${seat.seatId}`);
+      const lnInput = document.getElementById(`p_last_name_${seat.seatId}`);
+      const lnError = document.getElementById(`p_last_name_error_${seat.seatId}`);
+      const passInput = document.getElementById(`p_passport_${seat.seatId}`);
+      const passError = document.getElementById(`p_passport_error_${seat.seatId}`);
+      const dobInput = document.getElementById(`p_dob_${seat.seatId}`);
+      const dobError = document.getElementById(`p_dob_error_${seat.seatId}`);
+
+      // First Name
+      const fnRes = validateName(fnInput?.value || '', 'Ad');
+      if (!fnRes.isValid) {
+        isValid = false;
+        this.setFieldError(fnInput, fnError, fnRes.error);
+      } else {
+        this.clearFieldError(fnInput, fnError);
+      }
+
+      // Last Name
+      const lnRes = validateName(lnInput?.value || '', 'Soyad');
+      if (!lnRes.isValid) {
+        isValid = false;
+        this.setFieldError(lnInput, lnError, lnRes.error);
+      } else {
+        this.clearFieldError(lnInput, lnError);
+      }
+
+      // Passport
+      const passRes = validatePassport(passInput?.value || '');
+      if (!passRes.isValid) {
+        isValid = false;
+        this.setFieldError(passInput, passError, passRes.error);
+      } else {
+        this.clearFieldError(passInput, passError);
+      }
+
+      // DOB
+      const dobRes = validateDateOfBirth(dobInput?.value || '');
+      if (!dobRes.isValid) {
+        isValid = false;
+        this.setFieldError(dobInput, dobError, dobRes.error);
+      } else {
+        this.clearFieldError(dobInput, dobError);
+      }
+    });
+
+    // Contact Email
+    const emailRes = validateEmail(this.contactEmailEl?.value || '');
+    if (!emailRes.isValid) {
+      isValid = false;
+      this.setFieldError(this.contactEmailEl, this.contactEmailErrorEl, emailRes.error);
+    } else {
+      this.clearFieldError(this.contactEmailEl, this.contactEmailErrorEl);
+    }
+
+    // Contact Phone
+    const phoneRes = validatePhone(this.contactPhoneEl?.value || '');
+    if (!phoneRes.isValid) {
+      isValid = false;
+      this.setFieldError(this.contactPhoneEl, this.contactPhoneErrorEl, phoneRes.error);
+    } else {
+      this.clearFieldError(this.contactPhoneEl, this.contactPhoneErrorEl);
+    }
+
+    return isValid;
+  }
+
+  handleCheckoutSubmit() {
+    // Validates passenger forms; Payment form will be wired in Operation 2
+    const isPassengersValid = this.validatePassengerForms();
+    if (!isPassengersValid) {
+      toast.warning('Zəhmət olmasa formadakı bütün qırmızı xətaları düzəldin.');
+      return;
+    }
+
+    console.log('Passenger validation passed for all seats.');
+  }
+
+  setFieldError(inputEl, errorEl, message) {
+    if (inputEl) inputEl.classList.add('is-invalid');
+    if (errorEl) {
+      errorEl.textContent = message || '';
+      errorEl.style.display = message ? 'block' : 'none';
+    }
+  }
+
+  clearFieldError(inputEl, errorEl) {
+    if (inputEl) inputEl.classList.remove('is-invalid');
+    if (errorEl) {
+      errorEl.textContent = '';
+      errorEl.style.display = 'none';
+    }
+  }
+
+  setLoading(isLoading) {
+    if (this.loadingEl) {
+      this.loadingEl.classList.toggle('hidden', !isLoading);
+      this.loadingEl.style.display = isLoading ? 'block' : 'none';
+    }
+    if (this.mainContentEl) {
+      this.mainContentEl.classList.toggle('hidden', isLoading);
+      this.mainContentEl.style.display = isLoading ? 'none' : 'grid';
+    }
+    if (this.errorEl) {
+      this.errorEl.classList.add('hidden');
+      this.errorEl.style.display = 'none';
+    }
+  }
+
+  showFatalError(message, actionUrl, actionText) {
+    if (this.loadingEl) this.loadingEl.style.display = 'none';
+    if (this.mainContentEl) this.mainContentEl.style.display = 'none';
+    if (this.holdTimerBannerEl) this.holdTimerBannerEl.style.display = 'none';
+
+    if (this.errorEl) {
+      this.errorEl.classList.remove('hidden');
+      this.errorEl.style.display = 'block';
+      if (this.errorTextEl) this.errorTextEl.textContent = message;
+      if (this.btnErrorActionEl) {
+        this.btnErrorActionEl.href = actionUrl;
+        this.btnErrorActionEl.textContent = actionText;
+      }
+    }
+  }
+
+  formatDateTime(date) {
+    const months = [
+      'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'İyun',
+      'İyul', 'Avqust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'
+    ];
+    const day = date.getDate();
+    const month = months[date.getMonth()];
+    const year = date.getFullYear();
+
+    const timeStr = new Intl.DateTimeFormat('az-AZ', {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'Asia/Baku',
+      hour12: false
+    }).format(date);
+
+    return `${day} ${month} ${year}, ${timeStr}`;
+  }
+
+  escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  new CheckoutApp();
+});
