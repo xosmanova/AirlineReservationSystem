@@ -233,16 +233,16 @@ Format: **Branch**, **Tapşırıqlar**, **Commit-lər**, **Bitmə meyarı**. Hə
 **Commit-lər:** `feat(client): add search form with autocomplete` (`3557579`), `feat(client): add flight results with server side filters` (`6c8089f`), `feat(client): add sorting and paging` (`6f1ea66`)
 **Bitmə meyarı:** Bakı → İstanbul axtarışı filtr və çeşidləmə ilə işləyir.
 
-### Gün 22: Oturacaq xəritəsi və kilid (F4)
+### Gün 22: Oturacaq xəritəsi və kilid (F4) (TAMAMLANDI)
 **Branch:** `feat/client-seat-map`
-- [ ] SVG/CSS Grid xəritə JSON-dan çəkilir: sinif bölmələri, cərgə nömrələri, keçid, legend; statuslar (`Available`, `Occupied`, `Held`, `Blocked`) rəngə tək bağlı deyil (ikon/naxış)
-- [ ] Seçim limiti = sərnişin sayı; canlı qiymət (`quote`), sticky xülasə
-- [ ] **"Davam et"** düyməsi `POST .../holds` çağırır (bütün seçilmiş yerlər atomik). 409 olsa "bu yer artıq tutulub" göstərir və xəritəni yeniləyir. Uğurlu olanda **10:00 geri sayım** serverin qaytardığı **`remainingSeconds`**-dan başlayır (müştəri saatından asılı deyil)
-- [ ] Xəritə 8 saniyədən bir yenilənir (başqalarının hold-ları görünür), səkmə gizli olanda dayanır
-- [ ] "Seçimi dəyiş" → `DELETE .../holds`
-- [ ] Klaviatura və `aria` dəstəyi, mobil üfüqi sürüşdürmə
-**Commit-lər:** `feat(client): render interactive seat map from json`, `feat(client): add seat selection with live price`, `feat(client): add seat hold with countdown`, `feat(client): poll seat map for held seats`, `feat(client): improve seat map accessibility`
-**Bitmə meyarı:** iki brauzerdə eyni yeri seçəndə ikincisi 409 alır və xəritə yenilənir.
+- [x] CSS Grid təyyarə gövdəsi və salon xəritəsi JSON-dan çəkilir: kokpit burnu, Biznes və Ekonom sinif bölmələri, cərgə nömrələri, keçid, təcili çıxışlar, legend; statuslar (`Available`, `Occupied`, `Held`, `Blocked`) rəng və nişanlarla fərqləndirilir
+- [x] Seçim limiti = sərnişin sayı; canlı qiymət hesabı, sticky xülasə və ləğvetmə pill-ləri
+- [x] **"Davam et və Yeri Kilidlə"** düyməsi `POST /api/v1/flights/{id}/holds` çağırır (bütün seçilmiş yerlər atomik). 409 olsa xəbərdarlıq edir və xəritəni yeniləyir. Uğurlu olanda **10:00 geri sayım** serverin qaytardığı `remainingSeconds` və `expiresAtUtc`-dən başlayır
+- [x] Xəritə 8 saniyədən bir `GET .../seatmap/status` ilə delta yenilənir (başqalarının hold-ları dərhal görünür), səkmə gizli olanda avtomatik dayanır
+- [x] "Seçimi dəyiş" → `DELETE /api/v1/flights/{id}/holds` ilə hold silinir və xəritə açılır
+- [x] Klaviatura naviqasiyası (ox düymələri, Space/Enter) və `aria` dəstəyi, mobil üfüqi sürüşdürmə bildirişi
+**Commit-lər:** `feat(client): render interactive seat map from json`, `feat(client): add seat selection with live price`, `feat(client): add seat hold with countdown`, `feat(client): poll seat map for held seats and improve accessibility`
+**Bitmə meyarı:** iki brauzerdə eyni yeri seçəndə ikincisi 409 alır və xəritə yenilənir; 10:00 geri sayım taymeri dəqiq işləyir.
 
 ### Gün 23: Checkout, ödəniş və PNR təsdiqi (F5, F6)
 **Branch:** `feat/client-checkout`
