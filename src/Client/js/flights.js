@@ -99,6 +99,9 @@ class FlightResultsApp {
         } else if (val === 'departure_asc') {
           this.state.sortBy = 'departure';
           this.state.sortDirection = 'asc';
+        } else if (val === 'departure_desc') {
+          this.state.sortBy = 'departure';
+          this.state.sortDirection = 'desc';
         } else if (val === 'duration_asc') {
           this.state.sortBy = 'duration';
           this.state.sortDirection = 'asc';
@@ -302,7 +305,13 @@ class FlightResultsApp {
 
     // Update count display
     if (this.resultsCountEl) {
-      this.resultsCountEl.textContent = `${totalCount} reys tapıldı`;
+      if (totalCount > 0) {
+        const fromItem = (this.state.page - 1) * this.state.pageSize + 1;
+        const toItem = Math.min(this.state.page * this.state.pageSize, totalCount);
+        this.resultsCountEl.textContent = `${totalCount} reys tapıldı (Göstərilir: ${fromItem}–${toItem})`;
+      } else {
+        this.resultsCountEl.textContent = '0 reys tapıldı';
+      }
     }
 
     if (items.length === 0) {
@@ -498,15 +507,41 @@ class FlightResultsApp {
           Göstərilən marşrut, tarix və ya filtrlər üzrə hazırda aktiv reys yoxdur.
           Zəhmət olmasa uçuş tarixini dəyişin və ya filtrləri sıfırlayın.
         </p>
-        <button type="button" class="btn btn-outline" id="btn-empty-reset">
-          Filtrləri sıfırla
-        </button>
+        <div style="display: flex; gap: var(--space-3); justify-content: center; flex-wrap: wrap;">
+          <button type="button" class="btn btn-outline btn-sm" id="btn-next-day">
+            Növbəti günə bax (+1 gün) ➔
+          </button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-empty-reset">
+            Filtrləri sıfırla
+          </button>
+        </div>
       </div>
     `;
 
     document.getElementById('btn-empty-reset')?.addEventListener('click', () => {
       this.resetFilters();
     });
+
+    document.getElementById('btn-next-day')?.addEventListener('click', () => {
+      this.shiftDate(1);
+    });
+  }
+
+  shiftDate(days) {
+    const cur = new Date(this.state.departureDate + 'T00:00:00');
+    cur.setDate(cur.getDate() + days);
+    this.state.departureDate = this.formatDate(cur);
+    this.state.page = 1;
+    this.renderSummaryHeader();
+    this.populateModifyForm();
+    this.fetchFlights();
+  }
+
+  formatDate(d) {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 
   renderError(msg) {
@@ -559,12 +594,15 @@ class FlightResultsApp {
     if (!dateStr) return '';
     const parts = dateStr.split('-');
     if (parts.length !== 3) return dateStr;
-    const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-    return new Intl.DateTimeFormat('az-AZ', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric'
-    }).format(d);
+    const months = [
+      'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'İyun',
+      'İyul', 'Avqust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'
+    ];
+    const day = parseInt(parts[2], 10);
+    const monthIndex = parseInt(parts[1], 10) - 1;
+    const month = months[monthIndex] || parts[1];
+    const year = parts[0];
+    return `${day} ${month} ${year}`;
   }
 
   formatDuration(totalMinutes) {
