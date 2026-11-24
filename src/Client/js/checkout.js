@@ -504,15 +504,149 @@ class CheckoutApp {
     return isValid;
   }
 
-  handleCheckoutSubmit() {
-    // Validates passenger forms; Payment form will be wired in Operation 2
+  validatePaymentForm() {
+    let isValid = true;
+
+    // Cardholder Name
+    const holderRes = validateName(this.cardHolderEl?.value || '', 'Kart sahibinin adı');
+    if (!holderRes.isValid) {
+      isValid = false;
+      this.setFieldError(this.cardHolderEl, this.cardHolderErrorEl, holderRes.error);
+    } else {
+      this.clearFieldError(this.cardHolderEl, this.cardHolderErrorEl);
+    }
+
+    // Card Number (Luhn)
+    const numberRes = validateCardNumber(this.cardNumberEl?.value || '');
+    if (!numberRes.isValid) {
+      isValid = false;
+      this.setFieldError(this.cardNumberEl, this.cardNumberErrorEl, numberRes.error);
+    } else {
+      this.clearFieldError(this.cardNumberEl, this.cardNumberErrorEl);
+    }
+
+    // Expiry Date (MM/YY)
+    const expiryRes = validateCardExpiry(this.cardExpiryEl?.value || '');
+    if (!expiryRes.isValid) {
+      isValid = false;
+      this.setFieldError(this.cardExpiryEl, this.cardExpiryErrorEl, expiryRes.error);
+    } else {
+      this.clearFieldError(this.cardExpiryEl, this.cardExpiryErrorEl);
+    }
+
+    // CVV
+    const cvvRes = validateCvv(this.cardCvvEl?.value || '');
+    if (!cvvRes.isValid) {
+      isValid = false;
+      this.setFieldError(this.cardCvvEl, this.cardCvvErrorEl, cvvRes.error);
+    } else {
+      this.clearFieldError(this.cardCvvEl, this.cardCvvErrorEl);
+    }
+
+    return isValid;
+  }
+
+  async handleCheckoutSubmit() {
+    if (this.isSubmitting) return;
+
+    // 1. Validate Passenger Forms
     const isPassengersValid = this.validatePassengerForms();
-    if (!isPassengersValid) {
+    // 2. Validate Payment Form
+    const isPaymentValid = this.validatePaymentForm();
+
+    if (!isPassengersValid || !isPaymentValid) {
       toast.warning('Zəhmət olmasa formadakı bütün qırmızı xətaları düzəldin.');
       return;
     }
 
-    console.log('Passenger validation passed for all seats.');
+    this.isSubmitting = true;
+    this.setButtonBusy(this.btnPayEl, true, 'Ödəniş icra olunur...');
+
+    try {
+      const passengers = this.heldSeatsList.map((seat) => {
+        const fn = document.getElementById(`p_first_name_${seat.seatId}`)?.value.trim() || '';
+        const ln = document.getElementById(`p_last_name_${seat.seatId}`)?.value.trim() || '';
+        const pass = document.getElementById(`p_passport_${seat.seatId}`)?.value.trim().toUpperCase() || '';
+        const dob = document.getElementById(`p_dob_${seat.seatId}`)?.value || '';
+
+        return {
+          seatId: seat.seatId,
+          firstName: fn,
+          lastName: ln,
+          passportNumber: pass,
+          dateOfBirth: new Date(dob + 'T00:00:00Z').toISOString(),
+          email: this.contactEmailEl?.value.trim() || '',
+          phoneNumber: this.contactPhoneEl?.value.trim() || ''
+        };
+      });
+
+      const payload = {
+        flightId: this.flightId,
+        expectedTotalAmount: this.expectedTotalAmount,
+        passengers: passengers,
+        contact: {
+          email: this.contactEmailEl?.value.trim() || '',
+          phoneNumber: this.contactPhoneEl?.value.trim() || ''
+        },
+        card: {
+          cardNumber: (this.cardNumberEl?.value || '').replace(/\s/g, ''),
+          cardHolderName: (this.cardHolderEl?.value || '').trim(),
+          expiryMonthYear: (this.cardExpiryEl?.value || '').trim(),
+          cvv: (this.cardCvvEl?.value || '').trim()
+        }
+      };
+
+      const result = await http.post(API_CONFIG.ENDPOINTS.CHECKOUT, payload);
+
+      toast.success(`Ödəniş uğurla tamamlandı! Rezervasiya nömrəniz: ${result.pnrCode}`);
+      this.clearHoldTimer();
+
+      // Store latest booking details in sessionStorage for confirmation page display
+      try {
+        sessionStorage.setItem('skyreserve_latest_booking', JSON.stringify({
+          pnrCode: result.pnrCode,
+          bookingId: result.bookingId,
+          flightId: this.flightId,
+          flight: this.flight,
+          heldSeats: this.heldSeatsList,
+          totalAmount: result.totalAmount || this.expectedTotalAmount,
+          passengers: passengers,
+          contact: payload.contact,
+          createdAtUtc: result.createdAtUtc || new Date().toISOString()
+        }));
+      } catch (storageErr) {
+        console.debug('Session storage failed:', storageErr);
+      }
+
+      // Redirect to confirmation page
+      window.location.href = `confirmation.html?pnr=${encodeURIComponent(result.pnrCode)}`;
+    } catch (err) {
+      console.error('Checkout failed:', err);
+
+      if (err.status === 409) {
+        toast.error(err.message || 'Rezervasiyanın vaxtı bitib və ya qiymət dəyişib.');
+        if (err.message && err.message.toLowerCase().includes('hold')) {
+          setTimeout(() => {
+            window.location.href = `seatmap.html?flightId=${this.flightId}&passengers=${this.passengersCount}`;
+          }, 2000);
+        }
+      } else if (err.status === 400) {
+        toast.error(err.message || 'Daxil edilən məlumatlarda xəta var.');
+      } else {
+        toast.error(err.message || 'Ödəniş zamanı xəta baş verdi. Zəhmət olmasa kart məlumatlarını yoxlayın.');
+      }
+    } finally {
+      this.isSubmitting = false;
+      this.setButtonBusy(this.btnPayEl, false, `Ödənişi Tamamla (${this.expectedTotalAmount.toFixed(2)} ₼)`);
+    }
+  }
+
+  setButtonBusy(btn, isBusy, text = null) {
+    if (!btn) return;
+    btn.disabled = isBusy;
+    if (text) {
+      btn.textContent = text;
+    }
   }
 
   setFieldError(inputEl, errorEl, message) {
