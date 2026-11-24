@@ -113,6 +113,12 @@ class SeatMapApp {
       this.renderFlightSummary();
       this.renderCabinGrid();
       this.updateSelectionSummary();
+
+      // Check if user has active holds for this flight (e.g. on page refresh or revisit)
+      if (auth.isAuthenticated()) {
+        await this.checkExistingHolds();
+      }
+
       this.setLoading(false);
     } catch (err) {
       console.error('Failed to load seat map data:', err);
@@ -450,19 +456,199 @@ class SeatMapApp {
     }
   }
 
-  handleContinueToHold() {
-    // Will be wired in Operations 2 & 3
-    console.log('Continue to hold clicked for seats:', Array.from(this.selectedSeats.keys()));
+  async checkExistingHolds() {
+    try {
+      const myHolds = await http.get(API_CONFIG.ENDPOINTS.MY_HOLDS(this.flightId));
+      if (myHolds && myHolds.heldSeats && myHolds.heldSeats.length > 0 && myHolds.remainingSeconds > 0) {
+        this.selectedSeats.clear();
+        myHolds.heldSeats.forEach((item) => {
+          const seat = this.findSeatById(item.seatId);
+          if (seat) {
+            this.selectedSeats.set(seat.id, seat);
+            const btnEl = document.getElementById(`seat-${seat.id}`);
+            if (btnEl) {
+              btnEl.classList.add('seat-selected');
+              btnEl.classList.remove('seat-available');
+              btnEl.setAttribute('aria-pressed', 'true');
+            }
+          }
+        });
+
+        this.updateSelectionSummary();
+        this.startHoldCountdown(myHolds.remainingSeconds, myHolds.expiresAtUtc);
+        this.setHoldActiveState(true);
+      }
+    } catch (err) {
+      console.debug('No existing active holds found for user:', err);
+    }
   }
 
-  handleReleaseHolds() {
-    // Will be wired in Operation 3
-    console.log('Release holds clicked');
+  async handleContinueToHold() {
+    // 1. Guard authentication
+    if (!auth.isAuthenticated()) {
+      toast.info('Yerləri rezerv etmək üçün zəhmət olmasa sistemə daxil olun.');
+      auth.requireAuth();
+      return;
+    }
+
+    // 2. Validate selected seats
+    if (this.selectedSeats.size !== this.passengersCount) {
+      toast.warning(`Zəhmət olmasa ${this.passengersCount} sərnişin üçün yer seçin.`);
+      return;
+    }
+
+    const seatIds = Array.from(this.selectedSeats.keys());
+    this.setButtonBusy(this.btnContinueEl, true, 'Yerlər kilidlənir...');
+
+    try {
+      const result = await http.post(API_CONFIG.ENDPOINTS.SEAT_HOLDS(this.flightId), { seatIds });
+      toast.success('Yerləriniz 10 dəqiqə müddətinə uğurla rezerv olundu!');
+
+      this.startHoldCountdown(result.remainingSeconds || 600, result.expiresAtUtc);
+      this.setHoldActiveState(true);
+    } catch (err) {
+      console.error('Failed to create seat hold:', err);
+
+      if (err.status === 409) {
+        toast.error('Bu yer(lər) artıq başqa sərnişin tərəfindən tutulub. Zəhmət olmasa başqa yer seçin.');
+        // Refresh map to display updated occupied/held seats
+        await this.loadFlightAndSeatMap();
+      } else {
+        toast.error(err.message || 'Yerləri rezerv etmək mümkün olmadı.');
+      }
+    } finally {
+      this.setButtonBusy(this.btnContinueEl, false);
+      this.updateSelectionSummary();
+    }
+  }
+
+  async handleReleaseHolds() {
+    this.setButtonBusy(this.btnReleaseHoldEl, true, 'Ləğv edilir...');
+
+    try {
+      await http.del(API_CONFIG.ENDPOINTS.SEAT_HOLDS(this.flightId));
+      this.clearHoldTimer();
+      this.setHoldActiveState(false);
+      this.selectedSeats.clear();
+      toast.info('Yer rezervasiyası ləğv edildi. Yeni yer seçə bilərsiniz.');
+      await this.loadFlightAndSeatMap();
+    } catch (err) {
+      console.error('Failed to release seat holds:', err);
+      toast.error('Rezervasiyanı ləğv etmək mümkün olmadı: ' + (err.message || ''));
+    } finally {
+      this.setButtonBusy(this.btnReleaseHoldEl, false, 'Seçimi dəyiş');
+      this.updateSelectionSummary();
+    }
   }
 
   handleProceedToCheckout() {
-    // Will be wired in Operation 3
-    console.log('Proceed to checkout clicked');
+    if (!auth.requireAuth()) return;
+
+    // Navigate to checkout with flightId and passengersCount
+    window.location.href = `checkout.html?flightId=${this.flightId}&passengers=${this.passengersCount}`;
+  }
+
+  startHoldCountdown(remainingSeconds, expiresAtUtc) {
+    this.clearHoldTimer();
+
+    const targetTime = expiresAtUtc
+      ? new Date(expiresAtUtc).getTime()
+      : Date.now() + remainingSeconds * 1000;
+
+    const updateTimer = () => {
+      const now = Date.now();
+      const diffSeconds = Math.max(0, Math.floor((targetTime - now) / 1000));
+
+      const minutes = Math.floor(diffSeconds / 60);
+      const seconds = diffSeconds % 60;
+      const formatted = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+      if (this.timerCountdownEl) {
+        this.timerCountdownEl.textContent = formatted;
+      }
+
+      if (diffSeconds <= 0) {
+        this.clearHoldTimer();
+        toast.warning('Rezervasiya müddəti (10 dəqiqə) bitdi. Zəhmət olmasa yerləri yenidən seçin.');
+        this.setHoldActiveState(false);
+        this.selectedSeats.clear();
+        this.loadFlightAndSeatMap();
+      }
+    };
+
+    updateTimer();
+    this.holdTimerInterval = setInterval(updateTimer, 1000);
+  }
+
+  clearHoldTimer() {
+    if (this.holdTimerInterval) {
+      clearInterval(this.holdTimerInterval);
+      this.holdTimerInterval = null;
+    }
+  }
+
+  setHoldActiveState(isActive) {
+    this.isHoldActive = isActive;
+
+    if (this.holdTimerCardEl) {
+      this.holdTimerCardEl.classList.toggle('is-active', isActive);
+      this.holdTimerCardEl.style.display = isActive ? 'block' : 'none';
+    }
+
+    if (this.btnContinueEl) {
+      this.btnContinueEl.classList.toggle('hidden', isActive);
+      this.btnContinueEl.style.display = isActive ? 'none' : 'block';
+    }
+
+    if (this.btnCheckoutEl) {
+      this.btnCheckoutEl.classList.toggle('hidden', !isActive);
+      this.btnCheckoutEl.style.display = isActive ? 'block' : 'none';
+    }
+
+    if (this.btnReleaseHoldEl) {
+      this.btnReleaseHoldEl.classList.toggle('hidden', !isActive);
+      this.btnReleaseHoldEl.style.display = isActive ? 'block' : 'none';
+    }
+
+    // Disable modifying seats on map directly while hold is active
+    const seatButtons = this.cabinGridEl ? this.cabinGridEl.querySelectorAll('.seat-btn') : [];
+    seatButtons.forEach((btn) => {
+      if (isActive) {
+        btn.disabled = true;
+      } else {
+        const isOccupied = btn.classList.contains('seat-occupied');
+        const isHeld = btn.classList.contains('seat-held');
+        const isBlocked = btn.classList.contains('seat-blocked');
+        btn.disabled = isOccupied || isHeld || isBlocked;
+      }
+    });
+
+    // Disable pill remove buttons while hold is active
+    const removeButtons = this.selectedSeatsContainerEl
+      ? this.selectedSeatsContainerEl.querySelectorAll('.selected-seat-remove')
+      : [];
+    removeButtons.forEach((b) => {
+      b.disabled = isActive;
+      b.style.display = isActive ? 'none' : 'inline-flex';
+    });
+  }
+
+  findSeatById(seatId) {
+    if (!this.seatMapData || !this.seatMapData.rows) return null;
+    for (const row of this.seatMapData.rows) {
+      for (const seat of row.seats) {
+        if (seat.id === seatId) return seat;
+      }
+    }
+    return null;
+  }
+
+  setButtonBusy(btn, isBusy, text = null) {
+    if (!btn) return;
+    btn.disabled = isBusy;
+    if (text) {
+      btn.textContent = text;
+    }
   }
 
   setLoading(isLoading) {

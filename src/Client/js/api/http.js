@@ -151,6 +151,10 @@ class HttpClient {
   del(url, options = {}) {
     return this.request(url, { ...options, method: 'DELETE' });
   }
+
+  delete(url, options = {}) {
+    return this.del(url, options);
+  }
 }
 
 export const http = new HttpClient();
