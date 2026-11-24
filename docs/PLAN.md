@@ -246,12 +246,12 @@ Format: **Branch**, **Tapşırıqlar**, **Commit-lər**, **Bitmə meyarı**. Hə
 
 ### Gün 23: Checkout, ödəniş və PNR təsdiqi (F5, F6)
 **Branch:** `feat/client-checkout`
-- [ ] Sərnişin forması (ad `\p{L}` qaydası ilə, pasport, doğum tarixi, əlaqə), `validators.js`
-- [ ] Geri sayım serverin `remainingSeconds` dəyərindən davam edir (səhifə yenilənəndə `holds/mine` ilə yenidən alınır); bitəndə xəbərdarlıq və xəritəyə qayıdış
-- [ ] Ödəniş (kart forması, Luhn), **tək `checkout` sorğusu**. Rədd: xəta göstərilir, hold qalır, yenidən cəhd olar. 409 "kilidin vaxtı bitib": xəritəyə qaytar
-- [ ] Qiymət zamana bağlıdır (72 saat sərhədi). Checkout `ExpectedTotalAmount` göndərir. Server 409 `PriceChanged` qaytararsa yeni yekun göstərilir və istifadəçidən yenidən təsdiq istənir
-- [ ] `confirmation.html`: böyük PNR, detallar, çap
-- [ ] Giriş etməmiş istifadəçi login-ə yönləndirilir və geri qayıdır (`guard.js`)
+- [x] Sərnişin forması (ad `\p{L}` qaydası ilə, pasport, doğum tarixi, əlaqə), `validators.js`
+- [x] Geri sayım serverin `remainingSeconds` dəyərindən davam edir (səhifə yenilənəndə `holds/mine` ilə yenidən alınır); bitəndə xəbərdarlıq və xəritəyə qayıdış
+- [x] Ödəniş (kart forması, Luhn), **tək `checkout` sorğusu**. Rədd: xəta göstərilir, hold qalır, yenidən cəhd olar. 409 "kilidin vaxtı bitib": xəritəyə qaytar
+- [x] Qiymət zamana bağlıdır (72 saat sərhədi). Checkout `ExpectedTotalAmount` göndərir. Server 409 `PriceChanged` qaytararsa yeni yekun göstərilir və istifadəçidən yenidən təsdiq istənir
+- [x] `confirmation.html`: böyük PNR, detallar, çap
+- [x] Giriş etməmiş istifadəçi login-ə yönləndirilir və geri qayıdır (`guard.js`)
 **Commit-lər:** `feat(client): add passenger form with validation`, `feat(client): add checkout with payment form`, `feat(client): handle expired hold and declined payment`, `feat(client): add pnr confirmation page`, `feat(client): add auth guard with return url`
 **Bitmə meyarı:** axtarışdan PNR-ə qədər tam axın işləyir.
 
