@@ -1,0 +1,454 @@
+/**
+ * SkyReserve - My Trips Controller (Day 24 / F7)
+ * Manages customer itinerary viewing across tabs (Upcoming, Past, Cancelled),
+ * booking details modal, cancellation flow with preview, and anonymous PNR lookup.
+ * Conforms to taste-skill guidelines: clean, modern, pure vanilla ES6+.
+ */
+
+import { initNavbar } from './components/navbar.js';
+import { toast } from './components/toast.js';
+import { http } from './api/http.js';
+import { API_CONFIG } from './api/config.js';
+import { auth } from './auth.js';
+
+class MyTripsApp {
+  constructor() {
+    this.currentTab = 'upcoming'; // 'upcoming' | 'past' | 'cancelled'
+    this.allBookings = [];
+    this.isLoading = false;
+
+    // Elements
+    this.tripsListEl = document.getElementById('trips-list');
+    this.tripsSkeletonEl = document.getElementById('trips-skeleton');
+    this.tripsEmptyEl = document.getElementById('trips-empty');
+    this.emptyTitleEl = document.getElementById('empty-title');
+    this.emptyDescEl = document.getElementById('empty-desc');
+
+    this.guestPromptBannerEl = document.getElementById('guest-prompt-banner');
+
+    this.tabUpcomingBtn = document.getElementById('tab-upcoming');
+    this.tabPastBtn = document.getElementById('tab-past');
+    this.tabCancelledBtn = document.getElementById('tab-cancelled');
+
+    this.countUpcomingEl = document.getElementById('count-upcoming');
+    this.countPastEl = document.getElementById('count-past');
+    this.countCancelledEl = document.getElementById('count-cancelled');
+
+    // Anonymous lookup form
+    this.anonLookupFormEl = document.getElementById('anonymous-lookup-form');
+    this.lookupPnrInput = document.getElementById('lookup-pnr');
+    this.lookupLastnameInput = document.getElementById('lookup-lastname');
+    this.btnAnonLookup = document.getElementById('btn-anon-lookup');
+  }
+
+  async init() {
+    initNavbar('#navbar-container');
+
+    this.bindEvents();
+
+    if (!auth.isAuthenticated()) {
+      if (this.guestPromptBannerEl) {
+        this.guestPromptBannerEl.classList.remove('hidden');
+      }
+      this.showEmptyState(
+        'Səfərlərinizi görmək üçün daxil olun',
+        'Bütün aktiv və keçmiş biletlərinizə baxmaq üçün hesabınıza daxil olun və ya yuxarıdakı paneldən PNR kodu ilə axtarış edin.'
+      );
+      return;
+    }
+
+    if (this.guestPromptBannerEl) {
+      this.guestPromptBannerEl.classList.add('hidden');
+    }
+
+    await this.loadAllBookings();
+  }
+
+  bindEvents() {
+    // Tab switching
+    [this.tabUpcomingBtn, this.tabPastBtn, this.tabCancelledBtn].forEach((btn) => {
+      if (btn) {
+        btn.addEventListener('click', () => {
+          const targetStatus = btn.getAttribute('data-status');
+          this.switchTab(targetStatus);
+        });
+      }
+    });
+
+    // Anonymous PNR lookup form
+    if (this.anonLookupFormEl) {
+      this.anonLookupFormEl.addEventListener('submit', (e) => {
+        e.preventDefault();
+        this.handleAnonymousLookup();
+      });
+    }
+
+    // Event delegation on trips list
+    if (this.tripsListEl) {
+      this.tripsListEl.addEventListener('click', (e) => {
+        const copyBtn = e.target.closest('.pnr-tag');
+        if (copyBtn) {
+          const pnr = copyBtn.getAttribute('data-pnr');
+          if (pnr) this.copyPnr(pnr);
+          return;
+        }
+
+        const detailsBtn = e.target.closest('.btn-trip-details');
+        if (detailsBtn) {
+          const bookingId = detailsBtn.getAttribute('data-booking-id');
+          this.openDetailsModal(bookingId);
+          return;
+        }
+
+        const cancelBtn = e.target.closest('.btn-trip-cancel');
+        if (cancelBtn) {
+          const bookingId = cancelBtn.getAttribute('data-booking-id');
+          this.initiateCancellation(bookingId);
+          return;
+        }
+      });
+    }
+  }
+
+  async loadAllBookings() {
+    this.showSkeleton(true);
+
+    try {
+      // Fetch all bookings for the authenticated user to populate badges and list
+      const response = await http.get(`${API_CONFIG.ENDPOINTS.MY_BOOKINGS}?pageSize=50`);
+      this.allBookings = (response && response.items) ? response.items : [];
+
+      this.updateTabCounts();
+      this.renderCurrentTab();
+    } catch (err) {
+      console.error('Error loading user bookings:', err);
+      toast.error(err.message || 'Səfərlərinizi yükləyərkən xəta baş verdi.');
+      this.showEmptyState('Məlumatlar yüklənmədi', 'Zəhmət olmasa internet bağlantınızı yoxlayın və səhifəni yeniləyin.');
+    } finally {
+      this.showSkeleton(false);
+    }
+  }
+
+  updateTabCounts() {
+    const now = new Date();
+
+    let upcomingCount = 0;
+    let pastCount = 0;
+    let cancelledCount = 0;
+
+    this.allBookings.forEach((b) => {
+      if (b.status === 'Cancelled') {
+        cancelledCount++;
+      } else {
+        const depTime = b.departureTimeUtc ? new Date(b.departureTimeUtc) : new Date(0);
+        if (depTime > now) {
+          upcomingCount++;
+        } else {
+          pastCount++;
+        }
+      }
+    });
+
+    if (this.countUpcomingEl) this.countUpcomingEl.textContent = upcomingCount;
+    if (this.countPastEl) this.countPastEl.textContent = pastCount;
+    if (this.countCancelledEl) this.countCancelledEl.textContent = cancelledCount;
+  }
+
+  switchTab(status) {
+    if (this.currentTab === status) return;
+
+    this.currentTab = status;
+
+    // Update active tab buttons
+    [
+      { btn: this.tabUpcomingBtn, status: 'upcoming' },
+      { btn: this.tabPastBtn, status: 'past' },
+      { btn: this.tabCancelledBtn, status: 'cancelled' }
+    ].forEach(({ btn, status: s }) => {
+      if (btn) {
+        if (s === this.currentTab) {
+          btn.classList.add('active');
+        } else {
+          btn.classList.remove('active');
+        }
+      }
+    });
+
+    this.renderCurrentTab();
+  }
+
+  renderCurrentTab() {
+    const now = new Date();
+
+    const filtered = this.allBookings.filter((b) => {
+      if (this.currentTab === 'cancelled') {
+        return b.status === 'Cancelled';
+      }
+      if (this.currentTab === 'past') {
+        const depTime = b.departureTimeUtc ? new Date(b.departureTimeUtc) : new Date(0);
+        return b.status !== 'Cancelled' && depTime <= now;
+      }
+      // 'upcoming'
+      const depTime = b.departureTimeUtc ? new Date(b.departureTimeUtc) : new Date(0);
+      return b.status !== 'Cancelled' && depTime > now;
+    });
+
+    if (filtered.length === 0) {
+      const descriptions = {
+        upcoming: {
+          title: 'Gələcək səfəriniz yoxdur',
+          desc: 'Yaxın vaxt üçün planlaşdırılmış aktiv uçuşunuz yoxdur. Yeni səfərlər axtarmağa başlaya bilərsiniz.'
+        },
+        past: {
+          title: 'Keçmiş səfər tapılmadı',
+          desc: 'SkyReserve ilə hələ başa çatmış uçuş tarixçəniz yoxdur.'
+        },
+        cancelled: {
+          title: 'Ləğv edilmiş səfər yoxdur',
+          desc: 'Sizin ləğv edilmiş heç bir rezervasiyanız yoxdur.'
+        }
+      };
+
+      const info = descriptions[this.currentTab] || descriptions.upcoming;
+      this.showEmptyState(info.title, info.desc);
+      return;
+    }
+
+    this.hideEmptyState();
+    this.renderTripCards(filtered);
+  }
+
+  renderTripCards(trips) {
+    if (!this.tripsListEl) return;
+    this.tripsListEl.innerHTML = '';
+
+    trips.forEach((trip) => {
+      const card = this.createTripCardElement(trip);
+      this.tripsListEl.appendChild(card);
+    });
+  }
+
+  createTripCardElement(trip) {
+    const card = document.createElement('div');
+    card.className = 'trip-card';
+
+    const depDate = trip.departureTimeUtc ? new Date(trip.departureTimeUtc) : null;
+    const arrDate = trip.arrivalTimeUtc ? new Date(trip.arrivalTimeUtc) : null;
+
+    let durationText = '2 saat 30 dəq';
+    if (depDate && arrDate) {
+      const diffMs = arrDate - depDate;
+      const totalMinutes = Math.max(0, Math.floor(diffMs / (1000 * 60)));
+      const hours = Math.floor(totalMinutes / 60);
+      const minutes = totalMinutes % 60;
+      durationText = `${hours} saat ${minutes} dəq`;
+    }
+
+    // Status Pill
+    const isCancelled = trip.status === 'Cancelled';
+    const isPast = depDate && depDate <= new Date() && !isCancelled;
+    let statusClass = 'trip-status-confirmed';
+    let statusText = 'Təsdiqləndi';
+
+    if (isCancelled) {
+      statusClass = 'trip-status-cancelled';
+      statusText = 'Ləğv edildi';
+    } else if (isPast) {
+      statusClass = 'trip-status-completed';
+      statusText = 'Tamamlandı';
+    }
+
+    // Passengers summary
+    const tickets = trip.tickets || [];
+    const passengerCount = tickets.length;
+    const passengerSummary = tickets
+      .map((t) => `${this.escapeHtml(t.passengerFirstName)} ${(this.escapeHtml(t.passengerLastName) || '')[0]}.`)
+      .join(', ') || '1 sərnişin';
+
+    const seatsSummary = tickets
+      .map((t) => `${this.escapeHtml(t.seatNumber)} (${t.seatClass === 'Business' ? 'Biznes' : 'Ekonom'})`)
+      .join(', ') || 'Yer təyin edilməyib';
+
+    const totalAmountStr = Number(trip.totalAmount || 0).toFixed(2);
+
+    // Cancel Button condition: Only confirmed & upcoming flights
+    const canCancel = !isCancelled && !isPast;
+
+    card.innerHTML = `
+      <div class="trip-card-header">
+        <div class="trip-meta-left">
+          <span class="airline-flight-pill">
+            <span>✈️</span> ${this.escapeHtml(trip.airlineName || 'SkyReserve')} (${this.escapeHtml(trip.flightNumber || '---')})
+          </span>
+          <span class="pnr-tag" data-pnr="${this.escapeHtml(trip.pnrCode)}" title="PNR kodunu kopyalamaq üçün klikləyin">
+            <span>📋</span> ${this.escapeHtml(trip.pnrCode)}
+          </span>
+        </div>
+        <span class="trip-status-pill ${statusClass}">${statusText}</span>
+      </div>
+
+      <div class="trip-card-body">
+        <!-- Departure Endpoint -->
+        <div class="route-point">
+          <div class="route-point-time">${depDate ? this.formatTimeOnly(depDate) : '--:--'}</div>
+          <div class="route-point-code">${this.escapeHtml(trip.departureAirportCode || 'GYD')}</div>
+          <div class="route-point-city">${this.escapeHtml(trip.departureCity || 'Bakı')}</div>
+          <div class="route-point-date">${depDate ? this.formatDateOnly(depDate) : '---'}</div>
+        </div>
+
+        <!-- Middle Visualizer -->
+        <div class="route-middle-indicator">
+          <div class="flight-duration-badge">${durationText}</div>
+          <div class="flight-travel-line">
+            <span class="flight-travel-icon">✈</span>
+          </div>
+          <div style="font-size: var(--text-xs); color: var(--color-success); font-weight: 600; margin-top: 2px;">
+            Birbaşa uçuş
+          </div>
+        </div>
+
+        <!-- Arrival Endpoint -->
+        <div class="route-point" style="text-align: right;">
+          <div class="route-point-time">${arrDate ? this.formatTimeOnly(arrDate) : '--:--'}</div>
+          <div class="route-point-code">${this.escapeHtml(trip.arrivalAirportCode || 'IST')}</div>
+          <div class="route-point-city">${this.escapeHtml(trip.arrivalCity || 'İstanbul')}</div>
+          <div class="route-point-date">${arrDate ? this.formatDateOnly(arrDate) : '---'}</div>
+        </div>
+      </div>
+
+      <div class="trip-card-footer">
+        <div class="trip-passenger-info">
+          <span class="passenger-summary-text">${passengerCount} Sərnişin: ${passengerSummary}</span>
+          <span class="trip-seats-pill">Oturacaqlar: ${seatsSummary}</span>
+        </div>
+
+        <div class="trip-price-actions">
+          <span class="trip-price-total">${totalAmountStr} AZN</span>
+          <div class="trip-action-buttons">
+            <button type="button" class="btn btn-outline btn-sm btn-trip-details" data-booking-id="${trip.id}">
+              Detallara bax
+            </button>
+            <a href="confirmation.html?pnr=${encodeURIComponent(trip.pnrCode)}" class="btn btn-ghost btn-sm" title="Bileti aç və ya çap et">
+              🖨️ Bilet / Çap
+            </a>
+            ${
+              canCancel
+                ? `<button type="button" class="btn btn-danger btn-sm btn-trip-cancel" data-booking-id="${trip.id}">
+                     Ləğv et
+                   </button>`
+                : ''
+            }
+          </div>
+        </div>
+      </div>
+    `;
+
+    return card;
+  }
+
+  copyPnr(pnr) {
+    navigator.clipboard
+      .writeText(pnr)
+      .then(() => {
+        toast.success(`PNR kodu panoya kopyalandı: ${pnr}`);
+      })
+      .catch(() => {
+        toast.error(`Kodu əllə kopyalayın: ${pnr}`);
+      });
+  }
+
+  handleAnonymousLookup() {
+    if (!this.lookupPnrInput || !this.lookupLastnameInput) return;
+
+    const pnr = this.lookupPnrInput.value.trim().toUpperCase();
+    const lastName = this.lookupLastnameInput.value.trim();
+
+    if (!pnr || !lastName) {
+      toast.warning('Zəhmət olmasa PNR kodu və sərnişin soyadını daxil edin.');
+      return;
+    }
+
+    // Direct user to confirmation.html which has anonymous lookup support
+    window.location.href = `confirmation.html?pnr=${encodeURIComponent(pnr)}`;
+  }
+
+  openDetailsModal(bookingId) {
+    // Placeholder for Operation 2: Trip Details Modal
+    const trip = this.allBookings.find((b) => String(b.id) === String(bookingId));
+    if (!trip) return;
+
+    // Direct user to confirmation page for full itinerary or open modal
+    window.location.href = `confirmation.html?pnr=${encodeURIComponent(trip.pnrCode)}`;
+  }
+
+  initiateCancellation(bookingId) {
+    // Placeholder for Operation 3: Cancellation Flow
+    toast.info(`Rezervasiya ləğvi hazırlanır (ID: ${bookingId})...`);
+  }
+
+  showSkeleton(show) {
+    if (this.tripsSkeletonEl) {
+      if (show) {
+        this.tripsSkeletonEl.classList.remove('hidden');
+        if (this.tripsListEl) this.tripsListEl.classList.add('hidden');
+      } else {
+        this.tripsSkeletonEl.classList.add('hidden');
+        if (this.tripsListEl) this.tripsListEl.classList.remove('hidden');
+      }
+    }
+  }
+
+  showEmptyState(title, desc) {
+    if (this.tripsEmptyEl) {
+      if (this.emptyTitleEl) this.emptyTitleEl.textContent = title;
+      if (this.emptyDescEl) this.emptyDescEl.textContent = desc;
+      this.tripsEmptyEl.classList.remove('hidden');
+    }
+    if (this.tripsListEl) {
+      this.tripsListEl.innerHTML = '';
+      this.tripsListEl.classList.add('hidden');
+    }
+  }
+
+  hideEmptyState() {
+    if (this.tripsEmptyEl) {
+      this.tripsEmptyEl.classList.add('hidden');
+    }
+    if (this.tripsListEl) {
+      this.tripsListEl.classList.remove('hidden');
+    }
+  }
+
+  formatDateOnly(date) {
+    const months = [
+      'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'İyun',
+      'İyul', 'Avqust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'
+    ];
+    return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+  }
+
+  formatTimeOnly(date) {
+    return new Intl.DateTimeFormat('az-AZ', {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'Asia/Baku',
+      hour12: false
+    }).format(date);
+  }
+
+  escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+}
+
+// Instantiate and start on DOMContentLoaded
+document.addEventListener('DOMContentLoaded', () => {
+  const app = new MyTripsApp();
+  app.init();
+});
