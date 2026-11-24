@@ -9,6 +9,7 @@ import { API_CONFIG } from './api/config.js';
 import { initNavbar } from './components/navbar.js';
 import { toast } from './components/toast.js';
 import { auth } from './auth.js';
+import { requireAuth } from './guard.js';
 import {
   validateName,
   validateEmail,
@@ -84,7 +85,7 @@ class CheckoutApp {
     initNavbar('#navbar-container');
 
     // 1. Guard authentication
-    if (!auth.requireAuth()) {
+    if (!requireAuth()) {
       return;
     }
 
