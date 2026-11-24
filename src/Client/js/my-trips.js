@@ -7,6 +7,7 @@
 
 import { initNavbar } from './components/navbar.js';
 import { toast } from './components/toast.js';
+import { Modal } from './components/modal.js';
 import { http } from './api/http.js';
 import { API_CONFIG } from './api/config.js';
 import { auth } from './auth.js';
@@ -373,12 +374,176 @@ class MyTripsApp {
   }
 
   openDetailsModal(bookingId) {
-    // Placeholder for Operation 2: Trip Details Modal
     const trip = this.allBookings.find((b) => String(b.id) === String(bookingId));
-    if (!trip) return;
+    if (!trip) {
+      toast.error('Rezervasiya məlumatları tapılmadı.');
+      return;
+    }
 
-    // Direct user to confirmation page for full itinerary or open modal
-    window.location.href = `confirmation.html?pnr=${encodeURIComponent(trip.pnrCode)}`;
+    const depDate = trip.departureTimeUtc ? new Date(trip.departureTimeUtc) : null;
+    const arrDate = trip.arrivalTimeUtc ? new Date(trip.arrivalTimeUtc) : null;
+
+    let durationText = '2 saat 55 dəq';
+    if (depDate && arrDate) {
+      const diffMs = arrDate - depDate;
+      const totalMinutes = Math.max(0, Math.floor(diffMs / (1000 * 60)));
+      const hours = Math.floor(totalMinutes / 60);
+      const minutes = totalMinutes % 60;
+      durationText = `${hours} saat ${minutes} dəq`;
+    }
+
+    const isCancelled = trip.status === 'Cancelled';
+    const isPast = depDate && depDate <= new Date() && !isCancelled;
+    let statusClass = 'trip-status-confirmed';
+    let statusText = 'Təsdiqləndi';
+
+    if (isCancelled) {
+      statusClass = 'trip-status-cancelled';
+      statusText = 'Ləğv edildi';
+    } else if (isPast) {
+      statusClass = 'trip-status-completed';
+      statusText = 'Tamamlandı';
+    }
+
+    const tickets = trip.tickets || [];
+    const ticketsRowsHtml = tickets.map((t, idx) => {
+      const classAz = t.seatClass === 'Business' ? 'Biznes' : 'Ekonom';
+      const priceStr = Number(t.price || 0).toFixed(2);
+      return `
+        <tr>
+          <td><strong>${idx + 1}</strong></td>
+          <td><strong>${this.escapeHtml(t.passengerFirstName)} ${this.escapeHtml(t.passengerLastName)}</strong></td>
+          <td>${this.escapeHtml(t.passportNumber || '---')}</td>
+          <td><span class="seat-pill">${this.escapeHtml(t.seatNumber)}</span></td>
+          <td>${classAz}</td>
+          <td style="font-family: var(--font-mono, monospace); font-size: var(--text-xs); color: var(--color-text-muted);">
+            ${this.escapeHtml(t.ticketNumber || `${trip.pnrCode}-${idx + 1}`)}
+          </td>
+          <td style="text-align: right; font-weight: var(--font-weight-bold);">${priceStr} AZN</td>
+        </tr>
+      `;
+    }).join('');
+
+    const modalBody = `
+      <div>
+        <!-- Flight Itinerary Box -->
+        <div class="modal-flight-box">
+          <div class="modal-flight-header">
+            <strong>✈️ ${this.escapeHtml(trip.airlineName || 'SkyReserve')} (${this.escapeHtml(trip.flightNumber || '---')})</strong>
+            <span class="trip-status-pill ${statusClass}">${statusText}</span>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-4);">
+            <div>
+              <div style="font-size: var(--text-xl); font-weight: var(--font-weight-extrabold); color: var(--color-navy);">
+                ${depDate ? this.formatTimeOnly(depDate) : '--:--'}
+              </div>
+              <div style="font-weight: var(--font-weight-bold); color: var(--color-primary);">
+                ${this.escapeHtml(trip.departureAirportCode)} — ${this.escapeHtml(trip.departureCity)}
+              </div>
+              <div style="font-size: var(--text-xs); color: var(--color-text-muted); margin-top: 2px;">
+                ${this.escapeHtml(trip.departureAirportName || '')}
+              </div>
+              <div style="font-size: var(--text-xs); color: var(--color-text-muted);">
+                ${depDate ? this.formatDateOnly(depDate) : '---'}
+              </div>
+            </div>
+
+            <div style="text-align: center; flex: 1; max-width: 160px;">
+              <div style="font-size: var(--text-xs); color: var(--color-text-muted); margin-bottom: 2px;">${durationText}</div>
+              <div style="height: 2px; background: var(--color-border); position: relative; display: flex; align-items: center; justify-content: center;">
+                <span style="background: var(--color-bg-subtle); padding: 0 4px; font-size: var(--text-xs); color: var(--color-primary);">✈</span>
+              </div>
+              <div style="font-size: 11px; color: var(--color-success); font-weight: 600; margin-top: 2px;">Birbaşa</div>
+            </div>
+
+            <div style="text-align: right;">
+              <div style="font-size: var(--text-xl); font-weight: var(--font-weight-extrabold); color: var(--color-navy);">
+                ${arrDate ? this.formatTimeOnly(arrDate) : '--:--'}
+              </div>
+              <div style="font-weight: var(--font-weight-bold); color: var(--color-primary);">
+                ${this.escapeHtml(trip.arrivalAirportCode)} — ${this.escapeHtml(trip.arrivalCity)}
+              </div>
+              <div style="font-size: var(--text-xs); color: var(--color-text-muted); margin-top: 2px;">
+                ${this.escapeHtml(trip.arrivalAirportName || '')}
+              </div>
+              <div style="font-size: var(--text-xs); color: var(--color-text-muted);">
+                ${arrDate ? this.formatDateOnly(arrDate) : '---'}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Passengers & Tickets Table -->
+        <div class="modal-section-title">
+          <span>👥</span> Sərnişinlər və Təyin Olunmuş Yerlər
+        </div>
+        <div style="overflow-x: auto;">
+          <table class="modal-tickets-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Sərnişin</th>
+                <th>Sənəd (Pasport)</th>
+                <th>Yer</th>
+                <th>Sinif</th>
+                <th>Bilet No</th>
+                <th style="text-align: right;">Qiymət</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${ticketsRowsHtml}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Metadata & Payment Box -->
+        <div class="modal-section-title">
+          <span>💳</span> Ödəniş və Əlaqə Xülasəsi
+        </div>
+        <div class="modal-meta-grid">
+          <div class="meta-item">
+            <span class="meta-label">Ödəniş üsulu:</span>
+            <span class="meta-value">${this.escapeHtml(trip.payment?.paymentMethod || 'Bank Kartı')}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Tranzaksiya kodu:</span>
+            <span class="meta-value" style="font-family: var(--font-mono, monospace); font-size: var(--text-xs);">
+              ${this.escapeHtml(trip.payment?.transactionReference || `TXN-${trip.pnrCode}`)}
+            </span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Əlaqə E-poçtu:</span>
+            <span class="meta-value">${this.escapeHtml(trip.contactEmail || '---')}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Əlaqə Telefonu:</span>
+            <span class="meta-value">${this.escapeHtml(trip.contactPhone || '---')}</span>
+          </div>
+          <div class="meta-item" style="grid-column: span 2; border-top: 1px dashed var(--color-border); padding-top: var(--space-2); margin-top: 2px; display: flex; flex-direction: row; justify-content: space-between; align-items: center;">
+            <span style="font-weight: var(--font-weight-bold); font-size: var(--text-base); color: var(--color-navy);">Yekun Məbləğ:</span>
+            <span style="font-size: var(--text-xl); font-weight: var(--font-weight-extrabold); color: var(--color-primary);">
+              ${Number(trip.totalAmount || 0).toFixed(2)} AZN
+            </span>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const modal = new Modal({
+      title: `Rezervasiya Detalları — PNR: ${trip.pnrCode}`,
+      body: modalBody,
+      confirmText: '🖨️ Bileti Çap et / PDF',
+      cancelText: 'Bağla',
+      onConfirm: () => {
+        window.location.href = `confirmation.html?pnr=${encodeURIComponent(trip.pnrCode)}`;
+      }
+    });
+
+    modal.open();
+    if (modal.backdropEl) {
+      modal.backdropEl.classList.add('modal-details-backdrop');
+    }
   }
 
   initiateCancellation(bookingId) {
