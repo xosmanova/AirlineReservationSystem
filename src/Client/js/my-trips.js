@@ -358,23 +358,59 @@ class MyTripsApp {
       });
   }
 
-  handleAnonymousLookup() {
+  async handleAnonymousLookup() {
     if (!this.lookupPnrInput || !this.lookupLastnameInput) return;
 
     const pnr = this.lookupPnrInput.value.trim().toUpperCase();
     const lastName = this.lookupLastnameInput.value.trim();
 
-    if (!pnr || !lastName) {
-      toast.warning('Zəhmət olmasa PNR kodu və sərnişin soyadını daxil edin.');
+    if (!pnr) {
+      toast.warning('Zəhmət olmasa 6 simvollu PNR kodunu daxil edin.');
+      this.lookupPnrInput.focus();
       return;
     }
 
-    // Direct user to confirmation.html which has anonymous lookup support
-    window.location.href = `confirmation.html?pnr=${encodeURIComponent(pnr)}`;
+    if (!lastName) {
+      toast.warning('Zəhmət olmasa sərnişinin soyadını daxil edin.');
+      this.lookupLastnameInput.focus();
+      return;
+    }
+
+    if (this.btnAnonLookup) {
+      this.btnAnonLookup.disabled = true;
+      this.btnAnonLookup.textContent = 'Axtarılır...';
+    }
+
+    try {
+      const response = await http.get(
+        `${API_CONFIG.ENDPOINTS.BOOKING_BY_PNR}/${encodeURIComponent(pnr)}?lastName=${encodeURIComponent(lastName)}`
+      );
+
+      if (response && response.pnrCode) {
+        toast.success(`Rezervasiya tapıldı: ${response.pnrCode}`);
+        this.openDetailsModal(response);
+      } else {
+        toast.error('Qeyd olunan PNR kodu və ya soyad üzrə aktiv rezervasiya tapılmadı.');
+      }
+    } catch (err) {
+      console.error('Anonymous PNR lookup error:', err);
+      toast.error(err.message || 'PNR və ya soyad uyğun gəlmir. Zəhmət olmasa təkrar yoxlayın.');
+    } finally {
+      if (this.btnAnonLookup) {
+        this.btnAnonLookup.disabled = false;
+        this.btnAnonLookup.textContent = 'Bax';
+      }
+    }
   }
 
-  openDetailsModal(bookingId) {
-    const trip = this.allBookings.find((b) => String(b.id) === String(bookingId));
+  openDetailsModal(bookingOrId) {
+    let trip = null;
+    if (typeof bookingOrId === 'object' && bookingOrId !== null) {
+      trip = bookingOrId;
+    } else {
+      trip = this.allBookings.find((b) => String(b.id) === String(bookingOrId));
+    }
+
     if (!trip) {
       toast.error('Rezervasiya məlumatları tapılmadı.');
       return;
