@@ -84,7 +84,8 @@ class FlightResultsApp {
     // Mobile filter sidebar toggle
     if (this.btnToggleMobileFilters && this.filtersSidebar) {
       this.btnToggleMobileFilters.addEventListener('click', () => {
-        this.filtersSidebar.classList.toggle('is-open');
+        const isOpen = this.filtersSidebar.classList.toggle('is-open');
+        this.btnToggleMobileFilters.textContent = isOpen ? '✕ Filtrləri gizlət' : '⚙️ Filtrləri göstər';
       });
     }
 
@@ -574,6 +575,13 @@ class FlightResultsApp {
   }
 
   renderError(msg) {
+    if (this.resultsCountEl) {
+      this.resultsCountEl.textContent = 'Reysləri yükləmək mümkün olmadı';
+    }
+    if (this.airlineFiltersContainer && (!this.airlines || !this.airlines.length)) {
+      this.airlineFiltersContainer.innerHTML = '<span style="font-size: var(--text-xs); color: var(--color-text-muted);">Məlumat yüklənmədi</span>';
+    }
+
     this.resultsContainer.innerHTML = `
       <div class="results-state-card">
         <span class="state-icon" aria-hidden="true">⚠️</span>

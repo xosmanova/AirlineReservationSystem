@@ -48,6 +48,8 @@ class SeatMapApp {
     this.btnCheckoutEl = document.getElementById('btn-checkout');
     this.btnReleaseHoldEl = document.getElementById('btn-release-hold');
 
+    this.mobileScrollHintEl = document.querySelector('.mobile-scroll-hint');
+
     this.holdTimerCardEl = document.getElementById('hold-timer-card');
     this.timerCountdownEl = document.getElementById('timer-countdown');
 
@@ -329,6 +331,10 @@ class SeatMapApp {
 
   renderCabinGrid() {
     if (!this.cabinGridEl || !this.seatMapData || !this.seatMapData.rows) return;
+
+    if (this.mobileScrollHintEl) {
+      this.mobileScrollHintEl.style.display = '';
+    }
 
     this.cabinGridEl.innerHTML = '';
 
@@ -829,6 +835,9 @@ class SeatMapApp {
       this.fuselageContainerEl.classList.toggle('hidden', isLoading);
       this.fuselageContainerEl.style.display = isLoading ? 'none' : 'block';
     }
+    if (this.mobileScrollHintEl) {
+      this.mobileScrollHintEl.style.display = isLoading ? 'none' : '';
+    }
     if (this.errorEl) {
       this.errorEl.classList.add('hidden');
       this.errorEl.style.display = 'none';
@@ -843,6 +852,12 @@ class SeatMapApp {
     if (this.fuselageContainerEl) {
       this.fuselageContainerEl.classList.add('hidden');
       this.fuselageContainerEl.style.display = 'none';
+    }
+    if (this.mobileScrollHintEl) {
+      this.mobileScrollHintEl.style.display = 'none';
+    }
+    if (this.summaryRouteEl && this.summaryRouteEl.textContent === 'Yüklənir...') {
+      this.summaryRouteEl.textContent = 'Məlumat tapılmadı';
     }
     if (this.errorEl) {
       this.errorEl.classList.remove('hidden');

@@ -4,13 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SkyReserve | Səsli və Rahat Uçuş Rezervasiyası</title>
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/components.css">
-  <link rel="stylesheet" href="css/navbar.css">
-  <link rel="stylesheet" href="css/toast.css">
-  <link rel="stylesheet" href="css/autocomplete.css">
-  <link rel="stylesheet" href="css/voice.css">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="css/tokens.css?v=0.2">
+  <link rel="stylesheet" href="css/base.css?v=0.2">
+  <link rel="stylesheet" href="css/components.css?v=0.2">
+  <link rel="stylesheet" href="css/navbar.css?v=0.2">
+  <link rel="stylesheet" href="css/toast.css?v=0.2">
+  <link rel="stylesheet" href="css/autocomplete.css?v=0.2">
+  <link rel="stylesheet" href="css/voice.css?v=0.2">
   <style>
     .hero-banner {
       padding: var(--space-12) 0 var(--space-8);
@@ -82,6 +83,17 @@
       color: var(--color-text-muted);
       font-size: var(--text-sm);
       margin-top: var(--space-16);
+    }
+
+    @media (max-width: 640px) {
+      .search-form-footer {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: var(--space-4) !important;
+      }
+      #btn-search-flights {
+        width: 100% !important;
+      }
     }
   </style>
 </head>
@@ -178,26 +190,28 @@
             <!-- Passenger Stepper -->
             <div class="form-group" style="margin-bottom: 0;">
               <label class="form-label">Sərnişin sayı</label>
-              <div class="stepper-group input-with-mic" style="position: relative;">
-                <button
-                  type="button"
-                  class="stepper-btn"
-                  id="btn-passenger-minus"
-                  aria-label="Sərnişin sayını bir nəfər azalt"
-                >
-                  −
-                </button>
-                <span class="stepper-value" id="passenger-display">1 sərnişin</span>
-                <button
-                  type="button"
-                  class="stepper-btn"
-                  id="btn-passenger-plus"
-                  aria-label="Sərnişin sayını bir nəfər artır"
-                >
-                  +
-                </button>
-                <input type="hidden" id="passenger-count" name="passengersCount" value="1" />
-                <button type="button" class="btn-field-mic" id="btn-mic-passengers" data-field="passengers" title="Sərnişin sayını səslə deyin (məs: 'iki nəfər')">🎙️</button>
+              <div class="passenger-stepper-container" style="display: flex; align-items: center; gap: 8px;">
+                <div class="stepper-group" style="flex: 1;">
+                  <button
+                    type="button"
+                    class="stepper-btn"
+                    id="btn-passenger-minus"
+                    aria-label="Sərnişin sayını bir nəfər azalt"
+                  >
+                    −
+                  </button>
+                  <span class="stepper-value" id="passenger-display">1 sərnişin</span>
+                  <button
+                    type="button"
+                    class="stepper-btn"
+                    id="btn-passenger-plus"
+                    aria-label="Sərnişin sayını bir nəfər artır"
+                  >
+                    +
+                  </button>
+                  <input type="hidden" id="passenger-count" name="passengersCount" value="1" />
+                </div>
+                <button type="button" class="btn-field-mic" id="btn-mic-passengers" style="position: static !important; transform: none !important; flex-shrink: 0;" data-field="passengers" title="Sərnişin sayını səslə deyin (məs: 'iki nəfər')">🎙️</button>
               </div>
             </div>
           </div>
