@@ -412,3 +412,99 @@
   font-weight: bold;
 }
 
+/* ==========================================================================
+   Alert Banners (.alert, .alert-info, .alert-danger, .alert-warning, .alert-success)
+   ========================================================================== */
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-xs);
+  background-color: var(--color-bg-card);
+}
+
+.alert-icon {
+  font-size: var(--text-xl);
+  line-height: 1;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.alert-content {
+  flex: 1;
+}
+
+.alert-title {
+  font-weight: var(--font-weight-bold);
+  font-size: var(--text-base);
+  margin-bottom: var(--space-1);
+}
+
+.alert-message {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  line-height: var(--leading-relaxed);
+}
+
+.alert-message a {
+  font-weight: var(--font-weight-bold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Variants */
+.alert-info {
+  border-left: 4px solid var(--color-primary);
+}
+.alert-info .alert-icon {
+  color: var(--color-primary);
+}
+.alert-info .alert-title {
+  color: var(--color-navy);
+}
+.alert-info .alert-message a {
+  color: var(--color-primary);
+}
+
+.alert-danger {
+  background-color: #fff1f2;
+  border-color: #fecdd3;
+  border-left: 4px solid var(--color-danger);
+}
+.alert-danger .alert-icon {
+  color: var(--color-danger);
+}
+.alert-danger .alert-title {
+  color: #9f1239;
+}
+.alert-danger .alert-message {
+  color: #881337;
+}
+
+.alert-warning {
+  background-color: #fffbeb;
+  border-color: #fde68a;
+  border-left: 4px solid var(--color-warning);
+}
+.alert-warning .alert-icon {
+  color: var(--color-warning);
+}
+.alert-warning .alert-title {
+  color: #92400e;
+}
+
+.alert-success {
+  background-color: #f0fdf4;
+  border-color: #bbf7d0;
+  border-left: 4px solid var(--color-success);
+}
+.alert-success .alert-icon {
+  color: var(--color-success);
+}
+.alert-success .alert-title {
+  color: #166534;
+}
+
