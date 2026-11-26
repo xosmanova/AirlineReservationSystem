@@ -128,6 +128,16 @@
   border-color: rgba(255, 255, 255, 0.5);
 }
 
+.btn-speak-pnr {
+  background-color: rgba(59, 130, 246, 0.3);
+  border-color: rgba(147, 197, 253, 0.5);
+}
+
+.btn-speak-pnr:hover {
+  background-color: rgba(59, 130, 246, 0.5);
+  border-color: #93c5fd;
+}
+
 .pnr-status-group {
   display: flex;
   flex-direction: column;
