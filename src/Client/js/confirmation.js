@@ -9,6 +9,7 @@ import { toast } from './components/toast.js';
 import { http } from './api/http.js';
 import { API_CONFIG } from './api/config.js';
 import { auth } from './auth.js';
+import { speechService } from './utils/speechSynthesis.js';
 
 class ConfirmationApp {
   constructor() {
@@ -26,6 +27,7 @@ class ConfirmationApp {
     // PNR Display
     this.pnrCodeDisplayEl = document.getElementById('pnr-code-display');
     this.btnCopyPnrEl = document.getElementById('btn-copy-pnr');
+    this.btnSpeakPnrEl = document.getElementById('btn-speak-pnr');
     this.copyTextEl = document.getElementById('copy-text');
     this.pnrStatusBadgeEl = document.getElementById('pnr-status-badge');
     this.pnrCreatedDateEl = document.getElementById('pnr-created-date');
@@ -84,6 +86,16 @@ class ConfirmationApp {
     // Copy PNR handler
     if (this.btnCopyPnrEl) {
       this.btnCopyPnrEl.addEventListener('click', () => this.copyPnrToClipboard());
+    }
+
+    // Speak PNR handler
+    if (this.btnSpeakPnrEl) {
+      this.btnSpeakPnrEl.addEventListener('click', () => {
+        if (this.pnrCode) {
+          speechService.speakSpellOut(this.pnrCode, { force: true });
+          toast.info(`PNR səsləndirilir: ${this.pnrCode.split('').join(' ')}`, 'Səsli Köməkçi');
+        }
+      });
     }
 
     // Print handler
@@ -223,6 +235,13 @@ class ConfirmationApp {
     if (this.pnrStatusBadgeEl) {
       const statusText = b.status === 'Confirmed' ? 'Təsdiqləndi' : b.status;
       this.pnrStatusBadgeEl.textContent = statusText;
+    }
+
+    // Automatically spell out PNR if voice assistant is active
+    if (speechService.isEnabled() && b.pnrCode) {
+      speechService.speakSpellOut(b.pnrCode, {
+        intro: 'Rezervasiyanız uğurla təsdiqləndi. Sizin PNR kodunuz:'
+      });
     }
 
     const createdDate = b.createdAtUtc ? new Date(b.createdAtUtc) : new Date();

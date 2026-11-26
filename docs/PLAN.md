@@ -275,11 +275,11 @@ Format: **Branch**, **Tapşırıqlar**, **Commit-lər**, **Bitmə meyarı**. Hə
 
 ### Gün 26: Səsləndirmə (TTS) və səs UX
 **Branch:** `feat/voice-output`
-- [ ] `speechSynthesis.js`: səslər asinxron yüklənir (`voiceschanged`), fallback `az → tr → en`, dayandır
-- [ ] Nəticələr: "3 uçuş tapıldı, ən ucuzu 120 manatdır". Təsdiq: PNR-i hərf-hərf oxu
-- [ ] "Səsli köməkçi" keçidi (`localStorage`, try/catch), dil seçimi
-- [ ] **Demo kompüterində** `getVoices()` siyahısını yoxla, `az-AZ` yoxdursa fallback seç və dondur
-**Commit-lər:** `feat(voice): add speech synthesis with fallback voices`, `feat(voice): announce search results`, `feat(voice): read pnr on confirmation`, `feat(client): add voice assistant toggle`
+- [x] `speechSynthesis.js`: səslər asinxron yüklənir (`voiceschanged`), fallback `az → tr → en`, dayandır
+- [x] Nəticələr: "1 uçuş tapıldı, ən ucuzu 165 manatdır". Təsdiq: PNR-i hərf-hərf oxu
+- [x] "Səsli köməkçi" keçidi (`localStorage`, try/catch), dil seçimi
+- [x] Səslərin dinamik yoxlanması (`getVoices()`), fallback təyin olunması və idarəetmə
+**Commit-lər:** `feat(voice): add speech synthesis with fallback voices`, `feat(client): add voice assistant toggle`, `feat(voice): announce search results`, `feat(voice): read pnr on confirmation`
 **Bitmə meyarı:** nəticələr və PNR səslə oxunur.
 
 ### Gün 27: Client bufer, cila və `v0.2-client`

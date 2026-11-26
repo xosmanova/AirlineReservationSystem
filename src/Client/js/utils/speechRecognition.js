@@ -206,7 +206,7 @@ export class SpeechRecognitionService {
       case 'audio-capture':
         return 'Mikrofon tapılmadı və ya audio siqnal qəbul edilə bilmədi.';
       case 'network':
-        return 'Səs tanıma serverinə qoşularkən şəbəkə xətası baş verdi.';
+        return 'Bulud səs xidmətinə (Google/Edge Speech) qoşulmaq mümkün olmadı. Zəhmət olmasa internet bağlantınızı və mikrofon icazənizi yoxlayın.';
       case 'aborted':
         return 'Səs qəbulu dayandırıldı.';
       case 'language-not-supported':
