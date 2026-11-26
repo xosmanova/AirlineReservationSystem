@@ -4,13 +4,87 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Səfərlərim | SkyReserve</title>
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/components.css">
-  <link rel="stylesheet" href="css/navbar.css">
-  <link rel="stylesheet" href="css/modal.css">
-  <link rel="stylesheet" href="css/toast.css">
-  <link rel="stylesheet" href="css/my-trips.css">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="css/tokens.css?v=0.2">
+  <link rel="stylesheet" href="css/base.css?v=0.2">
+  <link rel="stylesheet" href="css/components.css?v=0.2">
+  <link rel="stylesheet" href="css/navbar.css?v=0.2">
+  <link rel="stylesheet" href="css/modal.css?v=0.2">
+  <link rel="stylesheet" href="css/toast.css?v=0.2">
+  <link rel="stylesheet" href="css/my-trips.css?v=0.2">
+  <style>
+    .trips-page-container {
+      max-width: 960px;
+      width: 100%;
+      box-sizing: border-box;
+      overflow-x: hidden;
+    }
+    .alert.alert-info {
+      background-color: var(--color-bg-card);
+      border: 1px solid var(--color-border);
+      border-left: 4px solid var(--color-primary);
+      border-radius: var(--radius-lg);
+      padding: var(--space-4) var(--space-5);
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-3);
+      box-shadow: var(--shadow-xs);
+      margin-bottom: var(--space-6);
+    }
+    .alert.alert-info .alert-icon {
+      font-size: var(--text-xl);
+      line-height: 1;
+      color: var(--color-primary);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .alert.alert-info .alert-title {
+      font-weight: var(--font-weight-bold);
+      color: var(--color-navy);
+      font-size: var(--text-base);
+      margin-bottom: var(--space-1);
+    }
+    .alert.alert-info .alert-message {
+      font-size: var(--text-sm);
+      color: var(--color-text-muted);
+      line-height: var(--leading-relaxed);
+    }
+    .alert.alert-info .alert-message a {
+      color: var(--color-primary);
+      font-weight: var(--font-weight-bold);
+      text-decoration: underline;
+    }
+    @media (max-width: 640px) {
+      .anonymous-lookup-bar {
+        padding: var(--space-4) !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+      }
+      .lookup-inline-form {
+        flex-direction: column !important;
+        width: 100% !important;
+      }
+      .lookup-inline-input {
+        width: 100% !important;
+        min-width: 0 !important;
+        height: 44px !important;
+        box-sizing: border-box !important;
+      }
+      #btn-anon-lookup {
+        width: 100% !important;
+        min-height: 44px !important;
+        justify-content: center !important;
+      }
+      .trips-tabs {
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        scrollbar-width: none !important;
+      }
+    }
+  </style>
 </head>
 <body>
   <!-- Header / Navigation -->
@@ -110,7 +184,7 @@
       <p class="empty-state-desc" id="empty-desc">
         Hələ ki bu bölmədə heç bir uçuş rezervasiyanız mövcud deyil.
       </p>
-      <a href="index.html" class="btn btn-primary btn-sm">
+      <a href="index.html" class="btn btn-primary btn-sm" id="empty-action-btn">
         Uçuş Axtarışına Başla
       </a>
     </section>

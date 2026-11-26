@@ -4,11 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Daxil ol | SkyReserve</title>
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/components.css">
-  <link rel="stylesheet" href="css/navbar.css">
-  <link rel="stylesheet" href="css/toast.css">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="css/tokens.css?v=0.2">
+  <link rel="stylesheet" href="css/base.css?v=0.2">
+  <link rel="stylesheet" href="css/components.css?v=0.2">
+  <link rel="stylesheet" href="css/navbar.css?v=0.2">
+  <link rel="stylesheet" href="css/toast.css?v=0.2">
 </head>
 <body>
   <!-- Header / Navigation -->
@@ -93,6 +94,17 @@
 
     // Initialize Navbar
     initNavbar('#navbar-container');
+
+    // Notify user if redirected with returnUrl
+    const urlParams = new URLSearchParams(window.location.search);
+    const returnUrl = urlParams.get('returnUrl');
+    if (returnUrl) {
+      toast.info('Davam etmək üçün zəhmət olmasa hesabınıza daxil olun.', 'Giriş Tələb Olunur');
+      const registerLink = document.querySelector('.auth-footer a');
+      if (registerLink) {
+        registerLink.href = `register.html?returnUrl=${encodeURIComponent(returnUrl)}`;
+      }
+    }
 
     // DOM Elements
     const form = document.getElementById('login-form');
