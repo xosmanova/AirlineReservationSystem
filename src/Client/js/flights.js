@@ -8,6 +8,7 @@ import { API_CONFIG } from './api/config.js';
 import { initNavbar } from './components/navbar.js';
 import { initFlightSearchForm } from './components/search-form.js';
 import { toast } from './components/toast.js';
+import { speechService } from './utils/speechSynthesis.js';
 
 class FlightResultsApp {
   constructor() {
@@ -54,6 +55,7 @@ class FlightResultsApp {
 
     this.resultsContainer = document.getElementById('flight-cards-container');
     this.resultsCountEl = document.getElementById('results-count');
+    this.btnSpeakResults = document.getElementById('btn-speak-results');
     this.sortSelect = document.getElementById('sort-select');
     this.paginationContainer = document.getElementById('pagination-container');
 
@@ -144,6 +146,18 @@ class FlightResultsApp {
     if (this.btnResetFilters) {
       this.btnResetFilters.addEventListener('click', () => {
         this.resetFilters();
+      });
+    }
+
+    // Voice announcement button
+    if (this.btnSpeakResults) {
+      this.btnSpeakResults.addEventListener('click', () => {
+        if (this.lastAnnouncement) {
+          speechService.speak(this.lastAnnouncement, { force: true });
+          toast.info(this.lastAnnouncement, 'Səsli Köməkçi');
+        } else {
+          toast.info('Səsləndiriləcək məlumat yoxdur.', 'Səsli Köməkçi');
+        }
       });
     }
   }
@@ -303,15 +317,30 @@ class FlightResultsApp {
     const items = pagedResult?.items || [];
     const totalCount = pagedResult?.totalCount || 0;
 
-    // Update count display
-    if (this.resultsCountEl) {
-      if (totalCount > 0) {
-        const fromItem = (this.state.page - 1) * this.state.pageSize + 1;
-        const toItem = Math.min(this.state.page * this.state.pageSize, totalCount);
+    // Update count display and prepare voice announcement
+    if (totalCount > 0) {
+      const fromItem = (this.state.page - 1) * this.state.pageSize + 1;
+      const toItem = Math.min(this.state.page * this.state.pageSize, totalCount);
+      if (this.resultsCountEl) {
         this.resultsCountEl.textContent = `${totalCount} reys tapıldı (Göstərilir: ${fromItem}–${toItem})`;
-      } else {
+      }
+
+      // Calculate lowest price for speech announcement
+      const prices = items.map(f => f.economyPrice || f.basePrice || 0).filter(p => p > 0);
+      const minPrice = prices.length ? Math.min(...prices) : 0;
+      this.lastAnnouncement = minPrice > 0
+        ? `${totalCount} uçuş tapıldı. Ən ucuz bilet ${Math.round(minPrice)} manatdır.`
+        : `${totalCount} uçuş tapıldı.`;
+    } else {
+      if (this.resultsCountEl) {
         this.resultsCountEl.textContent = '0 reys tapıldı';
       }
+      this.lastAnnouncement = 'Axtarışınıza uyğun heç bir uçuş tapılmadı.';
+    }
+
+    // Automatically announce via TTS if voice assistant is active
+    if (speechService.isEnabled() && this.lastAnnouncement) {
+      speechService.speak(this.lastAnnouncement);
     }
 
     if (items.length === 0) {

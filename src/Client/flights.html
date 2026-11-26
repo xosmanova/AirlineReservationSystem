@@ -160,7 +160,13 @@
       <section class="flights-results-main" aria-label="Uçuşların nəticələri">
         <!-- Results Header: Count & Sort -->
         <div class="results-header">
-          <div class="results-count" id="results-count">Uçuşlar axtarılır...</div>
+          <div class="results-count-wrap">
+            <div class="results-count" id="results-count">Uçuşlar axtarılır...</div>
+            <button type="button" class="btn-voice-announce" id="btn-speak-results" title="Axtarış nəticələrini səslə dinlə" aria-label="Axtarış nəticələrini səslə dinlə">
+              <span class="announce-icon" aria-hidden="true">🔊</span>
+              <span class="announce-label">Nəticələri Dinlə</span>
+            </button>
+          </div>
 
           <div class="sort-wrapper">
             <label for="sort-select" class="sort-label">Sırala:</label>
