@@ -1,8 +1,133 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "İdarəetmə Paneli (Dashboard)";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<!-- Welcome Banner -->
+<div class="card border-0 shadow-sm rounded-4 p-4 mb-4" style="background: linear-gradient(135deg, #0a2540 0%, #1e3a8a 100%); color: #ffffff;">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <div>
+            <span class="badge bg-info text-dark mb-2 px-3 py-1 fw-bold">SkyReserve Aviasiya Mərkəzi</span>
+            <h2 class="h3 fw-bold mb-1">Xoş gəlmisiniz, @(User.Identity?.Name ?? "Admin Heyəti")!</h2>
+            <p class="text-white-50 mb-0 small">Uçuş cədvəllərini, oturacaq inventarlarını və sərnişin rezervasiyalarını buradan idarə edin.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-controller="Flights" asp-action="Create" class="btn btn-primary fw-bold px-3 py-2 shadow-sm" style="background: #38bdf8; border: none; color: #0a2540;">
+                + Yeni Reys Yarat
+            </a>
+            <a asp-controller="Bookings" asp-action="Index" class="btn btn-outline-light px-3 py-2">
+                PNR Axtarışı
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- KPI Stat Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div>
+                <div class="stat-label">Aktiv Reyslər</div>
+                <div class="stat-val">34+</div>
+                <div class="text-success small fw-semibold mt-1">↑ Cədvələ uyğun</div>
+            </div>
+            <div class="stat-icon stat-icon-blue">🛫</div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div>
+                <div class="stat-label">Rezervasiyalar</div>
+                <div class="stat-val">128+</div>
+                <div class="text-primary small fw-semibold mt-1">PNR & Biletlər</div>
+            </div>
+            <div class="stat-icon stat-icon-green">📑</div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div>
+                <div class="stat-label">Təyyarə Parkı</div>
+                <div class="stat-val">7</div>
+                <div class="text-secondary small fw-semibold mt-1">B738, B773, A320, A321</div>
+            </div>
+            <div class="stat-icon stat-icon-amber">🛩️</div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div>
+                <div class="stat-label">Hava Limanları</div>
+                <div class="stat-val">6</div>
+                <div class="text-secondary small fw-semibold mt-1">GYD, IST, DXB, FRA...</div>
+            </div>
+            <div class="stat-icon stat-icon-purple">📍</div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Shortcuts and Integration Status -->
+<div class="row g-4">
+    <div class="col-12 col-lg-8">
+        <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+            <h3 class="h5 fw-bold mb-3 text-dark">Sürətli İdarəetmə Paneli</h3>
+            <p class="text-secondary small mb-4">Aşağıdakı bölmələrdən birinə keçid edərək aviaşirkət parametrlərini tənzimləyin:</p>
+
+            <div class="row g-3">
+                <div class="col-12 col-md-4">
+                    <a asp-controller="Flights" asp-action="Index" class="card p-3 border text-decoration-none h-100 bg-light-subtle hover-shadow">
+                        <div class="fs-4 mb-2">🛫</div>
+                        <div class="fw-bold text-dark">Uçuşlar & Cədvəl</div>
+                        <div class="text-secondary small">Reysləri yaradın, toqquşmaları yoxlayın və ləğv edin.</div>
+                    </a>
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <a asp-controller="SeatInventory" asp-action="Index" class="card p-3 border text-decoration-none h-100 bg-light-subtle hover-shadow">
+                        <div class="fs-4 mb-2">💺</div>
+                        <div class="fw-bold text-dark">Oturacaq İnventarı</div>
+                        <div class="text-secondary small">Reys üzrə oturacaqları bloklayın və ya açın.</div>
+                    </a>
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <a asp-controller="Airports" asp-action="Index" class="card p-3 border text-decoration-none h-100 bg-light-subtle hover-shadow">
+                        <div class="fs-4 mb-2">📍</div>
+                        <div class="fw-bold text-dark">Hava Limanları</div>
+                        <div class="text-secondary small">IATA kodları və saat qurşaqlarını idarə edin.</div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+        <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+            <h3 class="h5 fw-bold mb-3 text-dark">Sistem & Arxitektura</h3>
+            <ul class="list-unstyled small mb-0">
+                <li class="d-flex align-items-center justify-content-between py-2 border-bottom">
+                    <span class="text-secondary">Arxitektura:</span>
+                    <span class="badge bg-success-subtle text-success fw-bold">Clean Architecture</span>
+                </li>
+                <li class="d-flex align-items-center justify-content-between py-2 border-bottom">
+                    <span class="text-secondary">API Bağlantısı:</span>
+                    <span class="badge bg-primary-subtle text-primary fw-bold">REST / HttpClient</span>
+                </li>
+                <li class="d-flex align-items-center justify-content-between py-2 border-bottom">
+                    <span class="text-secondary">JWT Handler:</span>
+                    <span class="badge bg-info-subtle text-info fw-bold">JwtDelegatingHandler</span>
+                </li>
+                <li class="d-flex align-items-center justify-content-between py-2 border-bottom">
+                    <span class="text-secondary">Daxili Layihə Asılılığı:</span>
+                    <span class="badge bg-light text-dark fw-bold">0 (Tam Müstəqil)</span>
+                </li>
+                <li class="d-flex align-items-center justify-content-between py-2">
+                    <span class="text-secondary">Təhlükəsizlik:</span>
+                    <span class="badge bg-danger-subtle text-danger fw-bold">AdminOnly Policy</span>
+                </li>
+            </ul>
+        </div>
+    </div>
 </div>
