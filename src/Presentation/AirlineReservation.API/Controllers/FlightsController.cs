@@ -5,6 +5,13 @@ using AirlineReservation.Application.Common.Generators;
 using AirlineReservation.Application.Common.Models;
 using AirlineReservation.Application.DTOs.Flight;
 using AirlineReservation.Application.DTOs.Seat;
+using AirlineReservation.Application.Features.Flights.Commands.CreateFlight;
+using AirlineReservation.Application.Features.Flights.Commands.BulkCreateFlights;
+using AirlineReservation.Application.Features.Flights.Commands.CancelFlight;
+using AirlineReservation.Application.Features.Flights.Commands.UpdateFlight;
+using AirlineReservation.Application.Features.Flights.Commands.UpdateFlightStatus;
+using AirlineReservation.Application.Features.Flights.Queries.GetAllFlights;
+using AirlineReservation.Application.Features.Flights.Queries.GetFlightRoutes;
 using AirlineReservation.Application.Features.Flights.Queries.GetFlightById;
 using AirlineReservation.Application.Features.Flights.Queries.GetFlightSeatMap;
 using AirlineReservation.Application.Features.Flights.Queries.SearchFlights;
@@ -22,6 +29,133 @@ namespace AirlineReservation.API.Controllers;
 /// </summary>
 public class FlightsController : BaseApiController
 {
+    /// <summary>
+    /// Retrieves all scheduled flights for administration and catalog display.
+    /// </summary>
+    [HttpGet("all")]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<FlightDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAll()
+    {
+        var result = await Mediator.Send(new GetAllFlightsQuery());
+        return StatusCode(result.StatusCode, result);
+    }
+
+    /// <summary>
+    /// Retrieves unique flight routes grouped by origin and destination with flight counts and price statistics.
+    /// </summary>
+    [HttpGet("routes")]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<FlightRouteSummaryDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetRoutes()
+    {
+        var result = await Mediator.Send(new GetFlightRoutesQuery());
+        return StatusCode(result.StatusCode, result);
+    }
+
+    /// <summary>
+    /// Creates a new flight schedule entry (Admin only).
+    /// </summary>
+    [HttpPost]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(ApiResponse<FlightDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Create([FromBody] CreateFlightDto dto)
+    {
+        var command = new CreateFlightCommand(
+            dto.FlightNumber,
+            dto.AirlineId,
+            dto.AircraftId,
+            dto.DepartureAirportId,
+            dto.ArrivalAirportId,
+            dto.DepartureTimeUtc,
+            dto.ArrivalTimeUtc,
+            dto.BasePrice,
+            dto.Stops);
+
+        var result = await Mediator.Send(command);
+        return StatusCode(result.StatusCode, result);
+    }
+
+    /// <summary>
+    /// Schedules multiple recurring flights across a date range and days of week without conflicts (Admin only).
+    /// </summary>
+    [HttpPost("bulk")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(ApiResponse<BulkCreateFlightsResultDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> BulkCreate([FromBody] BulkCreateFlightsDto dto)
+    {
+        var command = new BulkCreateFlightsCommand(
+            dto.FlightNumber,
+            dto.AirlineId,
+            dto.AircraftId,
+            dto.DepartureAirportId,
+            dto.ArrivalAirportId,
+            dto.DepartureTimeOfDay,
+            dto.DurationMinutes,
+            dto.StartDate,
+            dto.EndDate,
+            dto.DaysOfWeek,
+            dto.BasePrice,
+            dto.Stops);
+
+        var result = await Mediator.Send(command);
+        return StatusCode(result.StatusCode, result);
+    }
+
+    /// <summary>
+    /// Updates an existing flight schedule and status (Admin only).
+    /// </summary>
+    [HttpPut("{id:int}")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(ApiResponse<FlightDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Update(int id, [FromBody] UpdateFlightDto dto)
+    {
+        var command = new UpdateFlightCommand(
+            id,
+            dto.AircraftId,
+            dto.DepartureTimeUtc,
+            dto.ArrivalTimeUtc,
+            dto.BasePrice,
+            dto.Status);
+
+        var result = await Mediator.Send(command);
+        return StatusCode(result.StatusCode, result);
+    }
+
+    /// <summary>
+    /// Updates the status of an existing flight (Admin only).
+    /// </summary>
+    [HttpPatch("{id:int}/status")]
+    [HttpPost("{id:int}/status")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(ApiResponse<FlightDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateStatus(int id, [FromBody] UpdateFlightStatusDto dto)
+    {
+        var command = new UpdateFlightStatusCommand(id, dto.Status);
+        var result = await Mediator.Send(command);
+        return StatusCode(result.StatusCode, result);
+    }
+
+    /// <summary>
+    /// Cancels a flight and refunds 100% of all associated active bookings within a transaction (Admin only).
+    /// </summary>
+    [HttpPost("{id:int}/cancel")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(ApiResponse<FlightCancellationResultDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Cancel(int id)
+    {
+        var command = new CancelFlightCommand(id);
+        var result = await Mediator.Send(command);
+        return StatusCode(result.StatusCode, result);
+    }
+
     /// <summary>
     /// Searches available scheduled flights by departure/arrival airports, date, and optional filters.
     /// </summary>

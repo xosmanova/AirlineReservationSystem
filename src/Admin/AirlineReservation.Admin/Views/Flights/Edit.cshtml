@@ -1,0 +1,108 @@
+@model EditFlightViewModel
+@{
+    ViewData["Title"] = "Reysi Redaktə Et";
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">← Geri</a>
+            <h1 class="h4 fw-bold text-dark mb-0">Reys Məlumatlarını Redaktə Et</h1>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+            <form asp-action="Edit" asp-route-id="@Model.Id" method="post" novalidate>
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="FlightNumber" />
+
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3" role="alert"></div>
+
+                <div class="p-3 bg-light rounded-3 mb-4 border d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <div>
+                        <span class="badge bg-primary text-white font-monospace fs-6 px-3 py-1">@Model.FlightNumber</span>
+                        <span class="text-secondary ms-2 fw-semibold">@Model.AirlineName</span>
+                    </div>
+                    <div class="fw-bold text-dark">
+                        @Model.DepartureCity ➔ @Model.ArrivalCity
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-12 col-sm-6">
+                        <label asp-for="AircraftId" class="form-label fw-semibold text-dark"></label>
+                        <select asp-for="AircraftId" class="form-select">
+                            @foreach (var ac in Model.AvailableAircrafts)
+                            {
+                                <option value="@ac.Id" selected="@(Model.AircraftId == ac.Id ? "selected" : null)">
+                                    @ac.Model (@ac.TailNumber) — @ac.TotalSeats yer
+                                </option>
+                            }
+                        </select>
+                        <span asp-validation-for="AircraftId" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <label asp-for="Status" class="form-label fw-semibold text-dark"></label>
+                        <select asp-for="Status" class="form-select">
+                            @foreach (FlightStatus s in Enum.GetValues(typeof(FlightStatus)))
+                            {
+                                <option value="@s" selected="@(Model.Status == s ? "selected" : null)">
+                                    @s
+                                </option>
+                            }
+                        </select>
+                        <span asp-validation-for="Status" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-12 col-sm-4">
+                        <label asp-for="DepartureTime" class="form-label fw-semibold text-dark"></label>
+                        <input asp-for="DepartureTime" type="datetime-local" class="form-control" />
+                        <span asp-validation-for="DepartureTime" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12 col-sm-4">
+                        <label asp-for="ArrivalTime" class="form-label fw-semibold text-dark"></label>
+                        <input asp-for="ArrivalTime" type="datetime-local" class="form-control" />
+                        <span asp-validation-for="ArrivalTime" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12 col-sm-4">
+                        <label asp-for="BasePrice" class="form-label fw-semibold text-dark"></label>
+                        <div class="input-group">
+                            <input asp-for="BasePrice" type="number" step="0.01" class="form-control" />
+                            <span class="input-group-text">₼</span>
+                        </div>
+                        <span asp-validation-for="BasePrice" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center justify-content-between pt-3 border-top">
+                    <div>
+                        @if (Model.Status != FlightStatus.Cancelled && Model.Status != FlightStatus.Landed)
+                        {
+                            <button type="submit" form="cancelFlightForm" class="btn btn-outline-danger btn-sm"
+                                    onclick="return confirm('\'@Model.FlightNumber\' reysini ləğv etmək istədiyinizə əminsiniz? Bütün aktiv rezervasiyalar 100% geri qaytarılacaq!');">
+                                🛑 Reysi Ləğv Et (100% Geri Qaytarma)
+                            </button>
+                        }
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a asp-action="Index" class="btn btn-outline-secondary px-3">Geri</a>
+                        <button type="submit" class="btn btn-primary fw-bold px-4">Yadda Saxla</button>
+                    </div>
+                </div>
+            </form>
+
+            @if (Model.Status != FlightStatus.Cancelled && Model.Status != FlightStatus.Landed)
+            {
+                <form id="cancelFlightForm" asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="d-none">
+                    @Html.AntiForgeryToken()
+                </form>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

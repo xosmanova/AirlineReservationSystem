@@ -32,4 +32,15 @@ public interface IFlightRepository : IGenericRepository<Flight>
     Task<IReadOnlyList<Flight>> GetUpcomingFlightsAsync(int count = 10, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<Flight>> GetAllWithDetailsAsync(CancellationToken cancellationToken = default);
+
+    Task<Flight?> GetConflictingFlightAsync(
+        int aircraftId,
+        DateTime departureTimeUtc,
+        DateTime arrivalTimeUtc,
+        int? excludeFlightId = null,
+        TimeSpan? turnaroundBuffer = null,
+        CancellationToken cancellationToken = default) => Task.FromResult<Flight?>(null);
+
+    Task<IReadOnlyList<FlightRouteSummaryDto>> GetFlightRoutesSummaryAsync(CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<FlightRouteSummaryDto>>([]);
 }

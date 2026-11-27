@@ -259,4 +259,63 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
             .AsNoTracking()
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<Flight?> GetConflictingFlightAsync(
+        int aircraftId,
+        DateTime departureTimeUtc,
+        DateTime arrivalTimeUtc,
+        int? excludeFlightId = null,
+        TimeSpan? turnaroundBuffer = null,
+        CancellationToken cancellationToken = default)
+    {
+        var buffer = turnaroundBuffer ?? TimeSpan.FromMinutes(30);
+        var windowStart = departureTimeUtc.Subtract(buffer);
+        var windowEnd = arrivalTimeUtc.Add(buffer);
+
+        var query = _dbSet
+            .Include(f => f.Aircraft)
+            .Where(f => f.AircraftId == aircraftId && !f.IsDeleted && f.Status != FlightStatus.Cancelled);
+
+        if (excludeFlightId.HasValue)
+        {
+            query = query.Where(f => f.Id != excludeFlightId.Value);
+        }
+
+        return await query
+            .Where(f => f.DepartureTimeUtc < windowEnd && f.ArrivalTimeUtc > windowStart)
+            .OrderBy(f => f.DepartureTimeUtc)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<FlightRouteSummaryDto>> GetFlightRoutesSummaryAsync(CancellationToken cancellationToken = default)
+    {
+        var flights = await _dbSet
+            .Include(f => f.DepartureAirport)
+            .Include(f => f.ArrivalAirport)
+            .Where(f => !f.IsDeleted && f.Status != FlightStatus.Cancelled)
+            .ToListAsync(cancellationToken);
+
+        return flights
+            .GroupBy(f => new { f.DepartureAirportId, f.ArrivalAirportId })
+            .Select(g =>
+            {
+                var first = g.First();
+                return new FlightRouteSummaryDto(
+                    DepartureAirportId: g.Key.DepartureAirportId,
+                    DepartureAirportIata: first.DepartureAirport?.IataCode ?? string.Empty,
+                    DepartureCity: first.DepartureAirport?.City ?? string.Empty,
+                    DepartureAirportName: first.DepartureAirport?.Name ?? string.Empty,
+                    ArrivalAirportId: g.Key.ArrivalAirportId,
+                    ArrivalAirportIata: first.ArrivalAirport?.IataCode ?? string.Empty,
+                    ArrivalCity: first.ArrivalAirport?.City ?? string.Empty,
+                    ArrivalAirportName: first.ArrivalAirport?.Name ?? string.Empty,
+                    FlightCount: g.Count(),
+                    AveragePrice: Math.Round(g.Average(f => f.BasePrice), 2),
+                    MinPrice: g.Min(f => f.BasePrice),
+                    MaxPrice: g.Max(f => f.BasePrice)
+                );
+            })
+            .OrderByDescending(r => r.FlightCount)
+            .ToList();
+    }
 }

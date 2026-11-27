@@ -119,4 +119,13 @@ public class BookingRepository : GenericRepository<Booking>, IBookingRepository
                 .SetProperty(b => b.CancelledAtUtc, cancelledAtUtc),
                 cancellationToken);
     }
+
+    public async Task<IReadOnlyList<Booking>> GetActiveBookingsByFlightIdAsync(int flightId, CancellationToken cancellationToken = default)
+    {
+        return await _dbSet
+            .Include(b => b.Payment)
+            .Include(b => b.Tickets)
+            .Where(b => b.Status != Domain.Enums.BookingStatus.Cancelled && b.Tickets.Any(t => t.FlightId == flightId && !t.IsCancelled))
+            .ToListAsync(cancellationToken);
+    }
 }

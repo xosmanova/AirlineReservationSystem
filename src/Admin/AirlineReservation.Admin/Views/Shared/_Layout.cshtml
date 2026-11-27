@@ -30,6 +30,10 @@
                 <span class="sidebar-link-icon">🛫</span>
                 <span>Uçuşlar & Cədvəl</span>
             </a>
+            <a asp-controller="Routes" asp-action="Index" class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Routes" ? "active" : "")">
+                <span class="sidebar-link-icon">🗺️</span>
+                <span>Marşrutlar</span>
+            </a>
             <a asp-controller="SeatInventory" asp-action="Index" class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "SeatInventory" ? "active" : "")">
                 <span class="sidebar-link-icon">💺</span>
                 <span>Oturacaq İnventarı</span>

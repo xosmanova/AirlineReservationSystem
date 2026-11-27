@@ -1,6 +1,7 @@
 using AirlineReservation.Application.DTOs.Booking;
 using AirlineReservation.Application.DTOs.Seat;
 using System.Linq;
+using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System;
@@ -418,5 +419,129 @@ public class FlightsControllerIntegrationTests : IClassFixture<CustomWebApplicat
         string quoteJson = await quoteResp.Content.ReadAsStringAsync();
 
         Assert.Matches(@"""departureTimeUtc""\s*:\s*""\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z""", quoteJson);
+    }
+
+    private async Task<HttpClient> CreateAdminClientAsync()
+    {
+        var loginResponse = await _client.PostAsJsonAsync(
+            "/api/v1/auth/login",
+            new { email = CustomWebApplicationFactory.TestAdminEmail, password = _factory.TestAdminCredential });
+
+        Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
+        var loginPayload = await loginResponse.Content.ReadFromJsonAsync<ApiResponse<JsonElement>>(JsonOptions);
+        var token = loginPayload!.Data.GetProperty("accessToken").GetString();
+
+        var adminClient = _factory.CreateClient();
+        adminClient.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", token);
+        return adminClient;
+    }
+
+    [Fact]
+    public async Task GetRoutes_ReturnsGroupedRoutesWithStatistics()
+    {
+        // Act
+        var response = await _client.GetAsync("/api/v1/flights/routes");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var result = await response.Content.ReadFromJsonAsync<ApiResponse<List<FlightRouteSummaryDto>>>(JsonOptions);
+        Assert.NotNull(result?.Data);
+        Assert.NotEmpty(result.Data);
+
+        var route = result.Data.FirstOrDefault(r => r.DepartureAirportId == _factory.TestDepartureAirportId && r.ArrivalAirportId == _factory.TestArrivalAirportId);
+        Assert.NotNull(route);
+        Assert.True(route.FlightCount >= 13);
+        Assert.True(route.AveragePrice > 0);
+        Assert.Equal("GYD", route.DepartureAirportIata);
+        Assert.Equal("IST", route.ArrivalAirportIata);
+    }
+
+    [Fact]
+    public async Task CreateFlight_WithScheduleConflictOnSameAircraft_Returns409Conflict()
+    {
+        using var adminClient = await CreateAdminClientAsync();
+
+        // Arrange: find flight 1's aircraft and timings
+        using var scope = _factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var f1 = await context.Flights.AsNoTracking().FirstAsync(f => f.Id == _factory.TestFlight1Id);
+
+        // Conflict payload: same aircraft, overlapping departure/arrival (departs before f1 arrives)
+        var conflictPayload = new CreateFlightDto
+        {
+            FlightNumber = "J2-999",
+            AirlineId = f1.AirlineId,
+            AircraftId = f1.AircraftId,
+            DepartureAirportId = _factory.TestDepartureAirportId,
+            ArrivalAirportId = _factory.TestArrivalAirportId,
+            DepartureTimeUtc = f1.DepartureTimeUtc.AddMinutes(15),
+            ArrivalTimeUtc = f1.ArrivalTimeUtc.AddMinutes(15),
+            BasePrice = 200m,
+            Stops = 0
+        };
+
+        // Act
+        var response = await adminClient.PostAsJsonAsync("/api/v1/flights", conflictPayload);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var err = await response.Content.ReadFromJsonAsync<ApiResponse>(JsonOptions);
+        Assert.NotNull(err);
+        Assert.False(err.Success);
+        Assert.Contains("toqquşması", err.Message);
+    }
+
+    [Fact]
+    public async Task CancelFlight_WithActiveBookings_CancelsBookingsAndReturns100PercentRefund()
+    {
+        using var adminClient = await CreateAdminClientAsync();
+        int flightId = _factory.TestFlight1Id;
+
+        // Act
+        var response = await adminClient.PostAsync($"/api/v1/flights/{flightId}/cancel", null);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var result = await response.Content.ReadFromJsonAsync<ApiResponse<FlightCancellationResultDto>>(JsonOptions);
+        Assert.NotNull(result?.Data);
+        Assert.Equal(flightId, result.Data.FlightId);
+        Assert.True(result.Data.CancelledBookingsCount >= 1);
+        Assert.True(result.Data.TotalRefundedAmount > 0);
+
+        // Verify database state: flight is Cancelled, booking is Cancelled with 100% refund, ticket is cancelled
+        using var scope = _factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var flightDb = await context.Flights.FindAsync(flightId);
+        Assert.NotNull(flightDb);
+        Assert.Equal(FlightStatus.Cancelled, flightDb.Status);
+
+        var tickets = await context.Tickets.Where(t => t.FlightId == flightId).ToListAsync();
+        Assert.All(tickets, t => Assert.True(t.IsCancelled));
+
+        var bookings = await context.Bookings.Where(b => tickets.Select(t => t.BookingId).Contains(b.Id)).ToListAsync();
+        Assert.All(bookings, b =>
+        {
+            Assert.Equal(BookingStatus.Cancelled, b.Status);
+            Assert.Equal(b.TotalAmount, b.RefundAmount);
+        });
+    }
+
+    [Fact]
+    public async Task CancelFlight_WhenAlreadyCancelled_Returns409Conflict()
+    {
+        using var adminClient = await CreateAdminClientAsync();
+        int cancelledFlightId = _factory.TestFlight3CancelledId;
+
+        // Act
+        var response = await adminClient.PostAsync($"/api/v1/flights/{cancelledFlightId}/cancel", null);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var err = await response.Content.ReadFromJsonAsync<ApiResponse>(JsonOptions);
+        Assert.NotNull(err);
+        Assert.False(err.Success);
+        Assert.Contains("artıq ləğv edilib", err.Message);
     }
 }

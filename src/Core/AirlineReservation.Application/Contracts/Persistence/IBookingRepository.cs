@@ -19,4 +19,7 @@ public interface IBookingRepository : IGenericRepository<Booking>
 
     Task<int> CancelBookingAtomicAsync(int bookingId, decimal refundAmount, DateTime cancelledAtUtc, CancellationToken cancellationToken = default)
         => Task.FromResult(1);
+
+    Task<IReadOnlyList<Booking>> GetActiveBookingsByFlightIdAsync(int flightId, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<Booking>>([]);
 }
