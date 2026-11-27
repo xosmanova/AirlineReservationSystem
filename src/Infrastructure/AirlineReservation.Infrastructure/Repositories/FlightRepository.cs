@@ -286,4 +286,36 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
             .OrderBy(f => f.DepartureTimeUtc)
             .FirstOrDefaultAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<FlightRouteSummaryDto>> GetFlightRoutesSummaryAsync(CancellationToken cancellationToken = default)
+    {
+        var flights = await _dbSet
+            .Include(f => f.DepartureAirport)
+            .Include(f => f.ArrivalAirport)
+            .Where(f => !f.IsDeleted && f.Status != FlightStatus.Cancelled)
+            .ToListAsync(cancellationToken);
+
+        return flights
+            .GroupBy(f => new { f.DepartureAirportId, f.ArrivalAirportId })
+            .Select(g =>
+            {
+                var first = g.First();
+                return new FlightRouteSummaryDto(
+                    DepartureAirportId: g.Key.DepartureAirportId,
+                    DepartureAirportIata: first.DepartureAirport?.IataCode ?? string.Empty,
+                    DepartureCity: first.DepartureAirport?.City ?? string.Empty,
+                    DepartureAirportName: first.DepartureAirport?.Name ?? string.Empty,
+                    ArrivalAirportId: g.Key.ArrivalAirportId,
+                    ArrivalAirportIata: first.ArrivalAirport?.IataCode ?? string.Empty,
+                    ArrivalCity: first.ArrivalAirport?.City ?? string.Empty,
+                    ArrivalAirportName: first.ArrivalAirport?.Name ?? string.Empty,
+                    FlightCount: g.Count(),
+                    AveragePrice: Math.Round(g.Average(f => f.BasePrice), 2),
+                    MinPrice: g.Min(f => f.BasePrice),
+                    MaxPrice: g.Max(f => f.BasePrice)
+                );
+            })
+            .OrderByDescending(r => r.FlightCount)
+            .ToList();
+    }
 }

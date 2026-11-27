@@ -40,4 +40,7 @@ public interface IFlightRepository : IGenericRepository<Flight>
         int? excludeFlightId = null,
         TimeSpan? turnaroundBuffer = null,
         CancellationToken cancellationToken = default) => Task.FromResult<Flight?>(null);
+
+    Task<IReadOnlyList<FlightRouteSummaryDto>> GetFlightRoutesSummaryAsync(CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<FlightRouteSummaryDto>>([]);
 }

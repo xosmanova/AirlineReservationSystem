@@ -117,10 +117,12 @@ public class FlightsController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Create()
+    public async Task<IActionResult> Create(int? departureAirportId = null, int? arrivalAirportId = null)
     {
         var viewModel = new CreateFlightViewModel
         {
+            DepartureAirportId = departureAirportId ?? 0,
+            ArrivalAirportId = arrivalAirportId ?? 0,
             AvailableAirlines = await GetAirlinesAsync(),
             AvailableAircrafts = await GetAircraftsAsync(),
             AvailableAirports = await GetAirportsAsync()
@@ -180,10 +182,12 @@ public class FlightsController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> BulkCreate()
+    public async Task<IActionResult> BulkCreate(int? departureAirportId = null, int? arrivalAirportId = null)
     {
         var viewModel = new BulkCreateFlightsViewModel
         {
+            DepartureAirportId = departureAirportId ?? 0,
+            ArrivalAirportId = arrivalAirportId ?? 0,
             AvailableAirlines = await GetAirlinesAsync(),
             AvailableAircrafts = await GetAircraftsAsync(),
             AvailableAirports = await GetAirportsAsync()

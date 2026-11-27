@@ -11,6 +11,7 @@ using AirlineReservation.Application.Features.Flights.Commands.CancelFlight;
 using AirlineReservation.Application.Features.Flights.Commands.UpdateFlight;
 using AirlineReservation.Application.Features.Flights.Commands.UpdateFlightStatus;
 using AirlineReservation.Application.Features.Flights.Queries.GetAllFlights;
+using AirlineReservation.Application.Features.Flights.Queries.GetFlightRoutes;
 using AirlineReservation.Application.Features.Flights.Queries.GetFlightById;
 using AirlineReservation.Application.Features.Flights.Queries.GetFlightSeatMap;
 using AirlineReservation.Application.Features.Flights.Queries.SearchFlights;
@@ -36,6 +37,17 @@ public class FlightsController : BaseApiController
     public async Task<IActionResult> GetAll()
     {
         var result = await Mediator.Send(new GetAllFlightsQuery());
+        return StatusCode(result.StatusCode, result);
+    }
+
+    /// <summary>
+    /// Retrieves unique flight routes grouped by origin and destination with flight counts and price statistics.
+    /// </summary>
+    [HttpGet("routes")]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<FlightRouteSummaryDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetRoutes()
+    {
+        var result = await Mediator.Send(new GetFlightRoutesQuery());
         return StatusCode(result.StatusCode, result);
     }
 
