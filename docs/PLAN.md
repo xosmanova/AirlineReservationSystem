@@ -313,11 +313,11 @@ Format: **Branch**, **Tapşırıqlar**, **Commit-lər**, **Bitmə meyarı**. Hə
 
 ### Gün 30: Uçuşlar, cədvəl və marşrutlar (F8)
 **Branch:** `feat/admin-flights`
-- [ ] Uçuş siyahısı (filtr), yaratma, redaktə, status (`Delayed`, `Cancelled`). **Toqquşma qoruması:** eyni təyyarənin vaxtı üst-üstə düşən reysi olmaz
-- [ ] Reys ləğvi: rezervasiyalar tranzaksiyada 100% qaytarma ilə ləğv olunur
-- [ ] **Cədvəl:** "Çoxlu uçuş yarat" (marşrut, təyyarə, saat, günlər, tarix aralığı) toqquşmasız uçuşlar yaradır
-- [ ] **Marşrutlar** səhifəsi: (çıxış, təyinat) cütləri uçuşlardan qruplanmış, reys sayı və orta qiymət; "bu marşrut üçün reys yarat"
-- [ ] Testlər: toqquşma, reys ləğvi
+- [x] Uçuş siyahısı (filtr), yaratma, redaktə, status (`Delayed`, `Cancelled`). **Toqquşma qoruması:** eyni təyyarənin vaxtı üst-üstə düşən reysi olmaz
+- [x] Reys ləğvi: rezervasiyalar tranzaksiyada 100% qaytarma ilə ləğv olunur
+- [x] **Cədvəl:** "Çoxlu uçuş yarat" (marşrut, təyyarə, saat, günlər, tarix aralığı) toqquşmasız uçuşlar yaradır
+- [x] **Marşrutlar** səhifəsi: (çıxış, təyinat) cütləri uçuşlardan qruplanmış, reys sayı və orta qiymət; "bu marşrut üçün reys yarat"
+- [x] Testlər: toqquşma, reys ləğvi
 **Commit-lər:** `feat(admin): add flights management`, `feat(admin): prevent aircraft schedule conflicts`, `feat(admin): cancel flight with bookings refund`, `feat(admin): add bulk flight scheduling`, `feat(admin): add routes overview`, `test(admin): cover conflicts and flight cancellation`
 **Bitmə meyarı:** admin reys yaradır və Client axtarışında görünür.
 
