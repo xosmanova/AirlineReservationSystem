@@ -10,6 +10,7 @@ import { initNavbar } from './components/navbar.js';
 import { toast } from './components/toast.js';
 import { auth } from './auth.js';
 import { requireAuth } from './guard.js';
+import { i18n } from './utils/i18n.js';
 import {
   validateName,
   validateEmail,
@@ -83,6 +84,8 @@ class CheckoutApp {
 
   async init() {
     initNavbar('#navbar-container');
+    i18n.init();
+    window.addEventListener('languagechange', () => i18n.applyTranslations());
 
     // 1. Guard authentication
     if (!requireAuth()) {

@@ -25,10 +25,10 @@
   width: 32px;
   height: 32px;
   border-radius: var(--radius-full);
-  border: 1px solid transparent;
-  background-color: transparent;
-  color: var(--color-text-muted);
-  font-size: 16px;
+  border: 1px solid #e2e8f0;
+  background-color: #f1f5f9;
+  color: #0052cc;
+  font-size: 14px;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -38,9 +38,10 @@
 }
 
 .btn-field-mic:hover {
-  background-color: var(--color-primary-light);
-  color: var(--color-primary);
-  border-color: rgba(0, 82, 204, 0.2);
+  background-color: var(--color-primary);
+  color: #ffffff;
+  border-color: var(--color-primary);
+  transform: translateY(-50%) scale(1.08);
 }
 
 .passenger-stepper-container .btn-field-mic,
@@ -48,6 +49,18 @@
   position: static !important;
   transform: none !important;
   flex-shrink: 0 !important;
+  width: 48px !important;
+  height: 48px !important;
+  border-radius: 10px !important;
+  border: 1.5px solid #cbd5e1 !important;
+  font-size: 16px !important;
+}
+
+.passenger-stepper-container .btn-field-mic:hover {
+  transform: scale(1.04) !important;
+  background-color: var(--color-primary) !important;
+  color: #ffffff !important;
+  border-color: var(--color-primary) !important;
 }
 
 .input-with-mic input[type="date"] {
@@ -67,63 +80,89 @@
 .global-voice-container {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
+  gap: 10px;
+  background: linear-gradient(135deg, #f0f7ff 0%, #ffffff 100%);
+  border: 1.5px solid #bfdbfe;
+  border-radius: var(--radius-full);
+  padding: 4px 6px 4px 12px;
+  box-shadow: 0 2px 8px rgba(0, 82, 204, 0.08);
+  transition: all var(--transition-fast);
+}
+
+.global-voice-container:hover {
+  border-color: #93c5fd;
+  box-shadow: 0 4px 12px rgba(0, 82, 204, 0.14);
 }
 
 .btn-voice-global {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  background-color: var(--color-bg-page);
-  border: 1px solid var(--color-border);
-  color: var(--color-navy);
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-full);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
+  gap: 10px;
+  background-color: transparent;
+  border: none;
+  color: #1e3a8a;
+  padding: 4px 6px;
+  font-size: 13.5px;
+  font-weight: 600;
   cursor: pointer;
   transition: all var(--transition-fast);
   position: relative;
 }
 
-.btn-voice-global:hover {
-  background-color: var(--color-primary-light);
-  border-color: var(--color-primary);
-  color: var(--color-primary);
+.voice-mic-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #0052cc 0%, #00c7e6 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  box-shadow: 0 2px 6px rgba(0, 82, 204, 0.3);
+  transition: transform var(--transition-fast);
+}
+
+.btn-voice-global:hover .voice-mic-icon {
+  transform: scale(1.1);
 }
 
 .btn-voice-global.is-listening {
-  background-color: #fef2f2;
-  border-color: #ef4444;
   color: #b91c1c;
+}
+
+.btn-voice-global.is-listening .voice-mic-icon {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
   animation: micPulse 1.4s infinite;
 }
 
 .voice-lang-switch {
   display: inline-flex;
   align-items: center;
-  background-color: var(--color-bg-muted);
+  background-color: #e2e8f0;
   border-radius: var(--radius-full);
   padding: 2px;
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-bold);
-  border: 1px solid var(--color-border);
+  font-size: 11px;
+  font-weight: 700;
+  border: none;
 }
 
 .voice-lang-btn {
   background: transparent;
   border: none;
-  padding: 3px 8px;
+  padding: 4px 10px;
   border-radius: var(--radius-full);
   cursor: pointer;
-  color: var(--color-text-muted);
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
   transition: all var(--transition-fast);
 }
 
 .voice-lang-btn.active {
-  background-color: var(--color-primary);
-  color: #ffffff;
+  background-color: #ffffff;
+  color: var(--color-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 @media (max-width: 640px) {

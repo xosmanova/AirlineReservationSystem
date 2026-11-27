@@ -11,6 +11,7 @@ import { Modal } from './components/modal.js';
 import { http } from './api/http.js';
 import { API_CONFIG } from './api/config.js';
 import { auth } from './auth.js';
+import { i18n } from './utils/i18n.js';
 
 class MyTripsApp {
   constructor() {
@@ -45,6 +46,8 @@ class MyTripsApp {
 
   async init() {
     initNavbar('#navbar-container');
+    i18n.init();
+    window.addEventListener('languagechange', () => i18n.applyTranslations());
 
     this.bindEvents();
 

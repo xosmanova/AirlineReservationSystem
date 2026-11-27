@@ -109,6 +109,107 @@
   }
 }
 
+/* Cabin Class 3-Segment Quick Navigation */
+.cabin-class-nav {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  max-width: 520px;
+  margin: 0 auto var(--space-6);
+  padding: 6px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: var(--radius-2xl);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+  position: sticky;
+  top: 12px;
+  z-index: 25;
+  backdrop-filter: blur(8px);
+}
+
+.cabin-nav-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-xl);
+  border: 1px solid transparent;
+  background: #f8fafc;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  text-align: center;
+  font-family: inherit;
+  color: var(--color-text-muted);
+}
+
+.cabin-nav-tab .tab-title {
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-bold);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--color-navy);
+}
+
+.cabin-nav-tab .tab-range {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+.cabin-nav-tab:hover {
+  background: #ffffff;
+  color: var(--color-navy);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+  border-color: #cbd5e1;
+}
+
+/* Active tab states */
+.cabin-nav-tab.active {
+  background: #ffffff;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+  border-color: #cbd5e1;
+}
+
+.cabin-nav-tab[data-class="business"].active {
+  border-color: #f59e0b;
+  background: linear-gradient(180deg, #fffbeb 0%, #ffffff 100%);
+}
+.cabin-nav-tab[data-class="business"].active .tab-title {
+  color: #b45309;
+}
+
+.cabin-nav-tab[data-class="premium"].active {
+  border-color: #38bdf8;
+  background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 100%);
+}
+.cabin-nav-tab[data-class="premium"].active .tab-title {
+  color: #0284c7;
+}
+
+.cabin-nav-tab[data-class="economy"].active {
+  border-color: #10b981;
+  background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 100%);
+}
+.cabin-nav-tab[data-class="economy"].active .tab-title {
+  color: #059669;
+}
+
+@media (max-width: 520px) {
+  .cabin-class-nav {
+    grid-template-columns: 1fr;
+    gap: 4px;
+    padding: 4px;
+  }
+  .cabin-nav-tab {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 6px 12px;
+  }
+}
+
 .fuselage-container {
   max-width: 520px;
   margin: 0 auto;
@@ -182,6 +283,62 @@
   color: #92400e;
 }
 
+.cabin-badge.premium {
+  background-color: #e0f2fe;
+  border-color: #38bdf8;
+  color: #0369a1;
+}
+
+.cabin-badge.standard-econ {
+  background-color: #ecfdf5;
+  border-color: #34d399;
+  color: #065f46;
+}
+
+/* Cabin Class Filtering */
+.cabin-row.cabin-hidden,
+.cabin-divider.cabin-hidden,
+.exit-row-marker.cabin-hidden {
+  display: none !important;
+}
+
+/* Cabin Section View All Toggle Button */
+.cabin-all-toggle-wrapper {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px dashed var(--color-border);
+}
+
+.btn-toggle-all-seats {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: var(--color-navy);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  padding: 8px 18px;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.btn-toggle-all-seats:hover {
+  background: #e2e8f0;
+  color: var(--color-primary);
+  border-color: #94a3b8;
+}
+
+.btn-toggle-all-seats.active {
+  background: #eff6ff;
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
 /* Exit Rows */
 .exit-row-marker {
   display: flex;
@@ -223,6 +380,28 @@
   gap: var(--space-2);
   align-items: center;
   justify-content: center;
+  scroll-margin-top: 80px;
+  border-radius: var(--radius-lg);
+  transition: background-color 0.4s ease, box-shadow 0.4s ease;
+}
+
+@keyframes rowPulseGlow {
+  0% {
+    box-shadow: 0 0 0 0 rgba(2, 132, 199, 0.5);
+    background-color: rgba(2, 132, 199, 0.12);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(2, 132, 199, 0);
+    background-color: rgba(2, 132, 199, 0.22);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(2, 132, 199, 0);
+    background-color: transparent;
+  }
+}
+
+.cabin-row.row-highlight-pulse {
+  animation: rowPulseGlow 1.4s ease-out;
 }
 
 .row-number {
@@ -560,4 +739,124 @@
   background-color: #e2e8f0;
   border-color: #cbd5e1;
   color: #94a3b8;
+}
+
+/* ==========================================================================
+   Dark Theme (Ağ-Qara) Overrides for Seat Map
+   ========================================================================== */
+[data-theme="dark"] .airplane-wrapper {
+  background-color: #111827;
+  border-color: #1f293d;
+}
+
+[data-theme="dark"] .fuselage-container {
+  background-color: #0b111e;
+  border-color: #1f293d;
+}
+
+[data-theme="dark"] .cabin-class-nav {
+  background: #111827;
+  border-color: #1f293d;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .cabin-nav-tab {
+  background: #162032;
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .cabin-nav-tab .tab-title {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .cabin-nav-tab .tab-range {
+  color: #64748b;
+}
+
+[data-theme="dark"] .cabin-nav-tab:hover {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .cabin-nav-tab.active {
+  background: #1e293b;
+  border-color: #38bdf8;
+}
+
+[data-theme="dark"] .cabin-nav-tab[data-class="business"].active {
+  background: linear-gradient(180deg, #2b1f0c 0%, #1e293b 100%);
+  border-color: #f59e0b;
+}
+[data-theme="dark"] .cabin-nav-tab[data-class="business"].active .tab-title {
+  color: #fbbf24;
+}
+
+[data-theme="dark"] .cabin-nav-tab[data-class="premium"].active {
+  background: linear-gradient(180deg, #0c2738 0%, #1e293b 100%);
+  border-color: #38bdf8;
+}
+[data-theme="dark"] .cabin-nav-tab[data-class="premium"].active .tab-title {
+  color: #38bdf8;
+}
+
+[data-theme="dark"] .cabin-nav-tab[data-class="economy"].active {
+  background: linear-gradient(180deg, #092a1d 0%, #1e293b 100%);
+  border-color: #10b981;
+}
+[data-theme="dark"] .cabin-nav-tab[data-class="economy"].active .tab-title {
+  color: #34d399;
+}
+
+[data-theme="dark"] .cockpit-nose {
+  background: linear-gradient(180deg, #1e293b 0%, #0b111e 100%);
+  border-color: #334155;
+}
+
+[data-theme="dark"] .cockpit-window {
+  background-color: #38bdf8;
+}
+
+[data-theme="dark"] .seat-btn.seat-available {
+  background-color: #1a2333;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .seat-btn.seat-available:hover {
+  background-color: #0284c7;
+  border-color: #0284c7;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .seat-btn.seat-occupied {
+  background-color: #293548;
+  border-color: #334155;
+  color: #64748b;
+}
+
+[data-theme="dark"] .seat-summary-card,
+[data-theme="dark"] .legend-card {
+  background-color: #111827;
+  border-color: #1f293d;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .selection-title,
+[data-theme="dark"] .legend-heading {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .legend-item {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .legend-available {
+  background-color: #1a2333;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .legend-occupied {
+  background-color: #293548;
+  border-color: #334155;
+  color: #64748b;
 }

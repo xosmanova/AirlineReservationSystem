@@ -587,3 +587,85 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* ==========================================================================
+   Dark Theme (Ağ-Qara) Overrides for Flights Search Results
+   ========================================================================== */
+[data-theme="dark"] .flight-card {
+  background-color: #111827;
+  border-color: #1f293d;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="dark"] .flight-card:hover {
+  border-color: #334155;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="dark"] .flight-time {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .flight-city {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .flight-card-footer {
+  background-color: #0d1424;
+  border-top-color: #1f293d;
+}
+
+[data-theme="dark"] .flight-price-amount {
+  color: #38bdf8;
+}
+
+[data-theme="dark"] .filters-sidebar {
+  background-color: #111827;
+  border-color: #1f293d;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .filter-group-title {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .filter-label {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .sort-bar {
+  background-color: #111827;
+  border-color: #1f293d;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .sort-select {
+  background-color: #161f30;
+  border-color: #293548;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .pagination-btn {
+  background-color: #161f30;
+  border-color: #293548;
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .pagination-btn:hover:not(:disabled) {
+  background-color: #243046;
+  border-color: #475569;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .no-flights-card {
+  background-color: #111827;
+  border-color: #1f293d;
+}
+
+[data-theme="dark"] .no-flights-title {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .no-flights-desc {
+  color: #94a3b8;
+}

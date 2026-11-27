@@ -733,3 +733,88 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Dark Theme (Ağ-Qara) Overrides for My Trips
+   ========================================================================== */
+[data-theme="dark"] .trips-title-group h1 {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .trips-title-group p {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .anonymous-lookup-bar {
+  background-color: #111827;
+  border-color: #1f293d;
+}
+
+[data-theme="dark"] .lookup-bar-info {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .lookup-inline-input {
+  background-color: #161f30;
+  border-color: #293548;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .lookup-inline-input:focus {
+  background-color: #161f30;
+  border-color: #38bdf8;
+}
+
+[data-theme="dark"] .trips-tabs {
+  border-bottom-color: #1f293d;
+}
+
+[data-theme="dark"] .tab-btn {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .tab-btn:hover {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .tab-btn.active {
+  color: #38bdf8;
+  border-bottom-color: #38bdf8;
+}
+
+[data-theme="dark"] .tab-badge {
+  background-color: #162032;
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .trip-card {
+  background-color: #111827;
+  border-color: #1f293d;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="dark"] .trip-route-cities {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .trip-card-header {
+  border-bottom-color: #1f293d;
+}
+
+[data-theme="dark"] .trip-card-footer {
+  border-top-color: #1f293d;
+  background-color: #0d1424;
+}
+
+[data-theme="dark"] .empty-trips-card {
+  background-color: #111827;
+  border-color: #1f293d;
+}
+
+[data-theme="dark"] .empty-title {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .empty-desc {
+  color: #94a3b8;
+}

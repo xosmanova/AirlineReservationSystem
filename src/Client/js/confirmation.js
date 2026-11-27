@@ -10,6 +10,7 @@ import { http } from './api/http.js';
 import { API_CONFIG } from './api/config.js';
 import { auth } from './auth.js';
 import { speechService } from './utils/speechSynthesis.js';
+import { i18n } from './utils/i18n.js';
 
 class ConfirmationApp {
   constructor() {
@@ -66,6 +67,8 @@ class ConfirmationApp {
 
   async init() {
     initNavbar('#navbar-container');
+    i18n.init();
+    window.addEventListener('languagechange', () => i18n.applyTranslations());
 
     const params = new URLSearchParams(window.location.search);
     this.pnrCode = (params.get('pnr') || '').trim().toUpperCase();

@@ -284,9 +284,12 @@ Format: **Branch**, **Tapşırıqlar**, **Commit-lər**, **Bitmə meyarı**. Hə
 
 ### Gün 27: Client bufer, cila və `v0.2-client`
 **Branch:** `style/client-polish` | **Skill:** taste-skill (audit sonra düzəliş)
-- [ ] `redesign-existing-projects` ilə **yalnız audit** (tapıntı siyahısı), sonra səhifə-səhifə düzəliş; funksiya sınmamalıdır
-- [ ] 360/768/1280px, fokus halları, boş və xəta halları, favicon və başlıqlar
-- [ ] Gecikmiş işlər burada bitir; `develop` → `main`, tag `v0.2-client`
+- [x] `redesign-existing-projects` ilə **yalnız audit** (tapıntı siyahısı), sonra səhifə-səhifə düzəliş; funksiya sınmamalıdır
+- [x] 360/768/1280px, fokus halları, boş və xəta halları, favicon və başlıqlar
+- [x] Lüks Landing Page: 100vh təmiz gecə uçuşu videosu (`videos/flight_night_city.webm`), şəffaf navbar, aşağı sürüşdürmə oxu (↓) və birbaşa növbəti ekranda təmiz uçuş axtarış paneli + populyar istiqamətlər
+- [x] İnteraktiv Oturacaq Xəritəsi: 3 hissəli yapışqan kabin sinifləri menyusu (`👑 Biznes Sinif [1–4]`, `⭐ Premium Ekonom [5–14]`, `💺 Standart Ekonom [15–25]`). Hər sinfə kliklədikdə **yalnız həmin sinfin oturacaqları göstərilir** və digərləri gizlədilir; istədikdə bütün sıraları birlikdə görmək üçün alternativ keçid düyməsi (`🌐 Bütün salonu göstər`) əlavə edildi
+- [x] Tam İkidilli (AZ/EN) i18n Dəstəyi: Login (`login.html`), Qeydiyyat (`register.html`), Oturacaq Xəritəsi (`seatmap.html`) və digər səhifələrdə yuxarıdan `EN` seçildikdə bütün başlıqlar, form sahələri, xəbərdarlıqlar və düymələr dərhal real-vaxtda İngilis dilinə çevrilir
+- [ ] İstifadəçi təsdiqindən sonra: `develop` → `main`, tag `v0.2-client`
 **Bitmə meyarı:** istifadəçi saytı mobil və desktopda səliqəlidir.
 
 ### MƏRHƏLƏ C: Admin panel (Gün 28-33)

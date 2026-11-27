@@ -13,6 +13,7 @@ import { matchAirport } from '../utils/cityMatcher.js';
 import { parseSpokenDate } from '../utils/dateParser.js';
 import { parsePassengerCount } from '../utils/numberParser.js';
 import { parseVoiceSearchQuery } from '../utils/voiceQueryParser.js';
+import { i18n } from '../utils/i18n.js';
 
 export class FlightSearchForm {
   constructor(formSelector = '#flight-search-form') {
@@ -27,12 +28,60 @@ export class FlightSearchForm {
   }
 
   init() {
+    this.setupTripType();
     this.setupAutocompletes();
     this.setupSwapButton();
     this.setupDatePicker();
     this.setupPassengerStepper();
     this.setupFormSubmit();
     this.setupVoiceSearch();
+  }
+
+  setupTripType() {
+    this.tripType = 'oneway';
+    this.tripPills = this.form.querySelectorAll('[data-trip-type]');
+    this.returnDateGroup = this.form.querySelector('#return-date-group');
+    this.returnDateInput = this.form.querySelector('#return-date');
+
+    this.tripPills.forEach(pill => {
+      pill.addEventListener('click', (e) => {
+        e.preventDefault();
+        const type = pill.getAttribute('data-trip-type');
+        this.setTripType(type);
+      });
+    });
+
+    if (this.returnDateInput) {
+      this.returnDateInput.addEventListener('change', () => {
+        this.clearFieldError('return-date-error');
+      });
+    }
+  }
+
+  setTripType(type) {
+    this.tripType = type === 'roundtrip' ? 'roundtrip' : 'oneway';
+    this.tripPills.forEach(p => {
+      const isSelected = p.getAttribute('data-trip-type') === this.tripType;
+      p.classList.toggle('active', isSelected);
+      p.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+    });
+
+    if (this.returnDateGroup) {
+      if (this.tripType === 'roundtrip') {
+        this.returnDateGroup.style.display = 'block';
+        if (this.returnDateInput && this.dateInput) {
+          this.returnDateInput.min = this.dateInput.value || this.formatDate(new Date());
+          if (!this.returnDateInput.value || this.returnDateInput.value < this.returnDateInput.min) {
+            const dep = new Date((this.dateInput.value || this.formatDate(new Date())) + 'T00:00:00');
+            dep.setDate(dep.getDate() + 3);
+            this.returnDateInput.value = this.formatDate(dep);
+          }
+        }
+      } else {
+        this.returnDateGroup.style.display = 'none';
+        this.clearFieldError('return-date-error');
+      }
+    }
   }
 
   setupAutocompletes() {
@@ -43,13 +92,29 @@ export class FlightSearchForm {
 
     if (originInput && originId) {
       this.originAutocomplete = new AirportAutocomplete(originInput, originId, {
-        onSelect: () => this.clearFieldError('origin-error')
+        excludeId: () => destId?.value || null,
+        onSelect: () => {
+          this.clearFieldError('origin-error');
+          if (destId?.value && originId.value === destId.value) {
+            this.showFieldError('dest-error', i18n.t('search.sameAirportError', 'Çıxış və təyinat aeroportu eyni ola bilməz'));
+          } else {
+            this.clearFieldError('dest-error');
+          }
+        }
       });
     }
 
     if (destInput && destId) {
       this.destAutocomplete = new AirportAutocomplete(destInput, destId, {
-        onSelect: () => this.clearFieldError('dest-error')
+        excludeId: () => originId?.value || null,
+        onSelect: () => {
+          this.clearFieldError('dest-error');
+          if (originId?.value && destId.value === originId.value) {
+            this.showFieldError('dest-error', i18n.t('search.sameAirportError', 'Çıxış və təyinat aeroportu eyni ola bilməz'));
+          } else {
+            this.clearFieldError('dest-error');
+          }
+        }
       });
     }
   }
@@ -63,6 +128,8 @@ export class FlightSearchForm {
       const originAirport = this.originAutocomplete?.getAirport();
       const destAirport = this.destAutocomplete?.getAirport();
 
+      if (!originAirport && !destAirport) return;
+
       // Animate button
       swapBtn.style.transform = 'rotate(180deg)';
       setTimeout(() => {
@@ -72,6 +139,9 @@ export class FlightSearchForm {
       // Swap selected airports
       this.originAutocomplete?.setAirport(destAirport);
       this.destAutocomplete?.setAirport(originAirport);
+
+      this.clearFieldError('origin-error');
+      this.clearFieldError('dest-error');
     });
   }
 
@@ -91,6 +161,12 @@ export class FlightSearchForm {
 
     this.dateInput.addEventListener('change', () => {
       this.clearFieldError('date-error');
+      if (this.returnDateInput && this.tripType === 'roundtrip') {
+        this.returnDateInput.min = this.dateInput.value;
+        if (this.returnDateInput.value && this.returnDateInput.value < this.dateInput.value) {
+          this.returnDateInput.value = this.dateInput.value;
+        }
+      }
     });
   }
 
@@ -126,7 +202,9 @@ export class FlightSearchForm {
 
   updateStepperState() {
     if (this.displayEl) {
-      this.displayEl.textContent = `${this.passengers} sərnişin`;
+      const isSingle = this.passengers === 1;
+      const word = isSingle ? i18n.t('search.passengerSingle', 'sərnişin') : i18n.t('search.passengerPlural', 'sərnişin');
+      this.displayEl.textContent = `${this.passengers} ${word}`;
     }
     if (this.hiddenCountEl) {
       this.hiddenCountEl.value = this.passengers;
@@ -161,13 +239,13 @@ export class FlightSearchForm {
         hasError = true;
       }
 
-      // 3. Same airport validation
-      if (originAirport && destAirport && originAirport.id === destAirport.id) {
-        this.showFieldError('dest-error', 'Çıxış və təyinat aeroportu eyni ola bilməz');
+      // 3. Same airport validation (baki-baki ede bilməyək)
+      if (originAirport && destAirport && (originAirport.id === destAirport.id || (originAirport.city && destAirport.city && originAirport.city.toLowerCase() === destAirport.city.toLowerCase()))) {
+        this.showFieldError('dest-error', i18n.t('search.sameAirportError', 'Çıxış və təyinat aeroportu eyni ola bilməz'));
         hasError = true;
       }
 
-      // 4. Date validation
+      // 4. Departure Date validation
       if (!dateVal) {
         this.showFieldError('date-error', 'Uçuş tarixini seçin');
         hasError = true;
@@ -177,6 +255,18 @@ export class FlightSearchForm {
         today.setHours(0, 0, 0, 0);
         if (selected < today) {
           this.showFieldError('date-error', 'Uçuş tarixi keçmiş ola bilməz');
+          hasError = true;
+        }
+      }
+
+      // 5. Return Date validation (if roundtrip)
+      const returnDateVal = this.returnDateInput?.value;
+      if (this.tripType === 'roundtrip') {
+        if (!returnDateVal) {
+          this.showFieldError('return-date-error', 'Dönüş tarixini seçin');
+          hasError = true;
+        } else if (returnDateVal < dateVal) {
+          this.showFieldError('return-date-error', 'Dönüş tarixi gediş tarixindən əvvəl ola bilməz');
           hasError = true;
         }
       }
@@ -195,8 +285,13 @@ export class FlightSearchForm {
         destCode: destAirport.iataCode,
         destCity: destAirport.city,
         departureDate: dateVal,
-        passengersCount: passengersCount
+        passengersCount: passengersCount,
+        tripType: this.tripType
       });
+
+      if (this.tripType === 'roundtrip' && returnDateVal) {
+        params.set('returnDate', returnDateVal);
+      }
 
       window.location.href = `flights.html?${params.toString()}`;
     });
@@ -256,21 +351,26 @@ export class FlightSearchForm {
     this.setupFieldMic(this.micDest, 'dest', 'Təyinat şəhərini deyin (məs: "İstanbul")...');
     this.setupFieldMic(this.micDate, 'date', 'Uçuş tarixini deyin (məs: "sabah", "15 dekabr")...');
     this.setupFieldMic(this.micPassengers, 'passengers', 'Sərnişin sayını deyin (məs: "iki nəfər")...');
+
+    // Global language change listener
+    window.addEventListener('languagechange', (e) => {
+      const isAz = e.detail?.lang === 'az';
+      if (isAz) {
+        this.btnLangAz?.classList.add('active');
+        this.btnLangEn?.classList.remove('active');
+      } else {
+        this.btnLangAz?.classList.remove('active');
+        this.btnLangEn?.classList.add('active');
+      }
+      const label = document.getElementById('voice-btn-label');
+      if (label) label.textContent = i18n.t('search.voicePrompt');
+      this.updateStepperState();
+    });
   }
 
   switchVoiceLanguage(lang) {
-    speechRecognition.setLanguage(lang);
-    if (lang === 'az-AZ') {
-      this.btnLangAz?.classList.add('active');
-      this.btnLangEn?.classList.remove('active');
-      const label = document.getElementById('voice-btn-label');
-      if (label) label.textContent = 'Səslə axtar ("Bakıdan İstanbula sabah 2 nəfər")';
-    } else {
-      this.btnLangAz?.classList.remove('active');
-      this.btnLangEn?.classList.add('active');
-      const label = document.getElementById('voice-btn-label');
-      if (label) label.textContent = 'Voice search ("From Baku to Istanbul tomorrow 2 people")';
-    }
+    const shortLang = (lang === 'az-AZ' || lang === 'az') ? 'az' : 'en';
+    i18n.setLanguage(shortLang);
   }
 
   startGlobalVoiceSearch() {
@@ -433,6 +533,24 @@ export class FlightSearchForm {
     if (!query) return null;
 
     const parsed = parseVoiceSearchQuery(query);
+
+    // Check if same city/airport was spoken (e.g. Bakıdan Bakıya)
+    if (parsed.origin && parsed.destination && (parsed.origin.id === parsed.destination.id || (parsed.origin.city && parsed.destination.city && parsed.origin.city.toLowerCase() === parsed.destination.city.toLowerCase()))) {
+      this.showFieldError('dest-error', i18n.t('search.sameAirportError', 'Çıxış və təyinat aeroportu eyni ola bilməz'));
+      toast.error('Çıxış və təyinat eyni şəhər ola bilməz!', 'Səs Tanındı');
+      return parsed;
+    }
+
+    // Check round-trip intent in spoken query
+    const lower = query.toLowerCase();
+    const isRound = lower.includes('ikitərəfli') || lower.includes('ikiterefli') || 
+                    lower.includes('gediş-dönüş') || lower.includes('gedis-donus') || 
+                    lower.includes('qayıt') || lower.includes('qayit') ||
+                    lower.includes('round trip') || lower.includes('two way');
+    if (isRound) {
+      this.setTripType('roundtrip');
+    }
+
     let matchedFieldsCount = 0;
 
     // 1. Origin

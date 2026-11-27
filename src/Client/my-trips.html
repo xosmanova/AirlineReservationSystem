@@ -12,6 +12,18 @@
   <link rel="stylesheet" href="css/modal.css?v=0.2">
   <link rel="stylesheet" href="css/toast.css?v=0.2">
   <link rel="stylesheet" href="css/my-trips.css?v=0.2">
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('skyreserve_theme');
+        if (t === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <style>
     .trips-page-container {
       max-width: 960px;
@@ -95,12 +107,12 @@
     <!-- Hero Header -->
     <section class="trips-hero">
       <div class="trips-title-group">
-        <h1>Səfərlərim</h1>
-        <p>Bütün aktiv, keçmiş və ləğv edilmiş uçuş rezervasiyalarınızı idarə edin</p>
+        <h1 data-i18n="trips.title">Səfərlərim</h1>
+        <p data-i18n="trips.subtitle">Bütün aktiv, keçmiş və ləğv edilmiş uçuş rezervasiyalarınızı idarə edin</p>
       </div>
       <div>
         <a href="index.html" class="btn btn-primary btn-sm">
-          <span>✈️</span> Yeni Uçuş Axtar
+          <span>✈️</span> <span data-i18n="trips.btnSearch">Yeni Uçuş Axtar</span>
         </a>
       </div>
     </section>
@@ -110,8 +122,8 @@
       <div class="lookup-bar-info">
         <span class="lookup-bar-icon">🔍</span>
         <div>
-          <div><strong>PNR kodu ilə bilet axtarışı</strong></div>
-          <div style="font-size: var(--text-xs); color: var(--color-text-muted);">Qeydiyyatdan keçmədən biletinizə baxmaq və ya çap etmək üçün</div>
+          <div><strong data-i18n="trips.pnrTitle">PNR kodu ilə bilet axtarışı</strong></div>
+          <div style="font-size: var(--text-xs); color: var(--color-text-muted);" data-i18n="trips.pnrSubtitle">Qeydiyyatdan keçmədən biletinizə baxmaq və ya çap etmək üçün</div>
         </div>
       </div>
       <form id="anonymous-lookup-form" class="lookup-inline-form">
@@ -120,6 +132,7 @@
           id="lookup-pnr"
           class="lookup-inline-input"
           placeholder="PNR Kodu (məs: X5JP76)"
+          data-i18n-placeholder="trips.pnrPlaceholder"
           maxlength="8"
           required
           style="text-transform: uppercase; font-family: var(--font-mono, monospace);"
@@ -129,9 +142,10 @@
           id="lookup-lastname"
           class="lookup-inline-input"
           placeholder="Sərnişin Soyadı"
+          data-i18n-placeholder="trips.lastnamePlaceholder"
           required
         />
-        <button type="submit" class="btn btn-outline btn-sm" id="btn-anon-lookup">
+        <button type="submit" class="btn btn-outline btn-sm" id="btn-anon-lookup" data-i18n="trips.btnLookup">
           Bax
         </button>
       </form>
@@ -141,11 +155,11 @@
     <div id="guest-prompt-banner" class="alert alert-info hidden" style="margin-bottom: var(--space-6);">
       <span class="alert-icon" aria-hidden="true">👤</span>
       <div class="alert-content">
-        <div class="alert-title">Sistemə daxil olmamısınız</div>
+        <div class="alert-title" data-i18n="trips.guestTitle">Sistemə daxil olmamısınız</div>
         <div class="alert-message">
-          Bütün bilet tarixçənizi və aktiv rezervasiyalarınızı vahid siyahıda görmək üçün 
-          <a href="login.html?returnUrl=my-trips.html" style="font-weight: var(--font-weight-bold); text-decoration: underline;">Daxil olun</a> 
-          və ya yuxarıdakı axtarış paneli vasitəsilə konkret biletinizə baxın.
+          <span data-i18n="trips.guestDesc">Bütün bilet tarixçənizi və aktiv rezervasiyalarınızı vahid siyahıda görmək üçün</span> 
+          <a href="login.html?returnUrl=my-trips.html" style="font-weight: var(--font-weight-bold); text-decoration: underline;" data-i18n="trips.guestLogin">Daxil olun</a> 
+          <span data-i18n="trips.guestSuffix">və ya yuxarıdakı axtarış paneli vasitəsilə konkret biletinizə baxın.</span>
         </div>
       </div>
     </div>
@@ -153,15 +167,15 @@
     <!-- Trips Tabs Navigation -->
     <nav class="trips-tabs" aria-label="Səfər kateqoriyaları">
       <button type="button" class="tab-btn active" data-status="upcoming" id="tab-upcoming">
-        <span>Gələcək Uçuşlar</span>
+        <span data-i18n="trips.tabUpcoming">Gələcək Uçuşlar</span>
         <span class="tab-badge" id="count-upcoming">0</span>
       </button>
       <button type="button" class="tab-btn" data-status="past" id="tab-past">
-        <span>Keçmiş Uçuşlar</span>
+        <span data-i18n="trips.tabPast">Keçmiş Uçuşlar</span>
         <span class="tab-badge" id="count-past">0</span>
       </button>
       <button type="button" class="tab-btn" data-status="cancelled" id="tab-cancelled">
-        <span>Ləğv Edilmişlər</span>
+        <span data-i18n="trips.tabCancelled">Ləğv Edilmişlər</span>
         <span class="tab-badge" id="count-cancelled">0</span>
       </button>
     </nav>

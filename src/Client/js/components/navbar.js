@@ -7,6 +7,7 @@
 import { http } from '../api/http.js';
 import { speechService } from '../utils/speechSynthesis.js';
 import { toast } from './toast.js';
+import { i18n } from '../utils/i18n.js';
 
 export class NavbarComponent {
   constructor(containerSelector = '#navbar-container') {
@@ -28,15 +29,32 @@ export class NavbarComponent {
 
     const user = this.getUser();
     const currentPath = window.location.pathname.toLowerCase();
+    const currentLang = i18n.getLanguage();
 
     const isFlights = currentPath.endsWith('index.html') || currentPath.endsWith('/') || currentPath === '';
     const isMyTrips = currentPath.endsWith('my-trips.html');
     const isVoiceActive = speechService.isEnabled();
+    const currentTheme = getCurrentTheme();
+    const isDark = currentTheme === 'dark';
+
+    const langSwitchHtml = `
+      <div class="lang-switch-navbar" role="group" aria-label="Dili seçin / Choose language">
+        <button type="button" class="btn-nav-lang ${currentLang === 'az' ? 'active' : ''}" data-lang="az" title="Azərbaycan dili">AZ</button>
+        <button type="button" class="btn-nav-lang ${currentLang === 'en' ? 'active' : ''}" data-lang="en" title="English">EN</button>
+      </div>
+    `;
+
+    const themeToggleHtml = `
+      <button type="button" class="btn-nav-theme" id="btn-nav-theme" title="${i18n.t(isDark ? 'nav.themeLight' : 'nav.themeDark')}" aria-label="Ağ/Qara tema seçimi">
+        <span class="theme-icon" aria-hidden="true">${isDark ? '☀️' : '🌙'}</span>
+        <span class="theme-label">${i18n.t(isDark ? 'nav.themeLightBtn' : 'nav.themeDarkBtn')}</span>
+      </button>
+    `;
 
     const voiceToggleHtml = `
-      <button type="button" class="btn-voice-assistant-toggle ${isVoiceActive ? 'is-active' : ''}" title="${isVoiceActive ? 'Səsli köməkçi aktivdir (Səssiz etmək üçün klikləyin)' : 'Səsli köməkçi səssizdir (Aktiv etmək üçün klikləyin)'}" aria-pressed="${isVoiceActive}">
+      <button type="button" class="btn-voice-assistant-toggle ${isVoiceActive ? 'is-active' : ''}" title="${isVoiceActive ? i18n.t('nav.voiceTitleActive') : i18n.t('nav.voiceTitleMuted')}" aria-pressed="${isVoiceActive}">
         <span class="voice-assistant-icon" aria-hidden="true">${isVoiceActive ? '🔊' : '🔇'}</span>
-        <span class="voice-assistant-label">${isVoiceActive ? 'Səs: Açıq' : 'Səs: Söndürülüb'}</span>
+        <span class="voice-assistant-label">${isVoiceActive ? i18n.t('nav.voiceActive') : i18n.t('nav.voiceMuted')}</span>
       </button>
     `;
 
@@ -47,13 +65,13 @@ export class NavbarComponent {
           <span class="user-name">${escapeHtml(user.firstName || '')} ${escapeHtml(user.lastName || '')}</span>
           ${user.roles && user.roles.includes('Admin') ? '<span class="badge badge-warning">Admin</span>' : ''}
         </div>
-        <button type="button" class="btn btn-outline btn-sm btn-logout" id="btn-logout" title="Sistemdən çıxış">
-          Çıxış
+        <button type="button" class="btn btn-outline btn-sm btn-logout" id="btn-logout" title="${i18n.t('nav.logout')}">
+          ${i18n.t('nav.logout')}
         </button>
       `
       : `
-        <a href="login.html" class="btn btn-ghost btn-sm">Giriş</a>
-        <a href="register.html" class="btn btn-primary btn-sm">Qeydiyyat</a>
+        <a href="login.html" class="btn btn-ghost btn-sm">${i18n.t('nav.login')}</a>
+        <a href="register.html" class="btn btn-primary btn-sm">${i18n.t('nav.register')}</a>
       `;
 
     const drawerAuthHtml = user
@@ -62,11 +80,11 @@ export class NavbarComponent {
           <span class="user-avatar" aria-hidden="true">${(user.firstName || user.email || 'U')[0]}</span>
           <span class="user-name">${escapeHtml(user.firstName || '')} ${escapeHtml(user.lastName || '')}</span>
         </div>
-        <button type="button" class="btn btn-danger btn-block btn-logout">Çıxış</button>
+        <button type="button" class="btn btn-danger btn-block btn-logout">${i18n.t('nav.logout')}</button>
       `
       : `
-        <a href="login.html" class="btn btn-outline btn-block" style="color: #ffffff; border-color: rgba(255,255,255,0.4);">Giriş</a>
-        <a href="register.html" class="btn btn-primary btn-block">Qeydiyyat</a>
+        <a href="login.html" class="btn btn-outline btn-block" style="color: #ffffff; border-color: rgba(255,255,255,0.4);">${i18n.t('nav.login')}</a>
+        <a href="register.html" class="btn btn-primary btn-block">${i18n.t('nav.register')}</a>
       `;
 
     this.container.innerHTML = `
@@ -77,12 +95,9 @@ export class NavbarComponent {
             <span>SkyReserve</span>
           </a>
 
-          <nav class="navbar-nav" aria-label="Əsas naviqasiya">
-            <a href="index.html" class="nav-link ${isFlights ? 'active' : ''}">Uçuşlar</a>
-            <a href="my-trips.html" class="nav-link ${isMyTrips ? 'active' : ''}">Biletlərim</a>
-          </nav>
-
           <div class="navbar-auth">
+            ${langSwitchHtml}
+            ${themeToggleHtml}
             ${voiceToggleHtml}
             ${authHtml}
           </div>
@@ -95,9 +110,11 @@ export class NavbarComponent {
         </div>
 
         <div class="navbar-drawer" id="navbar-drawer" aria-hidden="true">
-          <a href="index.html" class="nav-link ${isFlights ? 'active' : ''}">Uçuşlar</a>
-          <a href="my-trips.html" class="nav-link ${isMyTrips ? 'active' : ''}">Biletlərim</a>
           <div class="drawer-auth">
+            <div style="display: flex; gap: var(--space-2); align-items: center;">
+              ${langSwitchHtml}
+              ${themeToggleHtml}
+            </div>
             ${voiceToggleHtml}
             ${drawerAuthHtml}
           </div>
@@ -121,6 +138,30 @@ export class NavbarComponent {
       });
     }
 
+    const langButtons = this.container.querySelectorAll('.btn-nav-lang');
+    langButtons.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const selected = btn.getAttribute('data-lang');
+        i18n.setLanguage(selected);
+      });
+    });
+
+    const themeButtons = this.container.querySelectorAll('.btn-nav-theme');
+    themeButtons.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const active = getCurrentTheme();
+        const next = active === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try {
+          localStorage.setItem('skyreserve_theme', next);
+        } catch {}
+        this.updateThemeUI(next);
+        window.dispatchEvent(new CustomEvent('themechange', { detail: { theme: next } }));
+      });
+    });
+
     const logoutButtons = this.container.querySelectorAll('.btn-logout');
     logoutButtons.forEach(btn => {
       btn.addEventListener('click', () => this.handleLogout());
@@ -140,6 +181,18 @@ export class NavbarComponent {
           speechService.stop();
         }
       });
+    });
+  }
+
+  updateThemeUI(theme) {
+    const isDark = theme === 'dark';
+    const themeButtons = this.container.querySelectorAll('.btn-nav-theme');
+    themeButtons.forEach(btn => {
+      btn.setAttribute('title', i18n.t(isDark ? 'nav.themeLight' : 'nav.themeDark'));
+      const icon = btn.querySelector('.theme-icon');
+      if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+      const label = btn.querySelector('.theme-label');
+      if (label) label.textContent = i18n.t(isDark ? 'nav.themeLightBtn' : 'nav.themeDarkBtn');
     });
   }
 
@@ -175,14 +228,34 @@ export class NavbarComponent {
       if (e.key === 'skyreserve_voice_assistant') {
         this.updateVoiceToggleUI(speechService.isEnabled());
       }
+      if (e.key === 'skyreserve_theme') {
+        const theme = e.newValue || 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+        this.updateThemeUI(theme);
+      }
     });
 
     window.addEventListener('voiceAssistantToggle', (e) => {
       this.updateVoiceToggleUI(e.detail.enabled);
     });
 
+    window.addEventListener('themechange', (e) => {
+      this.updateThemeUI(e.detail.theme);
+    });
+
     window.addEventListener('auth:login', () => this.render());
     window.addEventListener('auth:logout', () => this.render());
+    window.addEventListener('languagechange', () => this.render());
+  }
+}
+
+function getCurrentTheme() {
+  try {
+    const stored = localStorage.getItem('skyreserve_theme');
+    if (stored === 'dark' || stored === 'light') return stored;
+    return document.documentElement.getAttribute('data-theme') || 'light';
+  } catch {
+    return 'light';
   }
 }
 

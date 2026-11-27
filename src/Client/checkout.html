@@ -11,6 +11,18 @@
   <link rel="stylesheet" href="css/navbar.css?v=0.2">
   <link rel="stylesheet" href="css/toast.css?v=0.2">
   <link rel="stylesheet" href="css/checkout.css?v=0.2">
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('skyreserve_theme');
+        if (t === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <!-- Header / Navigation -->
@@ -21,7 +33,7 @@
     <div class="container">
       <div class="checkout-header-content">
         <div style="display: flex; align-items: center; gap: var(--space-3); font-weight: var(--font-weight-bold); font-size: var(--text-lg); flex-wrap: wrap;">
-          <a href="seatmap.html" class="btn btn-ghost btn-sm" id="btn-back-seatmap" style="color: #ffffff; padding: 0 var(--space-2);" title="Oturacaq seçiminə qayıt">
+          <a href="seatmap.html" class="btn btn-ghost btn-sm" id="btn-back-seatmap" style="color: #ffffff; padding: 0 var(--space-2);" title="Oturacaq seçiminə qayıt" data-i18n="checkout.backToSeatmap">
             ← Oturacaq seçimi
           </a>
           <span id="header-route">Yüklənir...</span>
@@ -42,8 +54,8 @@
       <div class="hold-timer-info">
         <span class="hold-timer-icon" aria-hidden="true">⏱️</span>
         <div>
-          <div class="hold-timer-title">Yerləriniz 10 dəqiqə müddətinə rezerv olunub</div>
-          <div class="hold-timer-subtitle">Ödənişi bu vaxt ərzində tamamlayın, əks halda yerlər ləğv ediləcək</div>
+          <div class="hold-timer-title" data-i18n="checkout.holdBannerTitle">Yerləriniz 10 dəqiqə müddətinə rezerv olunub</div>
+          <div class="hold-timer-subtitle" data-i18n="checkout.holdBannerSub">Ödənişi bu vaxt ərzində tamamlayın, əks halda yerlər ləğv ediləcək</div>
         </div>
       </div>
       <div class="hold-timer-digits" id="checkout-timer">10:00</div>
@@ -52,13 +64,13 @@
     <!-- Loading State -->
     <div id="checkout-loading" style="text-align: center; padding: var(--space-16) 0;">
       <div class="spinner" style="margin: 0 auto var(--space-4);"></div>
-      <p style="color: var(--color-text-muted); font-size: var(--text-base);">Rezervasiya və sərnişin məlumatları hazırlanır...</p>
+      <p style="color: var(--color-text-muted); font-size: var(--text-base);" data-i18n="checkout.loadingText">Rezervasiya və sərnişin məlumatları hazırlanır...</p>
     </div>
 
     <!-- Error State -->
     <div id="checkout-error" class="hidden" style="text-align: center; padding: var(--space-16) 0;">
       <p style="color: var(--color-danger); font-size: var(--text-lg); margin-bottom: var(--space-4);" id="checkout-error-text"></p>
-      <a href="flights.html" class="btn btn-primary" id="btn-error-action">Uçuş axtarışına qayıt</a>
+      <a href="flights.html" class="btn btn-primary" id="btn-error-action" data-i18n="checkout.btnBackSearch">Uçuş axtarışına qayıt</a>
     </div>
 
     <!-- Two-column Layout -->
@@ -69,7 +81,7 @@
         <div style="margin-bottom: var(--space-8);">
           <h2 class="checkout-section-title">
             <span>👤</span>
-            <span>Sərnişin Məlumatları</span>
+            <span data-i18n="checkout.passengerSectionTitle">Sərnişin Məlumatları</span>
           </h2>
           <div id="passengers-container">
             <!-- Dynamically populated per held seat -->
@@ -80,21 +92,21 @@
         <div style="margin-bottom: var(--space-8);">
           <h2 class="checkout-section-title">
             <span>📧</span>
-            <span>Əlaqə Məlumatları</span>
+            <span data-i18n="checkout.contactSectionTitle">Əlaqə Məlumatları</span>
           </h2>
           <div class="contact-card">
-            <p style="font-size: var(--text-xs); color: var(--color-text-muted); margin-bottom: var(--space-4);">
+            <p style="font-size: var(--text-xs); color: var(--color-text-muted); margin-bottom: var(--space-4);" data-i18n="checkout.contactHint">
               Bilet və PNR təsdiqi bu e-poçt ünvanına və nömrəyə göndəriləcək.
             </p>
             <div class="form-grid-2">
               <div class="form-group mb-0">
-                <label for="contact-email" class="form-label">E-poçt ünvanı *</label>
+                <label for="contact-email" class="form-label" data-i18n="checkout.contactEmailLabel">E-poçt ünvanı *</label>
                 <input type="email" id="contact-email" class="form-input" placeholder="nümunə@domain.com" required />
                 <div class="form-error" id="contact-email-error"></div>
               </div>
 
               <div class="form-group mb-0">
-                <label for="contact-phone" class="form-label">Əlaqə nömrəsi *</label>
+                <label for="contact-phone" class="form-label" data-i18n="checkout.contactPhoneLabel">Əlaqə nömrəsi *</label>
                 <input type="tel" id="contact-phone" class="form-input" placeholder="+994501234567" required />
                 <div class="form-error" id="contact-phone-error"></div>
               </div>
@@ -106,7 +118,7 @@
         <div style="margin-bottom: var(--space-8);">
           <h2 class="checkout-section-title">
             <span>💳</span>
-            <span>Bank Kartı ilə Ödəniş</span>
+            <span data-i18n="checkout.paymentSectionTitle">Bank Kartı ilə Ödəniş</span>
           </h2>
           <div class="payment-card">
             <!-- Payment Error Banner (Displayed when payment is declined) -->
@@ -119,13 +131,13 @@
             </div>
 
             <div class="form-group">
-              <label for="card-holder" class="form-label">Kart sahibinin Adı və Soyadı *</label>
-              <input type="text" id="card-holder" class="form-input" placeholder="AD SOYAD (kart üzərindəki kimi)" required autocomplete="cc-name" />
+              <label for="card-holder" class="form-label" data-i18n="checkout.cardHolderLabel">Kart sahibinin Adı və Soyadı *</label>
+              <input type="text" id="card-holder" class="form-input" placeholder="AD SOYAD (kart üzərindəki kimi)" data-i18n-placeholder="checkout.cardHolderPlaceholder" required autocomplete="cc-name" />
               <div class="form-error" id="card-holder-error"></div>
             </div>
 
             <div class="form-group">
-              <label for="card-number" class="form-label">Kart nömrəsi *</label>
+              <label for="card-number" class="form-label" data-i18n="checkout.cardNumberLabel">Kart nömrəsi *</label>
               <div class="card-number-wrapper">
                 <input type="text" id="card-number" class="form-input" placeholder="4111 2222 3333 4444" maxlength="19" required autocomplete="cc-number" />
                 <span class="card-brand-icon" id="card-brand-icon">💳</span>
@@ -135,13 +147,13 @@
 
             <div class="form-grid-2">
               <div class="form-group mb-0">
-                <label for="card-expiry" class="form-label">Bitmə tarixi (MM/YY) *</label>
+                <label for="card-expiry" class="form-label" data-i18n="checkout.cardExpiryLabel">Bitmə tarixi (MM/YY) *</label>
                 <input type="text" id="card-expiry" class="form-input" placeholder="12/28" maxlength="5" required autocomplete="cc-exp" />
                 <div class="form-error" id="card-expiry-error"></div>
               </div>
 
               <div class="form-group mb-0">
-                <label for="card-cvv" class="form-label">CVV / CVC kodu *</label>
+                <label for="card-cvv" class="form-label" data-i18n="checkout.cardCvvLabel">CVV / CVC kodu *</label>
                 <input type="password" id="card-cvv" class="form-input" placeholder="•••" maxlength="4" required autocomplete="cc-csc" />
                 <div class="form-error" id="card-cvv-error"></div>
               </div>
@@ -153,7 +165,7 @@
       <!-- Right Column: Sticky Order Summary Sidebar -->
       <aside class="checkout-sidebar" aria-label="Sifarişin xülasəsi">
         <div class="order-summary-card">
-          <h3 class="order-summary-title">Sifariş Xülasəsi</h3>
+          <h3 class="order-summary-title" data-i18n="checkout.summaryTitle">Sifariş Xülasəsi</h3>
 
           <!-- Flight Info -->
           <div class="summary-flight-info">
@@ -169,7 +181,7 @@
 
           <!-- Price Total -->
           <div class="summary-price-total">
-            <span class="summary-total-label">Cəmi məbləğ:</span>
+            <span class="summary-total-label" data-i18n="checkout.totalLabel">Cəmi məbləğ:</span>
             <span class="summary-total-amount" id="summary-total-amount">0.00 ₼</span>
           </div>
 
@@ -178,6 +190,7 @@
             type="button"
             class="btn btn-primary btn-block btn-lg"
             id="btn-pay"
+            data-i18n="checkout.btnPay"
           >
             Ödənişi Tamamla
           </button>

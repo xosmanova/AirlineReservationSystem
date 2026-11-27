@@ -11,6 +11,18 @@
   <link rel="stylesheet" href="css/navbar.css?v=0.2">
   <link rel="stylesheet" href="css/toast.css?v=0.2">
   <link rel="stylesheet" href="css/confirmation.css?v=0.2">
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('skyreserve_theme');
+        if (t === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <!-- Header / Navigation -->
