@@ -269,4 +269,22 @@ public class FlightsController : Controller
 
         return RedirectToAction(nameof(Index));
     }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Cancel(int id)
+    {
+        var response = await _apiClient.PostAsync<FlightCancellationResultViewModel>($"/api/v1/flights/{id}/cancel", null);
+
+        if (response == null || !response.Success)
+        {
+            TempData["Error"] = response?.Message ?? "Reys ləğv edilərkən xəta baş verdi.";
+        }
+        else
+        {
+            TempData["Success"] = response.Message ?? "Reys uğurla ləğv edildi və bütün biletlər 100% geri qaytarıldı.";
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
 }

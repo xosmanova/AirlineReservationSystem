@@ -6,6 +6,7 @@ using AirlineReservation.Application.Common.Models;
 using AirlineReservation.Application.DTOs.Flight;
 using AirlineReservation.Application.DTOs.Seat;
 using AirlineReservation.Application.Features.Flights.Commands.CreateFlight;
+using AirlineReservation.Application.Features.Flights.Commands.CancelFlight;
 using AirlineReservation.Application.Features.Flights.Commands.UpdateFlight;
 using AirlineReservation.Application.Features.Flights.Commands.UpdateFlightStatus;
 using AirlineReservation.Application.Features.Flights.Queries.GetAllFlights;
@@ -96,6 +97,21 @@ public class FlightsController : BaseApiController
     public async Task<IActionResult> UpdateStatus(int id, [FromBody] UpdateFlightStatusDto dto)
     {
         var command = new UpdateFlightStatusCommand(id, dto.Status);
+        var result = await Mediator.Send(command);
+        return StatusCode(result.StatusCode, result);
+    }
+
+    /// <summary>
+    /// Cancels a flight and refunds 100% of all associated active bookings within a transaction (Admin only).
+    /// </summary>
+    [HttpPost("{id:int}/cancel")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(ApiResponse<FlightCancellationResultDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Cancel(int id)
+    {
+        var command = new CancelFlightCommand(id);
         var result = await Mediator.Send(command);
         return StatusCode(result.StatusCode, result);
     }

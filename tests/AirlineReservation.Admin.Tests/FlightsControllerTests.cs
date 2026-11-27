@@ -208,4 +208,53 @@ public class FlightsControllerTests
         Assert.Equal(nameof(FlightsController.Index), result.ActionName);
         Assert.True(tempData.ContainsKey("Success"));
     }
+
+    [Fact]
+    public async Task Cancel_Post_RedirectsToIndex_OnSuccess()
+    {
+        // Arrange
+        var resultDto = new FlightCancellationResultViewModel
+        {
+            FlightId = 10,
+            FlightNumber = "J2-075",
+            CancelledBookingsCount = 3,
+            TotalRefundedAmount = 750m
+        };
+        var fakeClient = new FakeApiClient
+        {
+            PostResponse = new ApiResponse<FlightCancellationResultViewModel>(true, "Reys ləğv edildi və bütün biletlər 100% qaytarıldı.", resultDto, 200)
+        };
+
+        var controller = CreateController(fakeClient, out var tempData);
+
+        // Act
+        var result = await controller.Cancel(10) as RedirectToActionResult;
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(nameof(FlightsController.Index), result.ActionName);
+        Assert.True(tempData.ContainsKey("Success"));
+        Assert.Contains("100% qaytarıldı", tempData["Success"]!.ToString());
+    }
+
+    [Fact]
+    public async Task Cancel_Post_SetsErrorMessage_OnFailure()
+    {
+        // Arrange
+        var fakeClient = new FakeApiClient
+        {
+            PostResponse = new ApiResponse<FlightCancellationResultViewModel>(false, "Reys artıq ləğv edilib.", null, 409)
+        };
+
+        var controller = CreateController(fakeClient, out var tempData);
+
+        // Act
+        var result = await controller.Cancel(10) as RedirectToActionResult;
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(nameof(FlightsController.Index), result.ActionName);
+        Assert.True(tempData.ContainsKey("Error"));
+        Assert.Equal("Reys artıq ləğv edilib.", tempData["Error"]!.ToString());
+    }
 }
