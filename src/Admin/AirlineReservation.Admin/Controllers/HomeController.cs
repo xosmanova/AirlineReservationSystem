@@ -1,9 +1,11 @@
 using System.Diagnostics;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using AirlineReservation.Admin.Models;
 
 namespace AirlineReservation.Admin.Controllers;
 
+[Authorize(Policy = "AdminOnly")]
 public class HomeController : Controller
 {
     public IActionResult Index()
