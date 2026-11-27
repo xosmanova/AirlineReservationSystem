@@ -1,0 +1,72 @@
+@model CreateAircraftViewModel
+@{
+    ViewData["Title"] = "Yeni Təyyarə";
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-6">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">← Geri</a>
+            <h1 class="h4 fw-bold text-dark mb-0">Yeni Təyyarə Qeydiyyatı</h1>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+            <form asp-action="Create" method="post" novalidate>
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="AirlineId" class="form-label fw-semibold text-dark"></label>
+                    <select asp-for="AirlineId" class="form-select" autofocus>
+                        <option value="">-- Aviaşirkət Seçin --</option>
+                        @foreach (var airline in Model.AvailableAirlines)
+                        {
+                            <option value="@airline.Id">@airline.Name (@airline.Code)</option>
+                        }
+                    </select>
+                    <span asp-validation-for="AirlineId" class="text-danger small"></span>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-12 col-sm-6">
+                        <label asp-for="Model" class="form-label fw-semibold text-dark"></label>
+                        <input asp-for="Model" class="form-control" placeholder="Məs: Airbus A320-200" maxlength="100" />
+                        <span asp-validation-for="Model" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <label asp-for="TailNumber" class="form-label fw-semibold text-dark"></label>
+                        <input asp-for="TailNumber" class="form-control text-uppercase font-monospace" placeholder="Məs: 4K-AZ05" maxlength="20" />
+                        <span asp-validation-for="TailNumber" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-12 col-sm-6">
+                        <label asp-for="LayoutType" class="form-label fw-semibold text-dark"></label>
+                        <select asp-for="LayoutType" class="form-select">
+                            <option value="NarrowBody">Dar gövdəli (Narrow-Body: 3-3 ekonom)</option>
+                            <option value="WideBody">Geniş gövdəli (Wide-Body: 3-4-3 ekonom)</option>
+                        </select>
+                        <span asp-validation-for="LayoutType" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <label asp-for="TotalRows" class="form-label fw-semibold text-dark"></label>
+                        <input asp-for="TotalRows" type="number" class="form-control" min="10" max="60" value="@Model.TotalRows" />
+                        <span asp-validation-for="TotalRows" class="text-danger small"></span>
+                        <div class="form-text small">Sıra sayına görə oturacaqlar avtomatik generasiya ediləcək.</div>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center justify-content-end gap-2 pt-2 border-top">
+                    <a asp-action="Index" class="btn btn-outline-secondary px-4">Ləğv et</a>
+                    <button type="submit" class="btn btn-primary fw-bold px-4">Yarat və Sxemi Qur</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
