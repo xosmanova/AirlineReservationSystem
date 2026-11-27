@@ -357,4 +357,10 @@ public class FlightsController : Controller
 
         return RedirectToAction(nameof(Index));
     }
+
+    [HttpGet]
+    public IActionResult Seats(int id)
+    {
+        return RedirectToAction("Flight", "SeatInventory", new { id });
+    }
 }

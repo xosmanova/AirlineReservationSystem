@@ -20,6 +20,7 @@ using AirlineReservation.Application.Features.Seats.Commands.CreateSeatHold;
 using AirlineReservation.Application.Features.Seats.Commands.ReleaseSeatHolds;
 using AirlineReservation.Application.Features.Seats.Commands.UnblockFlightSeat;
 using AirlineReservation.Application.Features.Seats.Queries.GetFlightSeatBlocks;
+using AirlineReservation.Application.Features.Seats.Queries.GetFlightSeatInventory;
 using AirlineReservation.Application.Features.Seats.Queries.GetFlightSeatStatus;
 using AirlineReservation.Application.Features.Seats.Queries.GetMySeatHolds;
 using Microsoft.AspNetCore.Authorization;
@@ -325,6 +326,19 @@ public class FlightsController : BaseApiController
 
         var command = new ReleaseSeatHoldsCommand(id, userId);
         var result = await Mediator.Send(command);
+        return StatusCode(result.StatusCode, result);
+    }
+
+    /// <summary>
+    /// Retrieves comprehensive operational seat inventory for a flight including passenger details and operational blocks (Admin only).
+    /// </summary>
+    [HttpGet("{id:int}/inventory")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(ApiResponse<FlightSeatInventoryDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetFlightSeatInventory(int id)
+    {
+        var result = await Mediator.Send(new GetFlightSeatInventoryQuery(id));
         return StatusCode(result.StatusCode, result);
     }
 

@@ -173,6 +173,9 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
                 .ThenInclude(t => t.Seat)
             .Include(f => f.Tickets)
                 .ThenInclude(t => t.Booking)
+            .Include(f => f.Tickets)
+                .ThenInclude(t => t.Passenger)
+            .Include(f => f.SeatBlocks)
             .FirstOrDefaultAsync(f => f.Id == flightId, cancellationToken);
     }
 

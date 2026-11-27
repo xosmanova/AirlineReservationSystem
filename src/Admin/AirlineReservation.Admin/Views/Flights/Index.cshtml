@@ -149,6 +149,9 @@
                             </td>
                             <td class="text-end">
                                 <div class="d-inline-flex gap-1">
+                                    <a asp-controller="SeatInventory" asp-action="Flight" asp-route-id="@flight.Id" class="btn btn-sm btn-outline-primary px-2 py-1" title="Oturacaq xəritəsi və doluluq inventarı">
+                                        💺 İnventar
+                                    </a>
                                     <a asp-action="Edit" asp-route-id="@flight.Id" class="btn btn-sm btn-outline-secondary px-2 py-1">
                                         ✏️ Redaktə
                                     </a>
