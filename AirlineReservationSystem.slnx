@@ -14,6 +14,7 @@
     <Project Path="src/Presentation/AirlineReservation.API/AirlineReservation.API.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/AirlineReservation.Admin.Tests/AirlineReservation.Admin.Tests.csproj" />
     <Project Path="tests/AirlineReservation.Application.Tests/AirlineReservation.Application.Tests.csproj" />
     <Project Path="tests/AirlineReservation.IntegrationTests/AirlineReservation.IntegrationTests.csproj" />
   </Folder>
