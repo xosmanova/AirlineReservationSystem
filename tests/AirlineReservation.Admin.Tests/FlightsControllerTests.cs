@@ -257,4 +257,65 @@ public class FlightsControllerTests
         Assert.True(tempData.ContainsKey("Error"));
         Assert.Equal("Reys artıq ləğv edilib.", tempData["Error"]!.ToString());
     }
+
+    [Fact]
+    public async Task BulkCreate_Get_ReturnsViewWithLookups()
+    {
+        // Arrange
+        var fakeClient = new FakeApiClient
+        {
+            GetResponse = new Tuple<object, object>(
+                new ApiResponse<IReadOnlyList<AirlineItemViewModel>>(true, "OK", new List<AirlineItemViewModel>(), 200),
+                new ApiResponse<IReadOnlyList<AirportItemViewModel>>(true, "OK", new List<AirportItemViewModel>(), 200)
+            )
+        };
+        var controller = CreateController(fakeClient, out _);
+
+        // Act
+        var result = await controller.BulkCreate() as ViewResult;
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.IsType<BulkCreateFlightsViewModel>(result.Model);
+    }
+
+    [Fact]
+    public async Task BulkCreate_Post_RedirectsToIndex_OnSuccess()
+    {
+        // Arrange
+        var resultDto = new BulkCreateFlightsResultViewModel
+        {
+            TotalRequestedDates = 4,
+            CreatedFlightsCount = 4,
+            SkippedConflictsCount = 0
+        };
+        var fakeClient = new FakeApiClient
+        {
+            PostResponse = new ApiResponse<BulkCreateFlightsResultViewModel>(true, "4 reys əlavə edildi.", resultDto, 201)
+        };
+        var controller = CreateController(fakeClient, out var tempData);
+
+        var viewModel = new BulkCreateFlightsViewModel
+        {
+            FlightNumber = "J2-333",
+            AirlineId = 1,
+            AircraftId = 1,
+            DepartureAirportId = 1,
+            ArrivalAirportId = 2,
+            DepartureTimeOfDay = new TimeSpan(8, 0, 0),
+            DurationMinutes = 150,
+            StartDate = new DateOnly(2026, 12, 1),
+            EndDate = new DateOnly(2026, 12, 4),
+            BasePrice = 180m
+        };
+
+        // Act
+        var result = await controller.BulkCreate(viewModel) as RedirectToActionResult;
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(nameof(FlightsController.Index), result.ActionName);
+        Assert.True(tempData.ContainsKey("Success"));
+        Assert.Contains("4 reys əlavə edildi", tempData["Success"]!.ToString());
+    }
 }

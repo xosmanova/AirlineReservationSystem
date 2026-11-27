@@ -6,6 +6,7 @@ using AirlineReservation.Application.Common.Models;
 using AirlineReservation.Application.DTOs.Flight;
 using AirlineReservation.Application.DTOs.Seat;
 using AirlineReservation.Application.Features.Flights.Commands.CreateFlight;
+using AirlineReservation.Application.Features.Flights.Commands.BulkCreateFlights;
 using AirlineReservation.Application.Features.Flights.Commands.CancelFlight;
 using AirlineReservation.Application.Features.Flights.Commands.UpdateFlight;
 using AirlineReservation.Application.Features.Flights.Commands.UpdateFlightStatus;
@@ -56,6 +57,33 @@ public class FlightsController : BaseApiController
             dto.ArrivalAirportId,
             dto.DepartureTimeUtc,
             dto.ArrivalTimeUtc,
+            dto.BasePrice,
+            dto.Stops);
+
+        var result = await Mediator.Send(command);
+        return StatusCode(result.StatusCode, result);
+    }
+
+    /// <summary>
+    /// Schedules multiple recurring flights across a date range and days of week without conflicts (Admin only).
+    /// </summary>
+    [HttpPost("bulk")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(ApiResponse<BulkCreateFlightsResultDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> BulkCreate([FromBody] BulkCreateFlightsDto dto)
+    {
+        var command = new BulkCreateFlightsCommand(
+            dto.FlightNumber,
+            dto.AirlineId,
+            dto.AircraftId,
+            dto.DepartureAirportId,
+            dto.ArrivalAirportId,
+            dto.DepartureTimeOfDay,
+            dto.DurationMinutes,
+            dto.StartDate,
+            dto.EndDate,
+            dto.DaysOfWeek,
             dto.BasePrice,
             dto.Stops);
 

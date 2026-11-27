@@ -180,6 +180,72 @@ public class FlightsController : Controller
     }
 
     [HttpGet]
+    public async Task<IActionResult> BulkCreate()
+    {
+        var viewModel = new BulkCreateFlightsViewModel
+        {
+            AvailableAirlines = await GetAirlinesAsync(),
+            AvailableAircrafts = await GetAircraftsAsync(),
+            AvailableAirports = await GetAirportsAsync()
+        };
+
+        return View(viewModel);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> BulkCreate(BulkCreateFlightsViewModel viewModel)
+    {
+        if (viewModel.DepartureAirportId == viewModel.ArrivalAirportId)
+        {
+            ModelState.AddModelError(nameof(viewModel.ArrivalAirportId), "Qalxış və eniş hava limanları eyni ola bilməz.");
+        }
+
+        if (viewModel.StartDate > viewModel.EndDate)
+        {
+            ModelState.AddModelError(nameof(viewModel.EndDate), "Bitmə tarixi başlanğıc tarixindən tez ola bilməz.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            viewModel.AvailableAirlines = await GetAirlinesAsync();
+            viewModel.AvailableAircrafts = await GetAircraftsAsync();
+            viewModel.AvailableAirports = await GetAirportsAsync();
+            return View(viewModel);
+        }
+
+        var payload = new
+        {
+            flightNumber = viewModel.FlightNumber.Trim().ToUpperInvariant(),
+            airlineId = viewModel.AirlineId,
+            aircraftId = viewModel.AircraftId,
+            departureAirportId = viewModel.DepartureAirportId,
+            arrivalAirportId = viewModel.ArrivalAirportId,
+            departureTimeOfDay = viewModel.DepartureTimeOfDay,
+            durationMinutes = viewModel.DurationMinutes,
+            startDate = viewModel.StartDate.ToString("yyyy-MM-dd"),
+            endDate = viewModel.EndDate.ToString("yyyy-MM-dd"),
+            daysOfWeek = viewModel.DaysOfWeek,
+            basePrice = viewModel.BasePrice,
+            stops = viewModel.Stops
+        };
+
+        var response = await _apiClient.PostAsync<BulkCreateFlightsResultViewModel>("/api/v1/flights/bulk", payload);
+
+        if (response == null || !response.Success)
+        {
+            ModelState.AddModelError(string.Empty, response?.Message ?? "Kütləvi reys cədvəli yaradılarkən xəta baş verdi.");
+            viewModel.AvailableAirlines = await GetAirlinesAsync();
+            viewModel.AvailableAircrafts = await GetAircraftsAsync();
+            viewModel.AvailableAirports = await GetAirportsAsync();
+            return View(viewModel);
+        }
+
+        TempData["Success"] = response.Message ?? $"Cədvələ {response.Data?.CreatedFlightsCount ?? 0} yeni reys toqquşmasız əlavə edildi.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
         var response = await _apiClient.GetAsync<FlightItemViewModel>($"/api/v1/flights/{id}");
