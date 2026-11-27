@@ -46,6 +46,19 @@ public class CreateFlightCommandHandler : IRequestHandler<CreateFlightCommand, A
             throw new NotFoundException($"ID {request.ArrivalAirportId} olan eniş hava limanı tapılmadı.");
         }
 
+        var conflict = await _unitOfWork.Flights.GetConflictingFlightAsync(
+            request.AircraftId,
+            request.DepartureTimeUtc,
+            request.ArrivalTimeUtc,
+            excludeFlightId: null,
+            cancellationToken: cancellationToken);
+
+        if (conflict != null)
+        {
+            throw new ConflictException(
+                $"Təyyarə cədvəl toqquşması aşkarlandı: Bu təyyarə üçün artıq '{conflict.FlightNumber}' nömrəli reys planlaşdırılıb ({conflict.DepartureTimeUtc:yyyy-MM-dd HH:mm} - {conflict.ArrivalTimeUtc:yyyy-MM-dd HH:mm} UTC). Uçuşlar arasında ən azı 30 dəqiqə fasilə olmalıdır.");
+        }
+
         var normalizedFlightNumber = request.FlightNumber.Trim().ToUpperInvariant();
 
         var flight = new Flight
@@ -61,7 +74,11 @@ public class CreateFlightCommandHandler : IRequestHandler<CreateFlightCommand, A
             Stops = request.Stops,
             Status = FlightStatus.Scheduled,
             CreatedAt = DateTime.UtcNow,
-            IsDeleted = false
+            IsDeleted = false,
+            Airline = airline,
+            Aircraft = aircraft,
+            DepartureAirport = depAirport,
+            ArrivalAirport = arrAirport
         };
 
         await _unitOfWork.Flights.AddAsync(flight, cancellationToken);

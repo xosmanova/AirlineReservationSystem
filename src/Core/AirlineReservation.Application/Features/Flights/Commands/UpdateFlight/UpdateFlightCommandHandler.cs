@@ -32,6 +32,22 @@ public class UpdateFlightCommandHandler : IRequestHandler<UpdateFlightCommand, A
             throw new NotFoundException($"ID {request.AircraftId} olan təyyarə tapılmadı.");
         }
 
+        if (request.Status != Domain.Enums.FlightStatus.Cancelled)
+        {
+            var conflict = await _unitOfWork.Flights.GetConflictingFlightAsync(
+                request.AircraftId,
+                request.DepartureTimeUtc,
+                request.ArrivalTimeUtc,
+                excludeFlightId: request.Id,
+                cancellationToken: cancellationToken);
+
+            if (conflict != null)
+            {
+                throw new ConflictException(
+                    $"Təyyarə cədvəl toqquşması aşkarlandı: Bu təyyarə üçün artıq '{conflict.FlightNumber}' nömrəli reys planlaşdırılıb ({conflict.DepartureTimeUtc:yyyy-MM-dd HH:mm} - {conflict.ArrivalTimeUtc:yyyy-MM-dd HH:mm} UTC). Uçuşlar arasında ən azı 30 dəqiqə fasilə olmalıdır.");
+            }
+        }
+
         flight.AircraftId = request.AircraftId;
         flight.DepartureTimeUtc = request.DepartureTimeUtc;
         flight.ArrivalTimeUtc = request.ArrivalTimeUtc;

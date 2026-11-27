@@ -259,4 +259,31 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
             .AsNoTracking()
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<Flight?> GetConflictingFlightAsync(
+        int aircraftId,
+        DateTime departureTimeUtc,
+        DateTime arrivalTimeUtc,
+        int? excludeFlightId = null,
+        TimeSpan? turnaroundBuffer = null,
+        CancellationToken cancellationToken = default)
+    {
+        var buffer = turnaroundBuffer ?? TimeSpan.FromMinutes(30);
+        var windowStart = departureTimeUtc.Subtract(buffer);
+        var windowEnd = arrivalTimeUtc.Add(buffer);
+
+        var query = _dbSet
+            .Include(f => f.Aircraft)
+            .Where(f => f.AircraftId == aircraftId && !f.IsDeleted && f.Status != FlightStatus.Cancelled);
+
+        if (excludeFlightId.HasValue)
+        {
+            query = query.Where(f => f.Id != excludeFlightId.Value);
+        }
+
+        return await query
+            .Where(f => f.DepartureTimeUtc < windowEnd && f.ArrivalTimeUtc > windowStart)
+            .OrderBy(f => f.DepartureTimeUtc)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
 }
