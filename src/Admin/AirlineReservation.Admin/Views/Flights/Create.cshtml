@@ -1,0 +1,116 @@
+@model CreateFlightViewModel
+@{
+    ViewData["Title"] = "Yeni Reys Yarat";
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">← Geri</a>
+            <h1 class="h4 fw-bold text-dark mb-0">Cədvələ Yeni Reys Əlavə Et</h1>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+            <form asp-action="Create" method="post" novalidate>
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3" role="alert"></div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-12 col-sm-6">
+                        <label asp-for="FlightNumber" class="form-label fw-semibold text-dark"></label>
+                        <input asp-for="FlightNumber" class="form-control text-uppercase font-monospace" placeholder="Məs: J2-075, TK-338" maxlength="15" autofocus />
+                        <span asp-validation-for="FlightNumber" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <label asp-for="AirlineId" class="form-label fw-semibold text-dark"></label>
+                        <select asp-for="AirlineId" class="form-select">
+                            <option value="">-- Aviaşirkət Seçin --</option>
+                            @foreach (var a in Model.AvailableAirlines)
+                            {
+                                <option value="@a.Id">@a.Name (@a.Code)</option>
+                            }
+                        </select>
+                        <span asp-validation-for="AirlineId" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-12 col-sm-6">
+                        <label asp-for="DepartureAirportId" class="form-label fw-semibold text-dark"></label>
+                        <select asp-for="DepartureAirportId" class="form-select">
+                            <option value="">-- Qalxış Limanı Seçin --</option>
+                            @foreach (var ap in Model.AvailableAirports)
+                            {
+                                <option value="@ap.Id">@ap.City (@ap.IataCode) — @ap.Name</option>
+                            }
+                        </select>
+                        <span asp-validation-for="DepartureAirportId" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <label asp-for="ArrivalAirportId" class="form-label fw-semibold text-dark"></label>
+                        <select asp-for="ArrivalAirportId" class="form-select">
+                            <option value="">-- Eniş Limanı Seçin --</option>
+                            @foreach (var ap in Model.AvailableAirports)
+                            {
+                                <option value="@ap.Id">@ap.City (@ap.IataCode) — @ap.Name</option>
+                            }
+                        </select>
+                        <span asp-validation-for="ArrivalAirportId" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-12 col-sm-6">
+                        <label asp-for="DepartureTime" class="form-label fw-semibold text-dark"></label>
+                        <input asp-for="DepartureTime" type="datetime-local" class="form-control" />
+                        <span asp-validation-for="DepartureTime" class="text-danger small"></span>
+                        <div class="form-text small">UTC vaxtı ilə daxil edin.</div>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <label asp-for="ArrivalTime" class="form-label fw-semibold text-dark"></label>
+                        <input asp-for="ArrivalTime" type="datetime-local" class="form-control" />
+                        <span asp-validation-for="ArrivalTime" class="text-danger small"></span>
+                        <div class="form-text small">UTC vaxtı ilə daxil edin.</div>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-12 col-sm-6">
+                        <label asp-for="AircraftId" class="form-label fw-semibold text-dark"></label>
+                        <select asp-for="AircraftId" class="form-select">
+                            <option value="">-- Təyyarə Seçin --</option>
+                            @foreach (var ac in Model.AvailableAircrafts)
+                            {
+                                <option value="@ac.Id">@ac.Model (@ac.TailNumber) — @ac.TotalSeats yer (@ac.AirlineCode)</option>
+                            }
+                        </select>
+                        <span asp-validation-for="AircraftId" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12 col-sm-3">
+                        <label asp-for="BasePrice" class="form-label fw-semibold text-dark"></label>
+                        <div class="input-group">
+                            <input asp-for="BasePrice" type="number" step="0.01" class="form-control" />
+                            <span class="input-group-text">₼</span>
+                        </div>
+                        <span asp-validation-for="BasePrice" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12 col-sm-3">
+                        <label asp-for="Stops" class="form-label fw-semibold text-dark"></label>
+                        <input asp-for="Stops" type="number" min="0" max="5" class="form-control" />
+                        <span asp-validation-for="Stops" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center justify-content-end gap-2 pt-2 border-top">
+                    <a asp-action="Index" class="btn btn-outline-secondary px-4">Ləğv et</a>
+                    <button type="submit" class="btn btn-primary fw-bold px-4">Reysi Təsdiqlə və Yarat</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
