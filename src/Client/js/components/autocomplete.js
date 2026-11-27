@@ -157,24 +157,41 @@ export class AirportAutocomplete {
       return;
     }
 
+    const excludeIdVal = typeof this.options.excludeId === 'function' 
+      ? this.options.excludeId() 
+      : this.options.excludeId;
+
     this.items.forEach((airport, idx) => {
+      const isExcluded = excludeIdVal && (airport.id === parseInt(excludeIdVal, 10));
       const li = document.createElement('li');
-      li.className = 'autocomplete-item';
+      li.className = `autocomplete-item${isExcluded ? ' is-excluded' : ''}`;
       li.setAttribute('role', 'option');
       li.id = `${this.dropdown.id}-item-${idx}`;
+
+      if (isExcluded) {
+        li.setAttribute('aria-disabled', 'true');
+        li.title = 'Çıxış və təyinat aeroportu eyni ola bilməz';
+        li.style.opacity = '0.45';
+        li.style.cursor = 'not-allowed';
+      }
 
       li.innerHTML = `
         <div class="autocomplete-item-main">
           <span class="airport-code-badge">${escapeHtml(airport.iataCode)}</span>
           <div class="airport-text">
-            <span class="airport-city">${escapeHtml(airport.city)}</span>
+            <span class="airport-city">${escapeHtml(airport.city)} ${isExcluded ? '<small style="color: #ef4444; font-size: 11px; margin-left: 6px;">(Eyni şəhər seçilə bilməz)</small>' : ''}</span>
             <span class="airport-name">${escapeHtml(airport.name)}</span>
           </div>
         </div>
         <span class="airport-country">${escapeHtml(airport.country)}</span>
       `;
 
-      li.addEventListener('click', () => {
+      li.addEventListener('click', (e) => {
+        if (isExcluded) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
         this.selectAirport(airport);
       });
 
@@ -219,6 +236,13 @@ export class AirportAutocomplete {
   }
 
   selectAirport(airport) {
+    if (!airport) return;
+    const excludeIdVal = typeof this.options.excludeId === 'function' 
+      ? this.options.excludeId() 
+      : this.options.excludeId;
+    if (excludeIdVal && airport.id === parseInt(excludeIdVal, 10)) {
+      return;
+    }
     this.selectedAirport = airport;
     this.input.value = `${airport.city} (${airport.iataCode})`;
     this.hiddenId.value = airport.id;

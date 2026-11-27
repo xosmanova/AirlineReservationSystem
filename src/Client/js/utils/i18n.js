@@ -1,0 +1,882 @@
+/**
+ * SkyReserve - Client Internationalization (i18n) Module
+ * Provides full bilingual (Azerbaijani & English) localization across the platform.
+ * Conforms to taste-skill and web-conventions standards.
+ * Pure Vanilla ES6+ - Zero external dependencies.
+ */
+
+import { speechRecognition } from './speechRecognition.js';
+
+export const SUPPORTED_LANGUAGES = ['az', 'en'];
+const DEFAULT_LANGUAGE = 'az';
+const STORAGE_KEY = 'skyreserve_lang';
+
+export const translations = {
+  az: {
+    // Page Title
+    'page.title': 'SkyReserve | Səsli və Rahat Uçuş Rezervasiyası',
+
+    // Navbar & Common
+    'nav.mainAria': 'Əsas naviqasiya',
+    'nav.flights': 'Uçuşlar',
+    'nav.myTrips': 'Biletlərim',
+    'nav.login': 'Giriş',
+    'nav.register': 'Qeydiyyat',
+    'nav.logout': 'Çıxış',
+    'nav.voiceActive': 'Səs: Açıq',
+    'nav.voiceMuted': 'Səs: Söndürülüb',
+    'nav.voiceTitleActive': 'Səsli köməkçi aktivdir (Səssiz etmək üçün klikləyin)',
+    'nav.voiceTitleMuted': 'Səsli köməkçi səssizdir (Aktiv etmək üçün klikləyin)',
+
+    // Landing Hero
+    'hero.badge': '✈️ AZƏRBAYCANIN İLK SƏSLİ AVİASİYA SİSTEMİ',
+    'hero.titlePrefix': 'Uçuşunuzu ',
+    'hero.titleGradient': 'Səsinizlə',
+    'hero.titleSuffix': ' Kəşf Edin',
+    'hero.subtitle': 'Müasir Web Speech API texnologiyası ilə Azərbaycan dilində səsli axtarış, real-vaxt kabin xəritəsi və 10 dəqiqəlik zəmanətli rezervasiya platforması.',
+    'hero.btnBook': 'Bilet Axtarışına Başla',
+    'hero.btnVoice': 'Səslə Axtarış',
+    'hero.scrollDown': 'Axtarış üçün aşağı sürüşdürün',
+
+    // Search Card
+    'search.tripOneWay': 'Tək istiqamət',
+    'search.tripRound': 'Gediş-Dönüş',
+    'search.tabFlights': 'Uçuş Biletləri',
+    'search.tabGuarantee': '10 Dəqiqəlik Zəmanətli Rezerv',
+    'search.labelOrigin': 'Haradan (Çıxış)',
+    'search.placeholderOrigin': 'Bakı (GYD), Şəhər...',
+    'search.titleMicOrigin': "Çıxış şəhərini səslə deyin (məs: 'Bakı')",
+    'search.swapTooltip': 'Çıxış və təyinat yerlərini dəyiş',
+    'search.labelDest': 'Haraya (Təyinat)',
+    'search.placeholderDest': 'İstanbul (IST), Şəhər...',
+    'search.titleMicDest': "Təyinat şəhərini səslə deyin (məs: 'İstanbul')",
+    'search.labelDate': 'Uçuş tarixi',
+    'search.titleMicDate': "Uçuş tarixini səslə deyin (məs: 'sabah', '15 dekabr')",
+    'search.labelReturnDate': 'Dönüş tarixi',
+    'search.titleMicReturnDate': "Dönüş tarixini səslə deyin (məs: '3 gün sonra', '20 dekabr')",
+    'search.sameAirportError': 'Çıxış və təyinat aeroportu eyni ola bilməz',
+    'hero.voiceSearchPlaceholder': "Səslə axtar: 'Bakıdan İstanbula sabah 2 nəfər' və ya 'Dubaydan Londona'...",
+    'hero.btnSearchFlights': 'Uçuşları Axtar',
+    'search.labelPassengers': 'Sərnişin sayı',
+    'search.passengerSingle': 'sərnişin',
+    'search.passengerPlural': 'sərnişin',
+    'search.passengerMinus': 'Sərnişin sayını bir nəfər azalt',
+    'search.passengerPlus': 'Sərnişin sayını bir nəfər artır',
+    'search.voiceLangGroup': 'Səs tanıma dili',
+    'search.titleMicPassengers': "Sərnişin sayını səslə deyin (məs: 'iki nəfər')",
+    'search.voicePrompt': 'Səslə axtar ("Bakıdan İstanbula sabah 2 nəfər")',
+    'search.btnSubmit': 'Uçuşları Axtar',
+
+    // Trust & Security Strip
+    'trust.secureTitle': '100% Təhlükəsiz Ödəniş',
+    'trust.secureDesc': 'SSL Şifrələmə və PCI-DSS Standartı',
+    'trust.holdTitle': '10 Dəqiqəlik Zəmanətli Hold',
+    'trust.holdDesc': 'Eyni oturacağa yarışların 100% qarşısının alınması',
+    'trust.aiTitle': 'Süni İntellektlə Səsli Rezervasiya',
+    'trust.aiDesc': 'Azərbaycan və İngilis dillərində səsli axtarış',
+
+    // Popular Destinations
+    'popular.tag': 'Populyar İstiqamətlər',
+    'popular.title': 'Kəşf Ediləcək Ən Gözəl Şəhərlər',
+    'popular.subtitle': 'Dünyanın ən çox ziyarət edilən mərkəzlərinə sərfəli və birbaşa uçuşlar',
+    'popular.priceLabel': 'Qiymət',
+    'popular.btnSelect': 'Bilet Seç ➔',
+    'dest.istanbul': 'İstanbul',
+    'country.turkey': '🇹🇷 Türkiyə',
+    'direct.istanbul': 'Birbaşa • 2s 45d',
+    'dest.dubai': 'Dubay',
+    'country.uae': '🇦🇪 Birləşmiş Ərəb Əmirlikləri',
+    'direct.dubai': 'Birbaşa • 3s 10d',
+    'dest.london': 'London',
+    'country.uk': '🇬🇧 Böyük Britaniya',
+    'direct.london': 'Birbaşa • 5s 30d',
+    'dest.frankfurt': 'Frankfurt',
+    'country.germany': '🇩🇪 Almaniya',
+    'direct.frankfurt': 'Birbaşa • 4s 50d',
+
+    // Features Section
+    'features.aria': 'Sistemin üstünlükləri',
+    'features.tag': 'Niyə SkyReserve?',
+    'features.title': 'Yüksək Texnologiyalı Səyahət Təcrübəsi',
+    'features.subtitle': 'Ənənəvi rezervasiya sistemlərini unudun — səsli əmrlər və qüsursuz etibarlılıq',
+    'features.badgeSoon': 'Tezliklə',
+    'features.voiceTitle': 'Səsli axtarış',
+    'features.voiceDesc': '"Bakıdan İstanbula sabah 2 nəfər" deyin, forma özü dolsun. Chrome brauzerində, Azərbaycan və İngilis dillərində.',
+    'features.seatTitle': 'İnteraktiv oturacaq xəritəsi',
+    'features.seatDesc': 'Pəncərə, keçid və təcili çıxış yerlərini görün. Seçdiyiniz yerin qiyməti dərhal yenilənir.',
+    'features.holdTitle': '10 dəqiqəlik təhlükəsiz tutma',
+    'features.holdDesc': 'Yer seçəndə o, 10 dəqiqə yalnız sizə ayrılır. Başqası onu ala bilməz.',
+    'features.pricingTitle': 'Şəffaf qiymət',
+    'features.pricingDesc': 'Ödənişdən əvvəl yekun məbləğ görünür. Qiymət dəyişərsə sizə xəbər veririk.',
+    'features.tripsTitle': 'Biletləriniz bir yerdə',
+    'features.tripsDesc': 'Gələcək və keçmiş səfərləriniz, PNR ilə sürətli yoxlama.',
+    'features.cancelTitle': 'Aydın ləğv qaydaları',
+    'features.cancelDesc': 'Uçuşdan 24 saatdan çox əvvəl ləğv: tam qaytarma. Daha az qaldıqda: 50%.',
+
+    // Demo Notice & Sample Chips
+    'demo.notice': 'Bu demo sistemdir: ödəniş simulyasiyadır, reyslər nümunə məlumatdır.',
+    'chips.title': 'Nümunə axtarışlar:',
+    'chips.bakuIstanbul': 'Bakı → İstanbul',
+    'chips.bakuDubai': 'Bakı → Dubay',
+    'chips.bakuFrankfurt': 'Bakı → Frankfurt',
+    'chips.istanbulLondon': 'İstanbul → London',
+
+    // How It Works
+    'howItWorks.tag': 'Proses',
+    'howItWorks.title': 'Necə İşləyir?',
+    'howItWorks.subtitle': '4 sadə addımda biletinizi sifariş edin',
+    'howItWorks.step1Title': '1. Axtarın',
+    'howItWorks.step1Desc': 'Səslə və ya forma ilə istədiyiniz reysi və tarixi dərhal tapın.',
+    'howItWorks.step2Title': '2. Yerinizi seçin',
+    'howItWorks.step2Desc': 'Kabin sxemində pəncərə və ya keçid yerinizi seçin və 10 dəqiqə kilidləyin.',
+    'howItWorks.step3Title': '3. Ödəyin',
+    'howItWorks.step3Desc': 'Təhlükəsiz simulyasiya edilmiş kart ödənişi ilə rezervasiyanı tamamlayın.',
+    'howItWorks.step4Title': '4. PNR kodunuzu alın',
+    'howItWorks.step4Desc': '6 simvollu unikal rezervasiya kodunuzu alın və istənilən vaxt idarə edin.',
+
+    // FAQ Section
+    'faqSection.tag': 'Məlumat',
+    'faqSection.title': 'Tez-tez Verilən Suallar',
+    'faqSection.q1': '10 dəqiqəlik hold nədir?',
+    'faqSection.a1': 'Oturacaq seçdiyiniz andan etibarən o, 10 dəqiqə ərzində yalnız sizin üçün kilidlənir. Bu müddətdə başqa heç bir istifadəçi həmin yeri ala və ya bloklaya bilməz.',
+    'faqSection.q2': 'Biletin ləğvi necə işləyir?',
+    'faqSection.a2': 'Uçuşa 24 saatdan çox qalmış ləğv edildikdə ödəniş 100% tam geri qaytarılır. 24 saatdan az qaldıqda 50% qaytarılır, uçuş başlandıqdan sonra isə qaytarılmır.',
+    'faqSection.q3': 'Səsli axtarış hansı brauzerlərdə işləyir?',
+    'faqSection.a3': 'Səsli axtarış W3C Web Speech API standartını dəstəkləyən Google Chrome və müasir Chromium brauzerlərində işləyir. Digər brauzerlərdə axtarışı adi forma vasitəsilə həyata keçirə bilərsiniz.',
+    'faqSection.q4': 'Ödənişlər realdır, yoxsa demo?',
+    'faqSection.a4': 'SkyReserve təhsil və nümayiş məqsədli demo sistemdir, bütün ödənişlər simulyasiyadır. Real bank kartınızdan heç bir vəsait çıxılmır.',
+
+    // Auth & Forms
+    'auth.loginPageTitle': 'Daxil ol | SkyReserve',
+    'auth.loginTitle': 'Daxil ol',
+    'auth.loginSubtitle': 'Biletlərinizi idarə etmək və rezervasiya etmək üçün daxil olun',
+    'auth.registerPageTitle': 'Qeydiyyatdan keç | SkyReserve',
+    'auth.registerTitle': 'Qeydiyyatdan keç',
+    'auth.registerSubtitle': 'SkyReserve ilə uçuşlarınızı rahat və sərfəli sifariş edin',
+    'auth.firstNameLabel': 'Ad',
+    'auth.firstNamePlaceholder': 'Əli',
+    'auth.lastNameLabel': 'Soyad',
+    'auth.lastNamePlaceholder': 'Məmmədov',
+    'auth.emailLabel': 'E-poçt ünvanı',
+    'auth.emailPlaceholder': 'ad@example.com',
+    'auth.passwordLabel': 'Şifrə',
+    'auth.passwordPlaceholder': '••••••••',
+    'auth.confirmPasswordLabel': 'Şifrənin təkrarı',
+    'auth.showPasswordAria': 'Şifrəni göstər',
+    'auth.btnSubmitLogin': 'Daxil ol',
+    'auth.btnSubmitRegister': 'Qeydiyyatı tamamla',
+    'auth.noAccount': 'Hesabınız yoxdur?',
+    'auth.linkRegister': 'Qeydiyyatdan keçin',
+    'auth.haveAccount': 'Artıq hesabınız var?',
+    'auth.linkLogin': 'Daxil olun',
+    'auth.reqLength': 'Ən azı 8 simvol',
+    'auth.reqUpper': 'Ən azı 1 böyük hərf (A-Z)',
+    'auth.reqLower': 'Ən azı 1 kiçik hərf (a-z)',
+    'auth.reqNumber': 'Ən azı 1 rəqəm (0-9)',
+    'auth.reqSpecial': 'Ən azı 1 xüsusi simvol (!@#$%...)',
+
+    // Seatmap
+    'seatmap.pageTitle': 'Oturacaq Seçimi | SkyReserve',
+    'seatmap.back': '← Geri',
+    'seatmap.loading': 'Oturacaq xəritəsi yüklənir...',
+    'seatmap.tabBusiness': '👑 Biznes Sinif',
+    'seatmap.tabBusinessRange': 'Cərgə 1–4',
+    'seatmap.tabPremium': '⭐ Premium Ekonom',
+    'seatmap.tabPremiumRange': 'Cərgə 5–14',
+    'seatmap.tabEconomy': '💺 Standart Ekonom',
+    'seatmap.tabEconomyRange': 'Cərgə 15–25',
+    'seatmap.badgeBusiness': '👑 BİZNES SİNİF (CƏRGƏ 1–4)',
+    'seatmap.badgePremium': '⭐ PREMİUM / ÖN EKONOM (CƏRGƏ 5–14)',
+    'seatmap.badgeEconomy': '💺 STANDART EKONOM (CƏRGƏ 15–25)',
+    'seatmap.showAllRows': '🌐 Bütün salonu (Cərgə 1–25) göstər',
+    'seatmap.showSectionRows': '✕ Bölmələrə qayıt (Yalnız seçilmiş sinfi göstər)',
+    'seatmap.holdTimerHeading': 'Yerləriniz rezerv olundu',
+    'seatmap.holdTimerSub': 'Ödənişi tamamlamaq üçün qalan vaxt',
+    'seatmap.selectionTitle': 'Seçilmiş Yerlər',
+    'seatmap.placeholderSelect': 'Zəhmət olmasa təyyarə sxemindən yer seçin',
+    'seatmap.totalPriceLabel': 'Cəmi məbləğ:',
+    'seatmap.btnContinue': 'Davam et və Yeri Kilidlə',
+    'seatmap.btnCheckout': 'Ödənişə keç (Checkout) ➔',
+    'seatmap.btnReleaseHold': 'Seçimi dəyiş',
+    'seatmap.legendTitle': 'İşarələrin İzahı',
+    'seatmap.legendAvailable': 'Boş yer (Seçilə bilər)',
+    'seatmap.legendSelected': 'Sizin seçdiyiniz yer',
+    'seatmap.legendHeld': 'Başqası tərəfindən tutulan',
+    'seatmap.legendOccupied': 'Məşğul yer (Satılıb)',
+    'seatmap.exitRow': '◀ Təcili Çıxış',
+    'seatmap.exitRowRight': 'Təcili Çıxış ▶',
+
+    // Voice Overlay
+    'voice.listening': 'Dinləyirəm...',
+    'voice.speakPrompt': 'Danışın...',
+    'voice.cancel': 'Səs qəbulunu dayandır',
+
+    // Footer
+    'footer.tagline': 'Aviasiya Rezervasiya Platforması',
+    'footer.homeAria': 'SkyReserve Ana Səhifə',
+    'footer.socialsAria': 'Sosial şəbəkələr',
+    'footer.emailAria': 'E-poçt ünvanı',
+    'footer.desc': 'Müasir Web Speech API texnologiyası ilə Azərbaycanın ilk səsli aviasiya rezervasiya platforması.',
+    'footer.quickLinks': 'Sürətli Keçidlər',
+    'footer.linkHome': 'Əsas Səhifə',
+    'footer.linkFlights': 'Uçuşlar',
+    'footer.linkOffers': 'Xüsusi Təkliflər',
+    'footer.linkMyTrips': 'Biletlərim',
+    'footer.linkContact': 'Bizimlə Əlaqə',
+    'footer.helpCenter': 'Dəstək Mərkəzi',
+    'footer.faq': 'Tez-tez Verilən Suallar',
+    'footer.payment': 'Təhlükəsiz Ödəniş',
+    'footer.refund': 'Biletin Ləğvi və Qaytarılma',
+    'footer.hold': '10 Dəqiqəlik Hold Zəmanəti',
+    'footer.terms': 'İstifadəçi Şərtləri',
+    'footer.newsletter': 'Xəbər Bülleteni',
+    'footer.newsletterDesc': 'Xüsusi təklif və endirimlərdən ilk siz xəbərdar olmaq üçün bülletenimizə abunə olun.',
+    'footer.newsletterPlaceholder': 'E-poçt ünvanınızı daxil edin',
+    'footer.btnSubscribe': 'Abunə ol',
+    'footer.subscribedSuccess': 'Xəbər bülleteninə uğurla abunə oldunuz!',
+    'footer.invalidEmail': 'Zəhmət olmasa etibarlı e-poçt ünvanı daxil edin.',
+    'footer.copyright': '© 2026 SkyReserve. Bütün hüquqlar qorunur.',
+    'footer.demoBadge': 'Code Academy final layihəsi (demo)',
+    'footer.apiDocs': 'API Sənədləri (Scalar)',
+    'footer.github': 'GitHub Repozitoriyası',
+    'footer.subtitle': 'Web Speech API & Təmiz Arxitektura',
+
+    // Info Pages (FAQ, Terms, Contact)
+    'faqPage.badge': 'Dəstək və Kömək Mərkəzi',
+    'faqPage.title': 'Sizə Necə Kömək Edə Bilərik?',
+    'faqPage.subtitle': 'Səsli axtarış, 10 dəqiqəlik zəmanətli hold, təhlükəsiz ödəniş və biletlərin qaytarılması qaydaları haqqında ətraflı məlumat.',
+    'termsPage.badge': 'Hüquqi Şərtlər və Qaydalar',
+    'termsPage.subtitle': 'SkyReserve aviasiya rezervasiyası xidmətindən istifadə, məxfilik hüquqları və tərəflərin qarşılıqlı öhdəlikləri.',
+    'contactPage.badge': '7/24 Müştəri Dəstəyi',
+    'contactPage.subtitle': 'Sualınız, təklifiniz və ya rezervasiya ilə bağlı köməyə ehtiyacınız var? Komandamız sizə kömək etməkdən məmnun olar.',
+
+    // Terms Clauses
+    'terms.m1.badge': 'Maddə 1',
+    'terms.m1.title': 'Ümumi Müddəalar və Xidmətin Mahiyyəti',
+    'terms.m1.text': 'Bu İstifadəçi Şərtləri SkyReserve platforması (bundan sonra "Platforma") ilə xidmətdən istifadə edən fiziki şəxs (bundan sonra "İstifadəçi") arasında yaranan hüquqi münasibətləri tənzimləyir. SkyReserve ən son süni intellekt və Web Speech API texnologiyalarından istifadə edərək istifadəçilərə səsli və vizual formatda uçuş axtarışı, oturacaq seçimi və bilet rezervasiyası imkanı təqdim edir.',
+    'terms.m2.badge': 'Maddə 2',
+    'terms.m2.title': 'Uçuş Rezervasiyası və Sərnişin Məlumatları',
+    'terms.m2.text': 'İstifadəçi rezervasiya zamanı təqdim etdiyi sərnişin məlumatlarının (Ad, Soyad, Doğum tarixi, Pasport nömrəsi və s.) tam, dəqiq və şəxsiyyəti təsdiq edən sənədə uyğun olmasına cavabdehdir. Hava limanında qeydiyyat zamanı sənədlə bilet arasındakı uyğunsuzluqlara görə yaranan gecikmələrə görə daşıyıcı aviaşirkətin qaydaları tətbiq olunur.',
+    'terms.m3.badge': 'Maddə 3',
+    'terms.m3.title': '10 Dəqiqəlik Zəmanətli Oturacaq Hold Qaydası',
+    'terms.m3.text': 'Təyyarə salonundan seçilən istənilən oturacaq (Biznes, Premium Ekonom və ya Standart Ekonom) seçim anından etibarən 10 dəqiqə müddətinə unikal olaraq İstifadəçi üçün bloklanır. Bu müddət ərzində başqa heç bir istifadəçi həmin oturacağı sifariş edə bilməz. 10 dəqiqə ərzində ödəniş tamamlanmadıqda, oturacaq avtomatik azad edilir və digər sərnişinlər üçün yenidən əlçatan olur.',
+    'terms.m4.badge': 'Maddə 4',
+    'terms.m4.title': 'Ödənişlər, Valyuta və Təhlükəsizlik',
+    'terms.m4.text': 'Platformada qiymətlər Azərbaycan Manatı (AZN) ilə göstərilir. Bütün onlayn ödənişlər beynəlxalq 256-bit SSL şifrələmə və 3D Secure təhlükəsizlik protokolları ilə qorunan lisenziyalı bank prosessinqi vasitəsilə icra olunur. İstifadəçinin bank kartı rekvizitləri Platformanın bazasında saxlanılmır.',
+    'terms.m5.badge': 'Maddə 5',
+    'terms.m5.title': 'Biletin Ləğvi, Dəyişdirilməsi və Geri Qaytarılma',
+    'terms.m5.text': 'İstifadəçi "Biletlərim" bölməsi vasitəsilə uçuşa ən azı 24 saat qalmış biletini ləğv etmək hüququna malikdir. Ləğv edilmiş biletin məbləği 3–5 iş günü ərzində ödənişin edildiyi bank kartına tam geri qaytarılır. Uçuşa 24 saatdan az müddət qaldıqda ləğvetmə qaydaları müvafiq tarif sinfinə görə tənzimlənir.',
+    'terms.m6.badge': 'Maddə 6',
+    'terms.m6.title': 'Məxfilik və Fərdi Məlumatların Qorunması',
+    'terms.m6.text': 'SkyReserve İstifadəçinin fərdi məlumatlarını yalnız biletin rəsmiləşdirilməsi və PNR kodunun təqdim olunması məqsədilə toplayır. Fərdi məlumatlar üçüncü şəxslərə ötürülmür və "Fərdi məlumatlar haqqında" Azərbaycan Respublikasının Qanununa tam uyğun qorunur.',
+
+    // FAQ Items
+    'faq.q1': 'Süni intellektlə səsli axtarış və sifariş necə işləyir?',
+    'faq.a1': 'SkyReserve ən son W3C Web Speech API texnologiyasından istifadə edir. Ana səhifədəki mikrofon düyməsini basaraq Azərbaycan və ya İngilis dilində sərbəst danışa bilərsiniz (məsələn: "Bakıdan İstanbula sabah iki nəfər" və ya "From Dubai to London next Friday"). Sistem təbii dili anında emal edir, şəhərləri, tarixləri və sərnişin sayını avtomatik müəyyənləşdirib sizi birbaşa uçuş nəticələrinə yönləndirir.',
+    'faq.q2': 'Bilet sifarişi üçün qeydiyyatdan keçmək mütləqdirmi?',
+    'faq.a2': 'Xeyr, uçuşları axtarmaq və qiymətlərlə tanış olmaq üçün qeydiyyat tələb olunmur. Lakin biletinizi təsdiqləmək, 6 simvollu PNR kodunuzu saxlamaq və istənilən vaxt "Biletlərim" bölməsindən idarə etmək üçün qeydiyyatdan keçməyiniz və ya daxil olmağınız tövsiyə olunur.',
+    'faq.q3': 'Eyni anda bir neçə sərnişin üçün bilet ala bilərəmmi?',
+    'faq.a3': 'Bəli, axtarış kartında sərnişin sayını 1-dən 9-dək artıra bilərsiniz. Oturacaq seçimi mərhələsində hər sərnişin üçün təyyarə salonundan istədiyiniz oturacaqları birgə və ya ayrı seçmək mümkündür.',
+    'faq.q4': 'PNR kodu nədir və onu necə istifadə edirəm?',
+    'faq.a4': 'PNR (Passenger Name Record) – sifarişinizin unikal 6 simvollu qeydiyyat kodudur (məs: SR8K2F). Ödəniş tamamlandıqdan sonra PNR kodu ekranda göstərilir, səsli köməkçi tərəfindən oxunur və "Biletlərim" kabinetinizdə saxlanılır. Aeroporta yaxınlaşarkən və ya uçuşu ləğv edərkən bu koddan istifadə edirsiniz.',
+    'faq.sslTitle': '🛡️ 256-bit SSL Şifrələmə və PCI-DSS Uyğunluğu',
+    'faq.sslText': 'SkyReserve platformasında bütün maliyyə əməliyyatları beynəlxalq PCI-DSS Level 1 standartlarına uyğun həyata keçirilir. Bank kartı məlumatlarınız heç vaxt serverlərimizdə saxlanılmır və birbaşa lisenziyalı bank prosessinq mərkəzinə şifrələnmiş kanalla ötürülür.',
+    'faq.secure3dTitle': '💳 3D Secure Doğrulama',
+    'faq.secure3dText': 'Bütün Visa və MasterCard ödənişləri zamanı bankınız tərəfindən telefonunuza birdəfəlik SMS şifrə (3D Secure OTP) göndərilir. Şifrə təsdiqlənmədən hesabınızdan heç bir vəsait çıxılmır.',
+    'faq.cancelTitle': '⚡ 1 Kliklə Biletin Ləğvi',
+    'faq.cancelText': 'Planlarınız dəyişibsə, "Biletlərim" bölməsinə daxil olaraq aktiv biletinizin yanındakı "Ləğv et" düyməsinə klikləməyiniz kifayətdir. Uçuş saatına ən azı 24 saat qalmış edilmiş ləğvlərdə heç bir cərimə tətbiq edilmir.',
+    'faq.refundDurationTitle': '⏱️ Vəsaitin Geri Qaytarılması Müddəti',
+    'faq.refundDurationText': 'Ləğvetmə təsdiqləndikdən sonra ödədiyiniz məbləğ bankınızdan asılı olaraq 3–5 iş günü ərzində ödəniş etdiyiniz karta tam qaytarılır.',
+    'faq.holdRacingTitle': '🎯 Eyni Oturacağa Yarışların 100% Qarşısının Alınması',
+    'faq.holdRacingText': 'Təyyarə salonundan istədiyiniz oturacağı (Biznes, Premium və ya Standart) seçdiyiniz andan etibarən server səviyyəsində paylanmış kilid (Distributed Hold Lock) işə düşür. Həmin oturacaq dərhal 10 dəqiqə müddətinə digər bütün istifadəçilər üçün bloklanır.',
+    'faq.holdTimerTitle': '⏳ Canlı Geri Sayım Taymeri',
+    'faq.holdTimerText': 'Sərnişin məlumatlarını doldurub ödənişi tamamlamaq üçün sizə tam 10 dəqiqə vaxt verilir. Taymer ekranda real vaxt rejimində göstərilir. Vaxt bitdikdə oturacaq ədalətli paylanma prinsipi ilə yenidən satışa açılır.',
+
+    // Contact Items
+    'contact.officeLabel': 'Baş Ofis Ünvanı',
+    'contact.officeValue': 'Bakı şəhəri, Nizami küçəsi 142, Code Academy Mərkəzi',
+    'contact.phoneLabel': 'Qaynar Xətt / Telefon',
+    'contact.emailLabel': 'Elektron Poçt',
+    'contact.hoursLabel': 'Xidmət Saatları',
+    'contact.hoursValue': 'Hər gün 24/7 (Səsli rezervasiya və onlayn dəstək)',
+    'contact.formTitle': 'Bizə Mesaj Göndərin',
+    'contact.formSubtitle': 'Formu doldurun, mütəxəssislərimiz ən qısa zamanda sizinlə əlaqə saxlasın.',
+    'contact.nameLabel': 'Ad və Soyad *',
+    'contact.namePlaceholder': 'Məs: Əli Əliyev',
+    'contact.emailInputLabel': 'E-poçt ünvanınız *',
+    'contact.subjectLabel': 'Müraciət mövzusu',
+    'contact.optBooking': 'Uçuş Rezervasiyası və Bilet Alma',
+    'contact.optCancel': 'Biletin Ləğvi və Geri Ödəniş',
+    'contact.optHold': '10 Dəqiqəlik Hold Zəmanəti haqqında',
+    'contact.optVoice': 'Səsli Köməkçi və Web Speech API',
+    'contact.optOther': 'Digər Təklif və ya Sual',
+    'contact.messageLabel': 'Mesajınız *',
+    'contact.messagePlaceholder': 'Sualınızı və ya rəyinizi ətraflı qeyd edin...',
+    'contact.btnSend': 'Mesajı Göndər',
+    'contact.successMsg': 'Təşəkkür edirik! Müraciətiniz qeydə alındı. Tezliklə sizinlə əlaqə saxlayacağıq.',
+    'contact.warnFields': 'Zəhmət olmasa bütün tələb olunan xanaları doldurun.',
+
+    // Theme Switcher
+    'nav.themeToggle': 'Tema: Ağ / Qara',
+    'nav.themeLight': 'Ağ Tema',
+    'nav.themeDark': 'Qara Tema',
+    'nav.themeLightBtn': 'Ağ',
+    'nav.themeDarkBtn': 'Qara',
+
+    // Trips Page
+    'trips.title': 'Səfərlərim',
+    'trips.subtitle': 'Bütün aktiv, keçmiş və ləğv edilmiş uçuş rezervasiyalarınızı idarə edin',
+    'trips.btnSearch': 'Yeni Uçuş Axtar',
+    'trips.pnrTitle': 'PNR kodu ilə bilet axtarışı',
+    'trips.pnrSubtitle': 'Qeydiyyatdan keçmədən biletinizə baxmaq və ya çap etmək üçün',
+    'trips.pnrPlaceholder': 'PNR Kodu (məs: X5JP76)',
+    'trips.lastnamePlaceholder': 'Sərnişin Soyadı',
+    'trips.btnLookup': 'Bax',
+    'trips.guestTitle': 'Sistemə daxil olmamısınız',
+    'trips.guestDesc': 'Bütün bilet tarixçənizi və aktiv rezervasiyalarınızı vahid siyahıda görmək üçün',
+    'trips.guestLogin': 'Daxil olun',
+    'trips.guestSuffix': 'və ya yuxarıdakı axtarış paneli vasitəsilə konkret biletinizə baxın.',
+    'trips.tabUpcoming': 'Gələcək Uçuşlar',
+    'trips.tabPast': 'Keçmiş Uçuşlar',
+    'trips.tabCancelled': 'Ləğv Edilmiş',
+    'trips.emptyTitle': 'Hələ heç bir biletiniz yoxdur',
+    'trips.emptyDesc': 'Yeni uçuş axtararaq səyahətinizi planlaşdıra bilərsiniz.',
+
+    // Checkout Page
+    'checkout.backToSeatmap': '← Oturacaq seçimi',
+    'checkout.holdBannerTitle': 'Yerləriniz 10 dəqiqə müddətinə rezerv olunub',
+    'checkout.holdBannerSub': 'Ödənişi bu vaxt ərzində tamamlayın, əks halda yerlər ləğv ediləcək',
+    'checkout.loadingText': 'Rezervasiya və sərnişin məlumatları hazırlanır...',
+    'checkout.btnBackSearch': 'Uçuş axtarışına qayıt',
+    'checkout.passengerSectionTitle': 'Sərnişin Məlumatları',
+    'checkout.contactSectionTitle': 'Əlaqə Məlumatları',
+    'checkout.contactHint': 'Bilet və PNR təsdiqi bu e-poçt ünvanına və nömrəyə göndəriləcək.',
+    'checkout.contactEmailLabel': 'E-poçt ünvanı *',
+    'checkout.contactPhoneLabel': 'Əlaqə nömrəsi *',
+    'checkout.paymentSectionTitle': 'Bank Kartı ilə Ödəniş',
+    'checkout.cardHolderLabel': 'Kart sahibinin Adı və Soyadı *',
+    'checkout.cardHolderPlaceholder': 'AD SOYAD (kart üzərindəki kimi)',
+    'checkout.cardNumberLabel': 'Kart nömrəsi *',
+    'checkout.cardExpiryLabel': 'Bitmə tarixi (MM/YY) *',
+    'checkout.cardCvvLabel': 'CVV / CVC kodu *',
+    'checkout.summaryTitle': 'Sifariş Xülasəsi',
+    'checkout.totalLabel': 'Cəmi məbləğ:',
+    'checkout.btnPay': 'Ödənişi Tamamla',
+
+    // Confirmation Page
+    'confirm.stepSearch': '✓ 1. Axtarış',
+    'confirm.stepFlight': '✓ 2. Reys',
+    'confirm.stepSeat': '✓ 3. Yer seçimi',
+    'confirm.stepPayment': '✓ 4. Ödəniş',
+    'confirm.stepDone': '5. Təsdiq & Bilet',
+    'confirm.homeLink': 'Ana Səhifə',
+    'confirm.heroTitle': 'Təbrik edirik! Uçuşunuz uğurla təsdiqləndi',
+    'confirm.heroSubtitle': 'Sizin elektron biletiniz rəsmiləşdirildi və təsdiq məlumatları qeyd etdiyiniz e-poçt ünvanına göndərildi.',
+    'confirm.pnrLabel': 'Rezervasiya nömrəsi (PNR)',
+    'confirm.copyText': 'Kopyala',
+    'confirm.speakText': 'Dinlə',
+    'confirm.statusConfirmed': 'Təsdiqləndi',
+    'confirm.btnPrint': 'Bileti Çap Et',
+    'confirm.btnMyTrips': 'Biletlərimə Keç'
+  },
+
+  en: {
+    // Page Title
+    'page.title': 'SkyReserve | Voice-Enabled Seamless Flight Booking',
+
+    // Navbar & Common
+    'nav.mainAria': 'Main navigation',
+    'nav.flights': 'Flights',
+    'nav.myTrips': 'My Trips',
+    'nav.login': 'Sign In',
+    'nav.register': 'Register',
+    'nav.logout': 'Sign Out',
+    'nav.voiceActive': 'Voice: On',
+    'nav.voiceMuted': 'Voice: Off',
+    'nav.voiceTitleActive': 'Voice Assistant is active (Click to mute)',
+    'nav.voiceTitleMuted': 'Voice Assistant is muted (Click to enable)',
+
+    // Landing Hero
+    'hero.badge': "✈️ AZERBAIJAN'S FIRST VOICE-ENABLED AIRLINE SYSTEM",
+    'hero.titlePrefix': 'Explore Flights with ',
+    'hero.titleGradient': 'Your Voice',
+    'hero.titleSuffix': '',
+    'hero.subtitle': 'Next-generation flight search with modern Web Speech API, real-time cabin seat map, and 10-minute guaranteed hold reservation platform.',
+    'hero.btnBook': 'Start Flight Search',
+    'hero.btnVoice': 'Voice Search',
+    'hero.scrollDown': 'Scroll down to search',
+
+    // Search Card
+    'search.tripOneWay': 'One-way',
+    'search.tripRound': 'Round-trip',
+    'search.tabFlights': 'Flight Tickets',
+    'search.tabGuarantee': '10-Minute Guaranteed Reservation',
+    'search.labelOrigin': 'From (Departure)',
+    'search.placeholderOrigin': 'Baku (GYD), City...',
+    'search.titleMicOrigin': "Speak departure city (e.g., 'Baku')",
+    'search.swapTooltip': 'Swap departure and destination',
+    'search.labelDest': 'To (Destination)',
+    'search.placeholderDest': 'Istanbul (IST), City...',
+    'search.titleMicDest': "Speak destination city (e.g., 'Istanbul')",
+    'search.labelDate': 'Departure Date',
+    'search.titleMicDate': "Speak departure date (e.g., 'tomorrow', 'December 15')",
+    'search.labelReturnDate': 'Return Date',
+    'search.titleMicReturnDate': "Speak return date (e.g., 'after 3 days', 'December 20')",
+    'search.sameAirportError': 'Departure and arrival airports cannot be the same',
+    'hero.voiceSearchPlaceholder': "Voice search: 'From Baku to Istanbul tomorrow 2 people' or 'Dubai to London'...",
+    'hero.btnSearchFlights': 'Search Flights',
+    'search.labelPassengers': 'Passengers',
+    'search.passengerSingle': 'passenger',
+    'search.passengerPlural': 'passengers',
+    'search.passengerMinus': 'Decrease passenger count by one',
+    'search.passengerPlus': 'Increase passenger count by one',
+    'search.voiceLangGroup': 'Speech recognition language',
+    'search.titleMicPassengers': "Speak passenger count (e.g., 'two people')",
+    'search.voicePrompt': 'Voice search ("From Baku to Istanbul tomorrow 2 people")',
+    'search.btnSubmit': 'Search Flights',
+
+    // Trust & Security Strip
+    'trust.secureTitle': '100% Secure Payment',
+    'trust.secureDesc': 'SSL Encryption & PCI-DSS Standard',
+    'trust.holdTitle': '10-Minute Guaranteed Hold',
+    'trust.holdDesc': '100% prevention of seat double-booking races',
+    'trust.aiTitle': 'AI Voice-Powered Reservation',
+    'trust.aiDesc': 'Natural speech recognition in Azerbaijani & English',
+
+    // Popular Destinations
+    'popular.tag': 'Popular Destinations',
+    'popular.title': 'Top Destinations to Explore',
+    'popular.subtitle': 'Non-stop, affordable flights to the most visited cities worldwide',
+    'popular.priceLabel': 'Starting from',
+    'popular.btnSelect': 'Select Flight ➔',
+    'dest.istanbul': 'Istanbul',
+    'country.turkey': '🇹🇷 Turkey',
+    'direct.istanbul': 'Non-stop • 2h 45m',
+    'dest.dubai': 'Dubai',
+    'country.uae': '🇦🇪 United Arab Emirates',
+    'direct.dubai': 'Non-stop • 3h 10m',
+    'dest.london': 'London',
+    'country.uk': '🇬🇧 United Kingdom',
+    'direct.london': 'Non-stop • 5h 30m',
+    'dest.frankfurt': 'Frankfurt',
+    'country.germany': '🇩🇪 Germany',
+    'direct.frankfurt': 'Non-stop • 4h 50m',
+
+    // Features Section
+    'features.aria': 'System features & highlights',
+    'features.tag': 'Why SkyReserve?',
+    'features.title': 'High-Tech Aviation Experience',
+    'features.subtitle': 'Forget legacy booking engines — spoken commands and effortless reliability',
+    'features.badgeSoon': 'Soon',
+    'features.voiceTitle': 'Voice Search',
+    'features.voiceDesc': 'Say "From Baku to Istanbul tomorrow 2 people", and the form fills automatically. In Chrome browser, in Azerbaijani and English.',
+    'features.seatTitle': 'Interactive Seat Map',
+    'features.seatDesc': 'View window, aisle, and emergency exit seats. The price of your selected seat updates instantly.',
+    'features.holdTitle': '10-Minute Guaranteed Hold',
+    'features.holdDesc': 'When you pick a seat, it is held exclusively for you for 10 minutes. No one else can take it.',
+    'features.pricingTitle': 'Transparent Pricing',
+    'features.pricingDesc': 'The final total is displayed before payment. If the price changes, we notify you immediately.',
+    'features.tripsTitle': 'Your Trips in One Place',
+    'features.tripsDesc': 'Upcoming and past journeys, with rapid lookup via your 6-character PNR code.',
+    'features.cancelTitle': 'Clear Cancellation Policy',
+    'features.cancelDesc': 'Cancellation more than 24 hours prior to departure: full refund. Less than 24 hours: 50%.',
+
+    // Demo Notice & Sample Chips
+    'demo.notice': 'This is a demo system: payments are simulated, flights are sample data.',
+    'chips.title': 'Sample searches:',
+    'chips.bakuIstanbul': 'Baku → Istanbul',
+    'chips.bakuDubai': 'Baku → Dubai',
+    'chips.bakuFrankfurt': 'Baku → Frankfurt',
+    'chips.istanbulLondon': 'Istanbul → London',
+
+    // How It Works
+    'howItWorks.tag': 'Workflow',
+    'howItWorks.title': 'How It Works',
+    'howItWorks.subtitle': 'Book your flight ticket in 4 simple steps',
+    'howItWorks.step1Title': '1. Search',
+    'howItWorks.step1Desc': 'Instantly find your desired flight and date via voice command or search input.',
+    'howItWorks.step2Title': '2. Select Seat',
+    'howItWorks.step2Desc': 'Pick your window or aisle seat on the cabin diagram and lock it for 10 minutes.',
+    'howItWorks.step3Title': '3. Pay',
+    'howItWorks.step3Desc': 'Complete your booking securely via our simulated payment gateway.',
+    'howItWorks.step4Title': '4. Get PNR',
+    'howItWorks.step4Desc': 'Receive your 6-character booking reference code and manage your trip anytime.',
+
+    // FAQ Section
+    'faqSection.tag': 'Information',
+    'faqSection.title': 'Frequently Asked Questions',
+    'faqSection.q1': 'What is the 10-minute seat hold?',
+    'faqSection.a1': 'The moment you select a seat, it is reserved solely for you for 10 minutes. During this period, no other user can hold or purchase it.',
+    'faqSection.q2': 'How does flight cancellation work?',
+    'faqSection.a2': 'If cancelled more than 24 hours prior to departure, you receive a 100% full refund. Under 24 hours, 50% is refunded; no refund is provided after departure.',
+    'faqSection.q3': 'Which browsers support voice search?',
+    'faqSection.a3': 'Voice search functions in Google Chrome and modern Chromium browsers supporting the W3C Web Speech API. On other browsers, you can easily use the standard search input.',
+    'faqSection.q4': 'Is payment processing real or simulated?',
+    'faqSection.a4': 'SkyReserve is a demo showcase project and all card payments are fully simulated. No real funds are ever deducted from your bank card.',
+
+    // Auth & Forms
+    'auth.loginPageTitle': 'Sign In | SkyReserve',
+    'auth.loginTitle': 'Sign In',
+    'auth.loginSubtitle': 'Sign in to manage your tickets and bookings',
+    'auth.registerPageTitle': 'Register | SkyReserve',
+    'auth.registerTitle': 'Create an Account',
+    'auth.registerSubtitle': 'Book and manage your flights smoothly with SkyReserve',
+    'auth.firstNameLabel': 'First Name',
+    'auth.firstNamePlaceholder': 'John',
+    'auth.lastNameLabel': 'Last Name',
+    'auth.lastNamePlaceholder': 'Doe',
+    'auth.emailLabel': 'Email Address',
+    'auth.emailPlaceholder': 'name@example.com',
+    'auth.passwordLabel': 'Password',
+    'auth.passwordPlaceholder': '••••••••',
+    'auth.confirmPasswordLabel': 'Confirm Password',
+    'auth.showPasswordAria': 'Toggle password visibility',
+    'auth.btnSubmitLogin': 'Sign In',
+    'auth.btnSubmitRegister': 'Complete Registration',
+    'auth.noAccount': "Don't have an account?",
+    'auth.linkRegister': 'Sign up',
+    'auth.haveAccount': 'Already have an account?',
+    'auth.linkLogin': 'Sign in',
+    'auth.reqLength': 'At least 8 characters',
+    'auth.reqUpper': 'At least 1 uppercase letter (A-Z)',
+    'auth.reqLower': 'At least 1 lowercase letter (a-z)',
+    'auth.reqNumber': 'At least 1 digit (0-9)',
+    'auth.reqSpecial': 'At least 1 special character (!@#$%...)',
+
+    // Seatmap
+    'seatmap.pageTitle': 'Seat Selection | SkyReserve',
+    'seatmap.back': '← Back',
+    'seatmap.loading': 'Loading seat map...',
+    'seatmap.tabBusiness': '👑 Business Class',
+    'seatmap.tabBusinessRange': 'Rows 1–4',
+    'seatmap.tabPremium': '⭐ Premium Economy',
+    'seatmap.tabPremiumRange': 'Rows 5–14',
+    'seatmap.tabEconomy': '💺 Standard Economy',
+    'seatmap.tabEconomyRange': 'Rows 15–25',
+    'seatmap.badgeBusiness': '👑 BUSINESS CLASS (ROWS 1–4)',
+    'seatmap.badgePremium': '⭐ PREMIUM / FRONT ECONOMY (ROWS 5–14)',
+    'seatmap.badgeEconomy': '💺 STANDARD ECONOMY (ROWS 15–25)',
+    'seatmap.showAllRows': '🌐 Show all cabin rows (Rows 1–25)',
+    'seatmap.showSectionRows': '✕ Return to cabin classes (Show selected only)',
+    'seatmap.holdTimerHeading': 'Your seats are held',
+    'seatmap.holdTimerSub': 'Time remaining to complete payment',
+    'seatmap.selectionTitle': 'Selected Seats',
+    'seatmap.placeholderSelect': 'Please select your seat from the cabin map',
+    'seatmap.totalPriceLabel': 'Total price:',
+    'seatmap.btnContinue': 'Continue and Hold Seat',
+    'seatmap.btnCheckout': 'Proceed to Checkout ➔',
+    'seatmap.btnReleaseHold': 'Change Selection',
+    'seatmap.legendTitle': 'Seat Legend',
+    'seatmap.legendAvailable': 'Available (Selectable)',
+    'seatmap.legendSelected': 'Your selected seat',
+    'seatmap.legendHeld': 'Held by another passenger',
+    'seatmap.legendOccupied': 'Occupied (Sold)',
+    'seatmap.exitRow': '◀ Exit Row',
+    'seatmap.exitRowRight': 'Exit Row ▶',
+
+    // Voice Overlay
+    'voice.listening': 'Listening...',
+    'voice.speakPrompt': 'Speak now...',
+    'voice.cancel': 'Stop voice input',
+
+    // Footer
+    'footer.tagline': 'Aviation Platform',
+    'footer.homeAria': 'SkyReserve Home Page',
+    'footer.socialsAria': 'Social Networks',
+    'footer.emailAria': 'Email address',
+    'footer.desc': "Azerbaijan's first voice-enabled airline reservation platform powered by Web Speech API.",
+    'footer.quickLinks': 'Quick Links',
+    'footer.linkHome': 'Home',
+    'footer.linkFlights': 'Flights',
+    'footer.linkOffers': 'Offers & Deals',
+    'footer.linkMyTrips': 'My Trips',
+    'footer.linkContact': 'Contact Us',
+    'footer.helpCenter': 'Help Center',
+    'footer.faq': 'FAQs',
+    'footer.payment': 'Secure Payment',
+    'footer.refund': 'Returns & Refunds',
+    'footer.hold': '10-Minute Hold Guarantee',
+    'footer.terms': 'Terms of Service',
+    'footer.newsletter': 'Our Newsletter',
+    'footer.newsletterDesc': 'Subscribe to our newsletter to get updates about our grand offers.',
+    'footer.newsletterPlaceholder': 'Enter Your Email Here',
+    'footer.btnSubscribe': 'Subscribe',
+    'footer.subscribedSuccess': 'Successfully subscribed to our newsletter!',
+    'footer.invalidEmail': 'Please enter a valid email address.',
+    'footer.copyright': '© 2026 SkyReserve. All rights reserved.',
+    'footer.demoBadge': 'Code Academy final project (demo)',
+    'footer.apiDocs': 'API Docs (Scalar)',
+    'footer.github': 'GitHub Repository',
+    'footer.subtitle': 'Web Speech API & Clean Architecture',
+
+    // Info Pages (FAQ, Terms, Contact)
+    'faqPage.badge': 'Support & Help Center',
+    'faqPage.title': 'How Can We Help You?',
+    'faqPage.subtitle': 'Detailed information about voice search, 10-minute guaranteed hold, secure payment, and refund policies.',
+    'termsPage.badge': 'Legal Terms & Conditions',
+    'termsPage.subtitle': 'Usage guidelines, privacy rights, and mutual obligations for SkyReserve flight booking service.',
+    'contactPage.badge': '24/7 Customer Support',
+    'contactPage.subtitle': 'Have questions, suggestions, or need booking assistance? Our team is always here to assist you.',
+
+    // Terms Clauses
+    'terms.m1.badge': 'Clause 1',
+    'terms.m1.title': 'General Provisions & Scope of Service',
+    'terms.m1.text': 'These Terms of Service govern the legal relationship between the SkyReserve platform ("Platform") and the individual utilizing the service ("User"). SkyReserve leverages advanced AI and Web Speech API technologies to provide users with voice-driven and visual flight search, seat selection, and ticket reservations.',
+    'terms.m2.badge': 'Clause 2',
+    'terms.m2.title': 'Flight Booking & Passenger Information',
+    'terms.m2.text': 'The User is solely responsible for ensuring that all passenger details provided during booking (First Name, Last Name, Date of Birth, Passport Number, etc.) are complete, accurate, and match official travel identification. Inconsistencies detected at airport check-in are governed by the respective operating airline policies.',
+    'terms.m3.badge': 'Clause 3',
+    'terms.m3.title': '10-Minute Guaranteed Seat Hold Policy',
+    'terms.m3.text': 'Any seat selected from the aircraft cabin (Business, Premium Economy, or Standard Economy) is uniquely held for the User for exactly 10 minutes upon selection. During this window, no other user can claim or book that seat. If checkout is not completed within 10 minutes, the hold expires automatically, releasing the seat back to public inventory.',
+    'terms.m4.badge': 'Clause 4',
+    'terms.m4.title': 'Payments, Currency & Security',
+    'terms.m4.text': 'Prices on the platform are stated in Azerbaijani Manat (AZN). All online transactions are processed through licensed banking gateways protected by international 256-bit SSL encryption and 3D Secure protocols. Credit card details are never stored on our servers.',
+    'terms.m5.badge': 'Clause 5',
+    'terms.m5.title': 'Ticket Cancellation, Changes & Refunds',
+    'terms.m5.text': 'Users have the right to cancel their ticket through the "My Trips" dashboard at least 24 hours prior to scheduled departure. Refunded amounts are returned in full to the original payment card within 3–5 business days. Cancellations within 24 hours of departure are subject to tariff class rules.',
+    'terms.m6.badge': 'Clause 6',
+    'terms.m6.title': 'Privacy & Personal Data Protection',
+    'terms.m6.text': 'SkyReserve collects personal information strictly for passenger ticketing and PNR generation. Personal data is never shared with third parties and is protected under national and international data privacy regulations.',
+
+    // FAQ Items
+    'faq.q1': 'How does AI voice search and booking work?',
+    'faq.a1': 'SkyReserve uses the latest W3C Web Speech API technology. Press the microphone button on the home page and speak naturally in Azerbaijani or English (e.g. "From Baku to Istanbul tomorrow 2 people" or "From Dubai to London next Friday"). The system parses spoken language in real-time to detect origin, destination, dates, and passengers, routing you directly to matching flights.',
+    'faq.q2': 'Is registration required to book a flight?',
+    'faq.a2': 'No, registration is not required to search flights and view fares. However, registering or signing in allows you to save your 6-character PNR booking code and manage reservations easily from the "My Trips" dashboard.',
+    'faq.q3': 'Can I book tickets for multiple passengers at once?',
+    'faq.a3': 'Yes, you can select between 1 and 9 passengers in the search form. During seat selection, you can pick adjacent or preferred seats in the aircraft cabin for each passenger.',
+    'faq.q4': 'What is a PNR code and how do I use it?',
+    'faq.a4': 'A PNR (Passenger Name Record) is your unique 6-character booking reference code (e.g., SR8K2F). Once payment succeeds, it appears on screen, is announced by the voice assistant, and is saved in your "My Trips" account for check-in or cancellation.',
+    'faq.sslTitle': '🛡️ 256-bit SSL Encryption & PCI-DSS Compliance',
+    'faq.sslText': 'All transactions on SkyReserve comply with international PCI-DSS Level 1 standards. Credit card details are never saved on our servers and are transmitted directly through encrypted channels to certified payment gateways.',
+    'faq.secure3dTitle': '💳 3D Secure Authentication',
+    'faq.secure3dText': 'All Visa and Mastercard payments require a one-time SMS verification code (3D Secure OTP) sent to your mobile phone by your issuing bank before funds can be debited.',
+    'faq.cancelTitle': '⚡ 1-Click Ticket Cancellation',
+    'faq.cancelText': 'If your travel plans change, visit the "My Trips" dashboard and click "Cancel" next to your active booking. Cancellations made at least 24 hours prior to departure incur zero cancellation penalty.',
+    'faq.refundDurationTitle': '⏱️ Refund Processing Timeline',
+    'faq.refundDurationText': 'Following cancellation confirmation, your full refund is credited back to your original payment card within 3–5 business days, depending on your bank.',
+    'faq.holdRacingTitle': '🎯 100% Prevention of Seat Race Conflicts',
+    'faq.holdRacingText': 'The moment you select any cabin seat (Business, Premium Economy, or Standard), a server-side distributed hold lock engages, instantly reserving that seat exclusively for you for 10 minutes against simultaneous claims.',
+    'faq.holdTimerTitle': '⏳ Live Countdown Timer',
+    'faq.holdTimerText': 'You have a full 10-minute window to enter passenger details and finalize payment with a live countdown display. Expired holds automatically release the seat for fair public re-selection.',
+
+    // Contact Items
+    'contact.officeLabel': 'Headquarters Address',
+    'contact.officeValue': '142 Nizami Street, Baku, Code Academy Innovation Hub',
+    'contact.phoneLabel': 'Hotline & Telephone',
+    'contact.emailLabel': 'Email Address',
+    'contact.hoursLabel': 'Operating Hours',
+    'contact.hoursValue': '24/7 Daily (Voice Reservation & Online Support)',
+    'contact.formTitle': 'Send Us a Message',
+    'contact.formSubtitle': 'Complete the form and our airline specialists will reach out promptly.',
+    'contact.nameLabel': 'Full Name *',
+    'contact.namePlaceholder': 'e.g., John Smith',
+    'contact.emailInputLabel': 'Your Email Address *',
+    'contact.subjectLabel': 'Inquiry Subject',
+    'contact.optBooking': 'Flight Booking & Reservations',
+    'contact.optCancel': 'Cancellation & Refunds',
+    'contact.optHold': '10-Minute Seat Hold Inquiries',
+    'contact.optVoice': 'Voice Assistant & Web Speech API',
+    'contact.optOther': 'Other General Inquiries',
+    'contact.messageLabel': 'Your Message *',
+    'contact.messagePlaceholder': 'Please describe your request or feedback in detail...',
+    'contact.btnSend': 'Send Message',
+    'contact.successMsg': 'Thank you! Your message has been received. We will contact you shortly.',
+    'contact.warnFields': 'Please fill in all required fields.',
+
+    // Theme Switcher
+    'nav.themeToggle': 'Theme: Light / Dark',
+    'nav.themeLight': 'Light Mode',
+    'nav.themeDark': 'Dark Mode',
+    'nav.themeLightBtn': 'Light',
+    'nav.themeDarkBtn': 'Dark',
+
+    // Trips Page
+    'trips.title': 'My Trips',
+    'trips.subtitle': 'Manage all your upcoming, completed, and cancelled flight bookings',
+    'trips.btnSearch': 'Search New Flight',
+    'trips.pnrTitle': 'Quick PNR Lookup',
+    'trips.pnrSubtitle': 'View or print your ticket without signing in',
+    'trips.pnrPlaceholder': 'PNR Code (e.g. X5JP76)',
+    'trips.lastnamePlaceholder': 'Passenger Last Name',
+    'trips.btnLookup': 'Lookup',
+    'trips.guestTitle': 'You are not signed in',
+    'trips.guestDesc': 'To view your complete booking history and active reservations,',
+    'trips.guestLogin': 'Sign In',
+    'trips.guestSuffix': 'or use the search box above to view a specific reservation.',
+    'trips.tabUpcoming': 'Upcoming Flights',
+    'trips.tabPast': 'Past Flights',
+    'trips.tabCancelled': 'Cancelled',
+    'trips.emptyTitle': 'No bookings found',
+    'trips.emptyDesc': 'Search for flights to plan your next journey.',
+
+    // Checkout Page
+    'checkout.backToSeatmap': '← Seat Selection',
+    'checkout.holdBannerTitle': 'Your seats are held for 10 minutes',
+    'checkout.holdBannerSub': 'Complete payment within this time, otherwise seats will be released',
+    'checkout.loadingText': 'Preparing reservation and passenger details...',
+    'checkout.btnBackSearch': 'Back to flight search',
+    'checkout.passengerSectionTitle': 'Passenger Details',
+    'checkout.contactSectionTitle': 'Contact Information',
+    'checkout.contactHint': 'Ticket and PNR confirmation will be sent to this email address and phone number.',
+    'checkout.contactEmailLabel': 'Email Address *',
+    'checkout.contactPhoneLabel': 'Phone Number *',
+    'checkout.paymentSectionTitle': 'Card Payment',
+    'checkout.cardHolderLabel': 'Cardholder Full Name *',
+    'checkout.cardHolderPlaceholder': 'FULL NAME (as printed on card)',
+    'checkout.cardNumberLabel': 'Card Number *',
+    'checkout.cardExpiryLabel': 'Expiry Date (MM/YY) *',
+    'checkout.cardCvvLabel': 'CVV / CVC Code *',
+    'checkout.summaryTitle': 'Order Summary',
+    'checkout.totalLabel': 'Total Amount:',
+    'checkout.btnPay': 'Pay & Confirm Booking',
+
+    // Confirmation Page
+    'confirm.stepSearch': '✓ 1. Search',
+    'confirm.stepFlight': '✓ 2. Flight',
+    'confirm.stepSeat': '✓ 3. Seat Selection',
+    'confirm.stepPayment': '✓ 4. Payment',
+    'confirm.stepDone': '5. Confirmation & Ticket',
+    'confirm.homeLink': 'Home',
+    'confirm.heroTitle': 'Congratulations! Your flight is confirmed',
+    'confirm.heroSubtitle': 'Your e-ticket has been issued and confirmation sent to your email address.',
+    'confirm.pnrLabel': 'Booking Reference (PNR)',
+    'confirm.copyText': 'Copy',
+    'confirm.speakText': 'Listen',
+    'confirm.statusConfirmed': 'Confirmed',
+    'confirm.btnPrint': 'Print Ticket',
+    'confirm.btnMyTrips': 'Go to My Trips'
+  }
+};
+
+class I18nManager {
+  constructor() {
+    this.currentLang = this.getInitialLanguage();
+  }
+
+  getInitialLanguage() {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored && SUPPORTED_LANGUAGES.includes(stored)) {
+        return stored;
+      }
+    } catch {
+      // Ignore
+    }
+    return DEFAULT_LANGUAGE;
+  }
+
+  getLanguage() {
+    return this.currentLang;
+  }
+
+  setLanguage(lang) {
+    if (!SUPPORTED_LANGUAGES.includes(lang)) {
+      lang = DEFAULT_LANGUAGE;
+    }
+
+    this.currentLang = lang;
+
+    try {
+      localStorage.setItem(STORAGE_KEY, lang);
+    } catch {
+      // Ignore
+    }
+
+    // Update document HTML lang attribute
+    document.documentElement.lang = lang;
+
+    // Sync speech recognition language
+    speechRecognition.setLanguage(lang === 'en' ? 'en-US' : 'az-AZ');
+
+    // Update DOM elements
+    this.applyTranslations();
+
+    // Dispatch custom event for reactive listeners
+    window.dispatchEvent(new CustomEvent('languagechange', {
+      detail: { lang }
+    }));
+
+    return lang;
+  }
+
+  t(key, fallback = '') {
+    const langDict = translations[this.currentLang] || translations[DEFAULT_LANGUAGE];
+    return langDict[key] !== undefined ? langDict[key] : (fallback || key);
+  }
+
+  applyTranslations(root = document) {
+    if (!root) return;
+
+    // 0. Update Page Title
+    const pageTitleEl = root.querySelector('[data-i18n-page-title]');
+    if (pageTitleEl) {
+      document.title = this.t(pageTitleEl.getAttribute('data-i18n-page-title'));
+    } else {
+      const pageTitle = this.t('page.title');
+      if (pageTitle && document.title && (window.location.pathname.endsWith('index.html') || window.location.pathname.endsWith('/') || window.location.pathname === '')) {
+        document.title = pageTitle;
+      }
+    }
+
+    // 1. Text elements [data-i18n]
+    root.querySelectorAll('[data-i18n]').forEach((el) => {
+      const key = el.getAttribute('data-i18n');
+      const val = this.t(key);
+      if (typeof val === 'string') {
+        el.textContent = val;
+      }
+    });
+
+    // 2. Placeholder elements [data-i18n-placeholder]
+    root.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+      const key = el.getAttribute('data-i18n-placeholder');
+      const val = this.t(key);
+      if (typeof val === 'string') {
+        el.placeholder = val;
+      }
+    });
+
+    // 3. Title elements [data-i18n-title]
+    root.querySelectorAll('[data-i18n-title]').forEach((el) => {
+      const key = el.getAttribute('data-i18n-title');
+      const val = this.t(key);
+      if (typeof val === 'string') {
+        el.title = val;
+      }
+    });
+
+    // 4. Aria-label elements [data-i18n-aria]
+    root.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+      const key = el.getAttribute('data-i18n-aria');
+      const val = this.t(key);
+      if (typeof val === 'string') {
+        el.setAttribute('aria-label', val);
+      }
+    });
+
+    // 5. Dynamic Passenger Display
+    const passengerDisplay = root.querySelector('#passenger-display');
+    const passengerInput = root.querySelector('#passenger-count');
+    if (passengerDisplay && passengerInput) {
+      const count = parseInt(passengerInput.value || '1', 10);
+      const word = count === 1 ? this.t('search.passengerSingle') : this.t('search.passengerPlural');
+      passengerDisplay.textContent = `${count} ${word}`;
+    }
+  }
+
+  init() {
+    this.setLanguage(this.currentLang);
+
+    // Sync across browser tabs
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY && e.newValue && SUPPORTED_LANGUAGES.includes(e.newValue)) {
+        if (e.newValue !== this.currentLang) {
+          this.setLanguage(e.newValue);
+        }
+      }
+    });
+  }
+}
+
+export const i18n = new I18nManager();

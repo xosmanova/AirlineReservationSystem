@@ -498,8 +498,78 @@
   }
 }
 
+/* ==========================================================================
+   Progress Bar Header
+   ========================================================================== */
+.confirmation-progress-bar {
+  background-color: var(--color-navy);
+  padding: var(--space-3) 0;
+  color: #ffffff;
+}
+
+.confirmation-header-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--text-sm);
+  gap: var(--space-3);
+}
+
+.confirmation-steps-wrapper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.confirmation-steps-wrapper .step-done {
+  color: var(--color-success);
+  font-weight: var(--font-weight-bold);
+}
+
+.confirmation-steps-wrapper .step-arrow {
+  color: #64748b;
+}
+
+.confirmation-steps-wrapper .step-current {
+  color: #93c5fd;
+  font-weight: var(--font-weight-bold);
+}
+
+.confirmation-home-link {
+  flex-shrink: 0;
+}
+
+.btn-ghost-home {
+  color: #cbd5e1;
+  text-decoration: none;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  transition: color var(--transition-fast);
+}
+
+.btn-ghost-home:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
 /* Responsive adjustments */
 @media (max-width: 768px) {
+  .confirmation-header-container {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  .confirmation-steps-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+    font-size: var(--text-xs);
+  }
+
   .pnr-card {
     flex-direction: column;
     align-items: flex-start;
@@ -535,4 +605,70 @@
   .action-buttons-bar .btn {
     width: 100%;
   }
+}
+
+/* ==========================================================================
+   Dark Theme (Ağ-Qara) Overrides for Confirmation
+   ========================================================================== */
+[data-theme="dark"] .confirmation-title {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .confirmation-subtitle {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .pnr-card {
+  background: linear-gradient(135deg, #090f1d 0%, #162032 100%);
+  border-color: #273549;
+}
+
+[data-theme="dark"] .ticket-card,
+[data-theme="dark"] .passenger-card,
+[data-theme="dark"] .summary-card,
+[data-theme="dark"] .lookup-prompt-card {
+  background-color: #111827;
+  border-color: #1f293d;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .ticket-header {
+  background-color: #0d1424;
+  border-bottom-color: #1f293d;
+}
+
+[data-theme="dark"] .endpoint-time {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .endpoint-city {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .endpoint-date {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .card-section-title {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .summary-row {
+  border-bottom-color: #1f293d;
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .summary-row.total {
+  border-top-color: #1f293d;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .total-amount {
+  color: #38bdf8;
+}
+
+[data-theme="dark"] .travel-notice {
+  background-color: #0d1424;
+  border-color: #1f293d;
+  color: #cbd5e1;
 }

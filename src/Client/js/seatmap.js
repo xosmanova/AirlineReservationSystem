@@ -8,6 +8,7 @@ import { API_CONFIG } from './api/config.js';
 import { initNavbar } from './components/navbar.js';
 import { toast } from './components/toast.js';
 import { auth } from './auth.js';
+import { i18n } from './utils/i18n.js';
 
 class SeatMapApp {
   constructor() {
@@ -37,6 +38,7 @@ class SeatMapApp {
     this.errorTextEl = document.getElementById('seatmap-error-text');
     this.btnRetryEl = document.getElementById('btn-retry-seatmap');
     this.fuselageContainerEl = document.getElementById('fuselage-container');
+    this.cabinClassNavEl = document.getElementById('cabin-class-nav');
     this.cabinGridEl = document.getElementById('cabin-grid');
 
     this.selectionCounterEl = document.getElementById('selection-counter');
@@ -48,6 +50,8 @@ class SeatMapApp {
     this.btnCheckoutEl = document.getElementById('btn-checkout');
     this.btnReleaseHoldEl = document.getElementById('btn-release-hold');
 
+    this.mobileScrollHintEl = document.querySelector('.mobile-scroll-hint');
+
     this.holdTimerCardEl = document.getElementById('hold-timer-card');
     this.timerCountdownEl = document.getElementById('timer-countdown');
 
@@ -55,8 +59,14 @@ class SeatMapApp {
   }
 
   async init() {
-    // Initialize common navigation
+    // Initialize common navigation & i18n
     initNavbar('#navbar-container');
+    i18n.init();
+
+    window.addEventListener('languagechange', () => {
+      this.renderCabinGrid();
+      this.updateSelectionSummary();
+    });
 
     // Update back button link with search query if preserved
     if (this.btnBackFlightsEl && document.referrer && document.referrer.includes('flights.html')) {
@@ -330,6 +340,10 @@ class SeatMapApp {
   renderCabinGrid() {
     if (!this.cabinGridEl || !this.seatMapData || !this.seatMapData.rows) return;
 
+    if (this.mobileScrollHintEl) {
+      this.mobileScrollHintEl.style.display = '';
+    }
+
     this.cabinGridEl.innerHTML = '';
 
     // 1. Column letters header
@@ -358,22 +372,37 @@ class SeatMapApp {
         const divider = document.createElement('div');
         divider.className = 'cabin-divider';
         const isBiz = row.seatClass === 'Business';
+        divider.dataset.cabinClass = isBiz ? 'business' : 'premium';
         divider.innerHTML = `
-          <span class="cabin-badge ${isBiz ? 'business' : ''}">
-            ${isBiz ? 'Biznes Sinif' : 'Ekonom Sinif'}
+          <span class="cabin-badge ${isBiz ? 'business' : 'premium'}">
+            ${isBiz ? i18n.t('seatmap.badgeBusiness') : i18n.t('seatmap.badgePremium')}
           </span>
         `;
         this.cabinGridEl.appendChild(divider);
         lastClass = row.seatClass;
       }
 
+      // Standard Economy Divider between row 14 and 15
+      if (row.rowNumber === 15) {
+        const econDivider = document.createElement('div');
+        econDivider.className = 'cabin-divider';
+        econDivider.dataset.cabinClass = 'economy';
+        econDivider.innerHTML = `
+          <span class="cabin-badge standard-econ">
+            ${i18n.t('seatmap.badgeEconomy')}
+          </span>
+        `;
+        this.cabinGridEl.appendChild(econDivider);
+      }
+
       // Exit Row Marker
       if (row.isExitRow) {
         const exitMarker = document.createElement('div');
         exitMarker.className = 'exit-row-marker';
+        exitMarker.dataset.cabinClass = 'premium';
         exitMarker.innerHTML = `
-          <span>◀ Təcili Çıxış</span>
-          <span>Təcili Çıxış ▶</span>
+          <span>${i18n.t('seatmap.exitRow')}</span>
+          <span>${i18n.t('seatmap.exitRowRight')}</span>
         `;
         this.cabinGridEl.appendChild(exitMarker);
       }
@@ -381,7 +410,9 @@ class SeatMapApp {
       // Cabin Row Container
       const rowEl = document.createElement('div');
       rowEl.className = 'cabin-row';
+      rowEl.id = `cabin-row-${row.rowNumber}`;
       rowEl.dataset.rowNumber = row.rowNumber;
+      rowEl.dataset.cabinClass = row.rowNumber <= 4 ? 'business' : (row.rowNumber <= 14 ? 'premium' : 'economy');
 
       // Left Row Number
       const leftRowNum = document.createElement('span');
@@ -436,6 +467,91 @@ class SeatMapApp {
 
       this.cabinGridEl.appendChild(rowEl);
     });
+
+    // 3. Cabin Section "Bütün salonu göstər" toggle button
+    const toggleWrapper = document.createElement('div');
+    toggleWrapper.className = 'cabin-all-toggle-wrapper';
+    toggleWrapper.innerHTML = `
+      <button type="button" class="btn-toggle-all-seats" id="btn-toggle-all-seats">
+        ${i18n.t('seatmap.showAllRows')}
+      </button>
+    `;
+    this.cabinGridEl.appendChild(toggleWrapper);
+
+    const toggleBtn = toggleWrapper.querySelector('#btn-toggle-all-seats');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        if (this.activeCabinClass === 'all') {
+          this.filterCabinClass('business');
+        } else {
+          this.filterCabinClass('all');
+        }
+      });
+    }
+
+    // 4. Initialize Tabs & Filter to default class ('business')
+    this.setupCabinClassNav();
+    this.filterCabinClass(this.activeCabinClass || 'business');
+  }
+
+  setupCabinClassNav() {
+    if (!this.cabinClassNavEl) return;
+
+    const navTabs = this.cabinClassNavEl.querySelectorAll('.cabin-nav-tab');
+    if (!navTabs.length) return;
+
+    navTabs.forEach((tab) => {
+      tab.onclick = (e) => {
+        e.preventDefault();
+        const targetClass = tab.dataset.class;
+        this.filterCabinClass(targetClass);
+      };
+    });
+  }
+
+  filterCabinClass(selectedClass) {
+    this.activeCabinClass = selectedClass;
+
+    // 1. Update tab buttons active & aria-selected state
+    const navTabs = this.cabinClassNavEl ? this.cabinClassNavEl.querySelectorAll('.cabin-nav-tab') : [];
+    navTabs.forEach((tab) => {
+      const isActive = tab.dataset.class === selectedClass;
+      tab.classList.toggle('active', isActive);
+      tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    });
+
+    // 2. Filter rows, dividers, and exit markers
+    if (this.cabinGridEl) {
+      const elements = this.cabinGridEl.querySelectorAll('[data-cabin-class]');
+      elements.forEach((el) => {
+        const elClass = el.dataset.cabinClass;
+        const matches = (selectedClass === 'all' || elClass === selectedClass);
+        el.classList.toggle('cabin-hidden', !matches);
+      });
+    }
+
+    // 3. Update "Bütün salonu göstər" toggle button state
+    const toggleBtn = document.getElementById('btn-toggle-all-seats');
+    if (toggleBtn) {
+      if (selectedClass === 'all') {
+        toggleBtn.textContent = i18n.t('seatmap.showSectionRows');
+        toggleBtn.classList.add('active');
+      } else {
+        toggleBtn.textContent = i18n.t('seatmap.showAllRows');
+        toggleBtn.classList.remove('active');
+      }
+    }
+
+    // 4. Cockpit nose: visible for business and all
+    const cockpitNose = document.querySelector('.cockpit-nose');
+    if (cockpitNose) {
+      cockpitNose.style.display = (selectedClass === 'business' || selectedClass === 'all') ? 'flex' : 'none';
+    }
+
+    // 5. Scroll fuselage smoothly into view
+    if (this.fuselageContainerEl) {
+      this.fuselageContainerEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
   }
 
   createSeatElement(seat) {
@@ -825,9 +941,16 @@ class SeatMapApp {
       this.loadingEl.classList.toggle('hidden', !isLoading);
       this.loadingEl.style.display = isLoading ? 'block' : 'none';
     }
+    if (this.cabinClassNavEl) {
+      this.cabinClassNavEl.classList.toggle('hidden', isLoading);
+      this.cabinClassNavEl.style.display = isLoading ? 'none' : 'grid';
+    }
     if (this.fuselageContainerEl) {
       this.fuselageContainerEl.classList.toggle('hidden', isLoading);
       this.fuselageContainerEl.style.display = isLoading ? 'none' : 'block';
+    }
+    if (this.mobileScrollHintEl) {
+      this.mobileScrollHintEl.style.display = isLoading ? 'none' : '';
     }
     if (this.errorEl) {
       this.errorEl.classList.add('hidden');
@@ -840,9 +963,19 @@ class SeatMapApp {
       this.loadingEl.classList.add('hidden');
       this.loadingEl.style.display = 'none';
     }
+    if (this.cabinClassNavEl) {
+      this.cabinClassNavEl.classList.add('hidden');
+      this.cabinClassNavEl.style.display = 'none';
+    }
     if (this.fuselageContainerEl) {
       this.fuselageContainerEl.classList.add('hidden');
       this.fuselageContainerEl.style.display = 'none';
+    }
+    if (this.mobileScrollHintEl) {
+      this.mobileScrollHintEl.style.display = 'none';
+    }
+    if (this.summaryRouteEl && this.summaryRouteEl.textContent === 'Yüklənir...') {
+      this.summaryRouteEl.textContent = 'Məlumat tapılmadı';
     }
     if (this.errorEl) {
       this.errorEl.classList.remove('hidden');

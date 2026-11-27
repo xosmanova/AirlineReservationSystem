@@ -4,11 +4,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Daxil ol | SkyReserve</title>
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/components.css">
-  <link rel="stylesheet" href="css/navbar.css">
-  <link rel="stylesheet" href="css/toast.css">
+  <meta data-i18n-page-title="auth.loginPageTitle">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="css/tokens.css?v=0.2">
+  <link rel="stylesheet" href="css/base.css?v=0.2">
+  <link rel="stylesheet" href="css/components.css?v=0.2">
+  <link rel="stylesheet" href="css/navbar.css?v=0.2">
+  <link rel="stylesheet" href="css/toast.css?v=0.2">
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('skyreserve_theme');
+        if (t === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <!-- Header / Navigation -->
@@ -18,14 +32,14 @@
   <main class="auth-wrapper">
     <div class="auth-card">
       <div class="auth-header">
-        <h1>Daxil ol</h1>
-        <p>Biletlərinizi idarə etmək və rezervasiya etmək üçün daxil olun</p>
+        <h1 data-i18n="auth.loginTitle">Daxil ol</h1>
+        <p data-i18n="auth.loginSubtitle">Biletlərinizi idarə etmək və rezervasiya etmək üçün daxil olun</p>
       </div>
 
       <form id="login-form" novalidate>
         <div class="form-group">
           <label for="email" class="form-label">
-            E-poçt ünvanı
+            <span data-i18n="auth.emailLabel">E-poçt ünvanı</span>
             <span class="required" aria-hidden="true">*</span>
           </label>
           <input
@@ -35,6 +49,7 @@
             class="form-input"
             autocomplete="email"
             placeholder="ad@example.com"
+            data-i18n-placeholder="auth.emailPlaceholder"
             required
             aria-describedby="email-error"
           />
@@ -43,7 +58,7 @@
 
         <div class="form-group">
           <label for="password" class="form-label">
-            Şifrə
+            <span data-i18n="auth.passwordLabel">Şifrə</span>
             <span class="required" aria-hidden="true">*</span>
           </label>
           <div class="input-password-wrapper">
@@ -54,6 +69,7 @@
               class="form-input"
               autocomplete="current-password"
               placeholder="••••••••"
+              data-i18n-placeholder="auth.passwordPlaceholder"
               required
               aria-describedby="password-error"
             />
@@ -62,6 +78,7 @@
               class="password-toggle-btn"
               id="toggle-password"
               aria-label="Şifrəni göstər"
+              data-i18n-aria="auth.showPasswordAria"
               tabindex="-1"
             >
               👁
@@ -70,13 +87,13 @@
           <div class="form-error" id="password-error" role="alert"></div>
         </div>
 
-        <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-submit">
+        <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-submit" data-i18n="auth.btnSubmitLogin">
           Daxil ol
         </button>
       </form>
 
       <div class="auth-footer">
-        <p>Hesabınız yoxdur? <a href="register.html" class="text-primary" style="font-weight: 600;">Qeydiyyatdan keçin</a></p>
+        <p><span data-i18n="auth.noAccount">Hesabınız yoxdur?</span> <a href="register.html" class="text-primary" style="font-weight: 600;" data-i18n="auth.linkRegister">Qeydiyyatdan keçin</a></p>
       </div>
     </div>
   </main>
@@ -90,9 +107,22 @@
     import { auth } from './js/auth.js';
     import { validateEmail, validatePassword } from './js/utils/validators.js';
     import { toast } from './js/components/toast.js';
+    import { i18n } from './js/utils/i18n.js';
 
-    // Initialize Navbar
+    // Initialize Navbar & i18n
     initNavbar('#navbar-container');
+    i18n.init();
+
+    // Notify user if redirected with returnUrl
+    const urlParams = new URLSearchParams(window.location.search);
+    const returnUrl = urlParams.get('returnUrl');
+    if (returnUrl) {
+      toast.info('Davam etmək üçün zəhmət olmasa hesabınıza daxil olun.', 'Giriş Tələb Olunur');
+      const registerLink = document.querySelector('.auth-footer a');
+      if (registerLink) {
+        registerLink.href = `register.html?returnUrl=${encodeURIComponent(returnUrl)}`;
+      }
+    }
 
     // DOM Elements
     const form = document.getElementById('login-form');

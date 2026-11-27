@@ -11,6 +11,7 @@ import { Modal } from './components/modal.js';
 import { http } from './api/http.js';
 import { API_CONFIG } from './api/config.js';
 import { auth } from './auth.js';
+import { i18n } from './utils/i18n.js';
 
 class MyTripsApp {
   constructor() {
@@ -24,6 +25,7 @@ class MyTripsApp {
     this.tripsEmptyEl = document.getElementById('trips-empty');
     this.emptyTitleEl = document.getElementById('empty-title');
     this.emptyDescEl = document.getElementById('empty-desc');
+    this.emptyActionBtn = document.getElementById('empty-action-btn');
 
     this.guestPromptBannerEl = document.getElementById('guest-prompt-banner');
 
@@ -44,6 +46,8 @@ class MyTripsApp {
 
   async init() {
     initNavbar('#navbar-container');
+    i18n.init();
+    window.addEventListener('languagechange', () => i18n.applyTranslations());
 
     this.bindEvents();
 
@@ -53,7 +57,8 @@ class MyTripsApp {
       }
       this.showEmptyState(
         'Səfərlərinizi görmək üçün daxil olun',
-        'Bütün aktiv və keçmiş biletlərinizə baxmaq üçün hesabınıza daxil olun və ya yuxarıdakı paneldən PNR kodu ilə axtarış edin.'
+        'Bütün aktiv və keçmiş biletlərinizə baxmaq üçün hesabınıza daxil olun və ya yuxarıdakı paneldən PNR kodu ilə axtarış edin.',
+        true
       );
       return;
     }
@@ -709,10 +714,19 @@ class MyTripsApp {
     }
   }
 
-  showEmptyState(title, desc) {
+  showEmptyState(title, desc, isAuthAction = false) {
     if (this.tripsEmptyEl) {
       if (this.emptyTitleEl) this.emptyTitleEl.textContent = title;
       if (this.emptyDescEl) this.emptyDescEl.textContent = desc;
+      if (this.emptyActionBtn) {
+        if (isAuthAction) {
+          this.emptyActionBtn.textContent = 'Daxil olun';
+          this.emptyActionBtn.href = 'login.html?returnUrl=my-trips.html';
+        } else {
+          this.emptyActionBtn.textContent = 'Uçuş Axtarışına Başla';
+          this.emptyActionBtn.href = 'index.html';
+        }
+      }
       this.tripsEmptyEl.classList.remove('hidden');
     }
     if (this.tripsListEl) {

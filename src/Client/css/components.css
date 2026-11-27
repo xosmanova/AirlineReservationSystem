@@ -412,3 +412,185 @@
   font-weight: bold;
 }
 
+/* ==========================================================================
+   Alert Banners (.alert, .alert-info, .alert-danger, .alert-warning, .alert-success)
+   ========================================================================== */
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-xs);
+  background-color: var(--color-bg-card);
+}
+
+.alert-icon {
+  font-size: var(--text-xl);
+  line-height: 1;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.alert-content {
+  flex: 1;
+}
+
+.alert-title {
+  font-weight: var(--font-weight-bold);
+  font-size: var(--text-base);
+  margin-bottom: var(--space-1);
+}
+
+.alert-message {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  line-height: var(--leading-relaxed);
+}
+
+.alert-message a {
+  font-weight: var(--font-weight-bold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Variants */
+.alert-info {
+  border-left: 4px solid var(--color-primary);
+}
+.alert-info .alert-icon {
+  color: var(--color-primary);
+}
+.alert-info .alert-title {
+  color: var(--color-navy);
+}
+.alert-info .alert-message a {
+  color: var(--color-primary);
+}
+
+.alert-danger {
+  background-color: #fff1f2;
+  border-color: #fecdd3;
+  border-left: 4px solid var(--color-danger);
+}
+.alert-danger .alert-icon {
+  color: var(--color-danger);
+}
+.alert-danger .alert-title {
+  color: #9f1239;
+}
+.alert-danger .alert-message {
+  color: #881337;
+}
+
+.alert-warning {
+  background-color: #fffbeb;
+  border-color: #fde68a;
+  border-left: 4px solid var(--color-warning);
+}
+.alert-warning .alert-icon {
+  color: var(--color-warning);
+}
+.alert-warning .alert-title {
+  color: #92400e;
+}
+
+.alert-success {
+  background-color: #f0fdf4;
+  border-color: #bbf7d0;
+  border-left: 4px solid var(--color-success);
+}
+.alert-success .alert-icon {
+  color: var(--color-success);
+}
+.alert-success .alert-title {
+  color: #166534;
+}
+
+/* ==========================================================================
+   Dark Theme (Ağ-Qara) Overrides for Common Components
+   ========================================================================== */
+[data-theme="dark"] .card {
+  background-color: #111827;
+  border-color: #1f293d;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .card-title {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .card-subtitle {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .form-label {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .form-input,
+[data-theme="dark"] .form-select,
+[data-theme="dark"] .form-textarea {
+  background-color: #161f30;
+  border-color: #293548;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .form-input:hover:not(:disabled),
+[data-theme="dark"] .form-select:hover:not(:disabled) {
+  border-color: #475569;
+  background-color: #1a253a;
+}
+
+[data-theme="dark"] .form-input:focus,
+[data-theme="dark"] .form-select:focus,
+[data-theme="dark"] .form-textarea:focus {
+  border-color: #38bdf8;
+  background-color: #161f30;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+}
+
+[data-theme="dark"] .btn-outline {
+  border-color: #334155;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .btn-outline:hover:not(:disabled) {
+  background-color: #1e293b;
+  border-color: #475569;
+}
+
+[data-theme="dark"] .btn-ghost {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .btn-ghost:hover:not(:disabled) {
+  background-color: #1e293b;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .auth-card {
+  background-color: #111827;
+  border-color: #1f293d;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="dark"] .auth-header h1 {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .auth-header p {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .auth-footer {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .modal-content {
+  background-color: #111827;
+  border-color: #1f293d;
+  color: #f8fafc;
+}
+

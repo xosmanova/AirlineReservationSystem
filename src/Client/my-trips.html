@@ -4,13 +4,99 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Səfərlərim | SkyReserve</title>
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/components.css">
-  <link rel="stylesheet" href="css/navbar.css">
-  <link rel="stylesheet" href="css/modal.css">
-  <link rel="stylesheet" href="css/toast.css">
-  <link rel="stylesheet" href="css/my-trips.css">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="css/tokens.css?v=0.2">
+  <link rel="stylesheet" href="css/base.css?v=0.2">
+  <link rel="stylesheet" href="css/components.css?v=0.2">
+  <link rel="stylesheet" href="css/navbar.css?v=0.2">
+  <link rel="stylesheet" href="css/modal.css?v=0.2">
+  <link rel="stylesheet" href="css/toast.css?v=0.2">
+  <link rel="stylesheet" href="css/my-trips.css?v=0.2">
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('skyreserve_theme');
+        if (t === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    .trips-page-container {
+      max-width: 960px;
+      width: 100%;
+      box-sizing: border-box;
+      overflow-x: hidden;
+    }
+    .alert.alert-info {
+      background-color: var(--color-bg-card);
+      border: 1px solid var(--color-border);
+      border-left: 4px solid var(--color-primary);
+      border-radius: var(--radius-lg);
+      padding: var(--space-4) var(--space-5);
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-3);
+      box-shadow: var(--shadow-xs);
+      margin-bottom: var(--space-6);
+    }
+    .alert.alert-info .alert-icon {
+      font-size: var(--text-xl);
+      line-height: 1;
+      color: var(--color-primary);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .alert.alert-info .alert-title {
+      font-weight: var(--font-weight-bold);
+      color: var(--color-navy);
+      font-size: var(--text-base);
+      margin-bottom: var(--space-1);
+    }
+    .alert.alert-info .alert-message {
+      font-size: var(--text-sm);
+      color: var(--color-text-muted);
+      line-height: var(--leading-relaxed);
+    }
+    .alert.alert-info .alert-message a {
+      color: var(--color-primary);
+      font-weight: var(--font-weight-bold);
+      text-decoration: underline;
+    }
+    @media (max-width: 640px) {
+      .anonymous-lookup-bar {
+        padding: var(--space-4) !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+      }
+      .lookup-inline-form {
+        flex-direction: column !important;
+        width: 100% !important;
+      }
+      .lookup-inline-input {
+        width: 100% !important;
+        min-width: 0 !important;
+        height: 44px !important;
+        box-sizing: border-box !important;
+      }
+      #btn-anon-lookup {
+        width: 100% !important;
+        min-height: 44px !important;
+        justify-content: center !important;
+      }
+      .trips-tabs {
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        scrollbar-width: none !important;
+      }
+    }
+  </style>
 </head>
 <body>
   <!-- Header / Navigation -->
@@ -21,12 +107,12 @@
     <!-- Hero Header -->
     <section class="trips-hero">
       <div class="trips-title-group">
-        <h1>Səfərlərim</h1>
-        <p>Bütün aktiv, keçmiş və ləğv edilmiş uçuş rezervasiyalarınızı idarə edin</p>
+        <h1 data-i18n="trips.title">Səfərlərim</h1>
+        <p data-i18n="trips.subtitle">Bütün aktiv, keçmiş və ləğv edilmiş uçuş rezervasiyalarınızı idarə edin</p>
       </div>
       <div>
         <a href="index.html" class="btn btn-primary btn-sm">
-          <span>✈️</span> Yeni Uçuş Axtar
+          <span>✈️</span> <span data-i18n="trips.btnSearch">Yeni Uçuş Axtar</span>
         </a>
       </div>
     </section>
@@ -36,8 +122,8 @@
       <div class="lookup-bar-info">
         <span class="lookup-bar-icon">🔍</span>
         <div>
-          <div><strong>PNR kodu ilə bilet axtarışı</strong></div>
-          <div style="font-size: var(--text-xs); color: var(--color-text-muted);">Qeydiyyatdan keçmədən biletinizə baxmaq və ya çap etmək üçün</div>
+          <div><strong data-i18n="trips.pnrTitle">PNR kodu ilə bilet axtarışı</strong></div>
+          <div style="font-size: var(--text-xs); color: var(--color-text-muted);" data-i18n="trips.pnrSubtitle">Qeydiyyatdan keçmədən biletinizə baxmaq və ya çap etmək üçün</div>
         </div>
       </div>
       <form id="anonymous-lookup-form" class="lookup-inline-form">
@@ -46,6 +132,7 @@
           id="lookup-pnr"
           class="lookup-inline-input"
           placeholder="PNR Kodu (məs: X5JP76)"
+          data-i18n-placeholder="trips.pnrPlaceholder"
           maxlength="8"
           required
           style="text-transform: uppercase; font-family: var(--font-mono, monospace);"
@@ -55,9 +142,10 @@
           id="lookup-lastname"
           class="lookup-inline-input"
           placeholder="Sərnişin Soyadı"
+          data-i18n-placeholder="trips.lastnamePlaceholder"
           required
         />
-        <button type="submit" class="btn btn-outline btn-sm" id="btn-anon-lookup">
+        <button type="submit" class="btn btn-outline btn-sm" id="btn-anon-lookup" data-i18n="trips.btnLookup">
           Bax
         </button>
       </form>
@@ -67,11 +155,11 @@
     <div id="guest-prompt-banner" class="alert alert-info hidden" style="margin-bottom: var(--space-6);">
       <span class="alert-icon" aria-hidden="true">👤</span>
       <div class="alert-content">
-        <div class="alert-title">Sistemə daxil olmamısınız</div>
+        <div class="alert-title" data-i18n="trips.guestTitle">Sistemə daxil olmamısınız</div>
         <div class="alert-message">
-          Bütün bilet tarixçənizi və aktiv rezervasiyalarınızı vahid siyahıda görmək üçün 
-          <a href="login.html?returnUrl=my-trips.html" style="font-weight: var(--font-weight-bold); text-decoration: underline;">Daxil olun</a> 
-          və ya yuxarıdakı axtarış paneli vasitəsilə konkret biletinizə baxın.
+          <span data-i18n="trips.guestDesc">Bütün bilet tarixçənizi və aktiv rezervasiyalarınızı vahid siyahıda görmək üçün</span> 
+          <a href="login.html?returnUrl=my-trips.html" style="font-weight: var(--font-weight-bold); text-decoration: underline;" data-i18n="trips.guestLogin">Daxil olun</a> 
+          <span data-i18n="trips.guestSuffix">və ya yuxarıdakı axtarış paneli vasitəsilə konkret biletinizə baxın.</span>
         </div>
       </div>
     </div>
@@ -79,15 +167,15 @@
     <!-- Trips Tabs Navigation -->
     <nav class="trips-tabs" aria-label="Səfər kateqoriyaları">
       <button type="button" class="tab-btn active" data-status="upcoming" id="tab-upcoming">
-        <span>Gələcək Uçuşlar</span>
+        <span data-i18n="trips.tabUpcoming">Gələcək Uçuşlar</span>
         <span class="tab-badge" id="count-upcoming">0</span>
       </button>
       <button type="button" class="tab-btn" data-status="past" id="tab-past">
-        <span>Keçmiş Uçuşlar</span>
+        <span data-i18n="trips.tabPast">Keçmiş Uçuşlar</span>
         <span class="tab-badge" id="count-past">0</span>
       </button>
       <button type="button" class="tab-btn" data-status="cancelled" id="tab-cancelled">
-        <span>Ləğv Edilmişlər</span>
+        <span data-i18n="trips.tabCancelled">Ləğv Edilmişlər</span>
         <span class="tab-badge" id="count-cancelled">0</span>
       </button>
     </nav>
@@ -110,7 +198,7 @@
       <p class="empty-state-desc" id="empty-desc">
         Hələ ki bu bölmədə heç bir uçuş rezervasiyanız mövcud deyil.
       </p>
-      <a href="index.html" class="btn btn-primary btn-sm">
+      <a href="index.html" class="btn btn-primary btn-sm" id="empty-action-btn">
         Uçuş Axtarışına Başla
       </a>
     </section>

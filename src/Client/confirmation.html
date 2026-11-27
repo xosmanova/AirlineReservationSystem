@@ -4,33 +4,46 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Bilet Təsdiqi | SkyReserve</title>
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/components.css">
-  <link rel="stylesheet" href="css/navbar.css">
-  <link rel="stylesheet" href="css/toast.css">
-  <link rel="stylesheet" href="css/confirmation.css">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="css/tokens.css?v=0.2">
+  <link rel="stylesheet" href="css/base.css?v=0.2">
+  <link rel="stylesheet" href="css/components.css?v=0.2">
+  <link rel="stylesheet" href="css/navbar.css?v=0.2">
+  <link rel="stylesheet" href="css/toast.css?v=0.2">
+  <link rel="stylesheet" href="css/confirmation.css?v=0.2">
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('skyreserve_theme');
+        if (t === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <!-- Header / Navigation -->
   <div id="navbar-container"></div>
 
   <!-- Breadcrumb / Progress Steps -->
-  <section class="checkout-header-bar" style="background-color: var(--color-navy); padding: var(--space-3) 0; color: #ffffff;">
-    <div class="container" style="display: flex; justify-content: space-between; align-items: center; font-size: var(--text-sm);">
-      <div style="display: flex; align-items: center; gap: var(--space-2);">
-        <span style="color: var(--color-success); font-weight: var(--font-weight-bold);">✓ 1. Axtarış</span>
-        <span style="color: #64748b;">→</span>
-        <span style="color: var(--color-success); font-weight: var(--font-weight-bold);">✓ 2. Reys</span>
-        <span style="color: #64748b;">→</span>
-        <span style="color: var(--color-success); font-weight: var(--font-weight-bold);">✓ 3. Yer seçimi</span>
-        <span style="color: #64748b;">→</span>
-        <span style="color: var(--color-success); font-weight: var(--font-weight-bold);">✓ 4. Ödəniş</span>
-        <span style="color: #64748b;">→</span>
-        <span style="color: #93c5fd; font-weight: var(--font-weight-bold);">5. Təsdiq & Bilet</span>
+  <section class="checkout-header-bar confirmation-progress-bar">
+    <div class="container confirmation-header-container">
+      <div class="confirmation-steps-wrapper" role="navigation" aria-label="Rezervasiya addımları">
+        <span class="step-done">✓ 1. Axtarış</span>
+        <span class="step-arrow">→</span>
+        <span class="step-done">✓ 2. Reys</span>
+        <span class="step-arrow">→</span>
+        <span class="step-done">✓ 3. Yer seçimi</span>
+        <span class="step-arrow">→</span>
+        <span class="step-done">✓ 4. Ödəniş</span>
+        <span class="step-arrow">→</span>
+        <span class="step-current">5. Təsdiq & Bilet</span>
       </div>
-      <div>
-        <a href="index.html" style="color: #cbd5e1; text-decoration: none;">Ana Səhifə</a>
+      <div class="confirmation-home-link">
+        <a href="index.html" class="btn-ghost-home">Ana Səhifə</a>
       </div>
     </div>
   </section>
@@ -45,7 +58,7 @@
 
     <!-- Anonymous Last Name Lookup Fallback (if PNR visited directly without auth/session) -->
     <div id="pnr-lookup-fallback" class="lookup-prompt-card hidden">
-      <h3 style="margin-bottom: var(--space-2); color: var(--color-navy);">Rezervasiyanın Təsdiqi</h3>
+      <h2 style="margin-bottom: var(--space-2); color: var(--color-navy); font-size: var(--text-xl);">Rezervasiyanın Təsdiqi</h2>
       <p style="font-size: var(--text-sm); color: var(--color-text-muted); margin-bottom: var(--space-4);">
         Bu PNR koduna aid bilet məlumatlarını görmək üçün sərnişinin soyadını daxil edin.
       </p>

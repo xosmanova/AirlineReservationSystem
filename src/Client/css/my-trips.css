@@ -6,8 +6,11 @@
 
 .trips-page-container {
   max-width: 960px;
+  width: 100%;
+  box-sizing: border-box;
   margin: var(--space-8) auto var(--space-16);
   padding: 0 var(--space-4);
+  overflow-x: hidden;
 }
 
 /* ==========================================================================
@@ -50,6 +53,9 @@
   flex-wrap: wrap;
   gap: var(--space-4);
   box-shadow: var(--shadow-xs);
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .anonymous-lookup-bar.collapsed .lookup-form-content {
@@ -95,6 +101,56 @@
 }
 
 /* ==========================================================================
+   2b. Guest Notice Card (.alert.alert-info)
+   ========================================================================== */
+.alert.alert-info {
+  background-color: var(--color-bg-card) !important;
+  border: 1px solid var(--color-border) !important;
+  border-left: 4px solid var(--color-primary) !important;
+  border-radius: var(--radius-lg) !important;
+  padding: var(--space-4) var(--space-5) !important;
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: var(--space-3) !important;
+  box-shadow: var(--shadow-xs) !important;
+  margin-bottom: var(--space-6) !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.alert.alert-info .alert-icon {
+  font-size: var(--text-xl) !important;
+  line-height: 1 !important;
+  color: var(--color-primary) !important;
+  flex-shrink: 0 !important;
+  margin-top: 2px !important;
+}
+
+.alert.alert-info .alert-content {
+  flex: 1 !important;
+}
+
+.alert.alert-info .alert-title {
+  font-weight: var(--font-weight-bold) !important;
+  color: var(--color-navy) !important;
+  font-size: var(--text-base) !important;
+  margin-bottom: var(--space-1) !important;
+}
+
+.alert.alert-info .alert-message {
+  font-size: var(--text-sm) !important;
+  color: var(--color-text-muted) !important;
+  line-height: var(--leading-relaxed) !important;
+}
+
+.alert.alert-info .alert-message a {
+  color: var(--color-primary) !important;
+  font-weight: var(--font-weight-bold) !important;
+  text-decoration: underline !important;
+  text-underline-offset: 3px !important;
+}
+
+/* ==========================================================================
    3. Tabs Navigation
    ========================================================================== */
 .trips-tabs {
@@ -102,6 +158,16 @@
   gap: var(--space-2);
   border-bottom: 2px solid var(--color-border);
   margin-bottom: var(--space-6);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  scrollbar-width: none;
+}
+
+.trips-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .tab-btn {
@@ -119,6 +185,8 @@
   transition: all var(--transition-fast);
   border-bottom: 2px solid transparent;
   margin-bottom: -2px;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .tab-btn:hover {
@@ -559,4 +627,194 @@
   font-weight: var(--font-weight-bold);
   font-size: var(--text-base);
   color: #9f1239;
+}
+
+/* ==========================================================================
+   Responsive Breakpoints (Mobile & Tablet)
+   ========================================================================== */
+@media (max-width: 768px) {
+  .trips-page-container {
+    padding: 0 var(--space-3);
+  }
+
+  .trips-hero {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+  }
+
+  .trips-hero .btn {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .trip-card-body {
+    padding: var(--space-4);
+  }
+
+  .trip-card-footer {
+    padding: var(--space-3) var(--space-4);
+  }
+}
+
+@media (max-width: 640px) {
+  .anonymous-lookup-bar {
+    padding: var(--space-4);
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .lookup-inline-form {
+    flex-direction: column;
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .lookup-inline-input {
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    box-sizing: border-box;
+  }
+
+  #btn-anon-lookup {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .tab-btn {
+    padding: var(--space-3) var(--space-4);
+    font-size: var(--text-xs);
+    min-height: 44px;
+  }
+
+  .trip-card-body {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  .route-point {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .route-middle-indicator {
+    width: 100%;
+    max-width: 100%;
+    padding: var(--space-2) 0;
+  }
+
+  .trip-card-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+  }
+
+  .trip-price-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .trip-action-buttons {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .trip-action-buttons .btn {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .modal-meta-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   Dark Theme (Ağ-Qara) Overrides for My Trips
+   ========================================================================== */
+[data-theme="dark"] .trips-title-group h1 {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .trips-title-group p {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .anonymous-lookup-bar {
+  background-color: #111827;
+  border-color: #1f293d;
+}
+
+[data-theme="dark"] .lookup-bar-info {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .lookup-inline-input {
+  background-color: #161f30;
+  border-color: #293548;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .lookup-inline-input:focus {
+  background-color: #161f30;
+  border-color: #38bdf8;
+}
+
+[data-theme="dark"] .trips-tabs {
+  border-bottom-color: #1f293d;
+}
+
+[data-theme="dark"] .tab-btn {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .tab-btn:hover {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .tab-btn.active {
+  color: #38bdf8;
+  border-bottom-color: #38bdf8;
+}
+
+[data-theme="dark"] .tab-badge {
+  background-color: #162032;
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .trip-card {
+  background-color: #111827;
+  border-color: #1f293d;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="dark"] .trip-route-cities {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .trip-card-header {
+  border-bottom-color: #1f293d;
+}
+
+[data-theme="dark"] .trip-card-footer {
+  border-top-color: #1f293d;
+  background-color: #0d1424;
+}
+
+[data-theme="dark"] .empty-trips-card {
+  background-color: #111827;
+  border-color: #1f293d;
+}
+
+[data-theme="dark"] .empty-title {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .empty-desc {
+  color: #94a3b8;
 }

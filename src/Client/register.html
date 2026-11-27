@@ -4,11 +4,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Qeydiyyatdan keç | SkyReserve</title>
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/components.css">
-  <link rel="stylesheet" href="css/navbar.css">
-  <link rel="stylesheet" href="css/toast.css">
+  <meta data-i18n-page-title="auth.registerPageTitle">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="css/tokens.css?v=0.2">
+  <link rel="stylesheet" href="css/base.css?v=0.2">
+  <link rel="stylesheet" href="css/components.css?v=0.2">
+  <link rel="stylesheet" href="css/navbar.css?v=0.2">
+  <link rel="stylesheet" href="css/toast.css?v=0.2">
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('skyreserve_theme');
+        if (t === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <!-- Header / Navigation -->
@@ -18,15 +32,15 @@
   <main class="auth-wrapper">
     <div class="auth-card auth-card-wide">
       <div class="auth-header">
-        <h1>Qeydiyyatdan keç</h1>
-        <p>SkyReserve ilə uçuşlarınızı rahat və sərfəli sifariş edin</p>
+        <h1 data-i18n="auth.registerTitle">Qeydiyyatdan keç</h1>
+        <p data-i18n="auth.registerSubtitle">SkyReserve ilə uçuşlarınızı rahat və sərfəli sifariş edin</p>
       </div>
 
       <form id="register-form" novalidate>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4);">
           <div class="form-group">
             <label for="first-name" class="form-label">
-              Ad
+              <span data-i18n="auth.firstNameLabel">Ad</span>
               <span class="required" aria-hidden="true">*</span>
             </label>
             <input
@@ -36,6 +50,7 @@
               class="form-input"
               autocomplete="given-name"
               placeholder="Əli"
+              data-i18n-placeholder="auth.firstNamePlaceholder"
               maxlength="50"
               required
               aria-describedby="first-name-error"
@@ -45,7 +60,7 @@
 
           <div class="form-group">
             <label for="last-name" class="form-label">
-              Soyad
+              <span data-i18n="auth.lastNameLabel">Soyad</span>
               <span class="required" aria-hidden="true">*</span>
             </label>
             <input
@@ -55,6 +70,7 @@
               class="form-input"
               autocomplete="family-name"
               placeholder="Məmmədov"
+              data-i18n-placeholder="auth.lastNamePlaceholder"
               maxlength="50"
               required
               aria-describedby="last-name-error"
@@ -65,7 +81,7 @@
 
         <div class="form-group">
           <label for="email" class="form-label">
-            E-poçt ünvanı
+            <span data-i18n="auth.emailLabel">E-poçt ünvanı</span>
             <span class="required" aria-hidden="true">*</span>
           </label>
           <input
@@ -75,6 +91,7 @@
             class="form-input"
             autocomplete="email"
             placeholder="ad@example.com"
+            data-i18n-placeholder="auth.emailPlaceholder"
             maxlength="256"
             required
             aria-describedby="email-error"
@@ -84,7 +101,7 @@
 
         <div class="form-group">
           <label for="password" class="form-label">
-            Şifrə
+            <span data-i18n="auth.passwordLabel">Şifrə</span>
             <span class="required" aria-hidden="true">*</span>
           </label>
           <div class="input-password-wrapper">
@@ -95,6 +112,7 @@
               class="form-input"
               autocomplete="new-password"
               placeholder="••••••••"
+              data-i18n-placeholder="auth.passwordPlaceholder"
               required
               aria-describedby="password-error"
             />
@@ -103,6 +121,7 @@
               class="password-toggle-btn"
               id="toggle-password"
               aria-label="Şifrəni göstər"
+              data-i18n-aria="auth.showPasswordAria"
               tabindex="-1"
             >
               👁
@@ -113,26 +132,26 @@
           <!-- Password Checklist -->
           <div class="password-requirements" id="password-requirements">
             <div class="requirement-item" id="req-length">
-              <span class="req-icon">○</span> Ən azı 8 simvol
+              <span class="req-icon">○</span> <span data-i18n="auth.reqLength">Ən azı 8 simvol</span>
             </div>
             <div class="requirement-item" id="req-upper">
-              <span class="req-icon">○</span> Ən azı 1 böyük hərf (A-Z)
+              <span class="req-icon">○</span> <span data-i18n="auth.reqUpper">Ən azı 1 böyük hərf (A-Z)</span>
             </div>
             <div class="requirement-item" id="req-lower">
-              <span class="req-icon">○</span> Ən azı 1 kiçik hərf (a-z)
+              <span class="req-icon">○</span> <span data-i18n="auth.reqLower">Ən azı 1 kiçik hərf (a-z)</span>
             </div>
             <div class="requirement-item" id="req-number">
-              <span class="req-icon">○</span> Ən azı 1 rəqəm (0-9)
+              <span class="req-icon">○</span> <span data-i18n="auth.reqNumber">Ən azı 1 rəqəm (0-9)</span>
             </div>
             <div class="requirement-item" id="req-special">
-              <span class="req-icon">○</span> Ən azı 1 xüsusi simvol (!@#$%...)
+              <span class="req-icon">○</span> <span data-i18n="auth.reqSpecial">Ən azı 1 xüsusi simvol (!@#$%...)</span>
             </div>
           </div>
         </div>
 
         <div class="form-group">
           <label for="confirm-password" class="form-label">
-            Şifrənin təkrarı
+            <span data-i18n="auth.confirmPasswordLabel">Şifrənin təkrarı</span>
             <span class="required" aria-hidden="true">*</span>
           </label>
           <div class="input-password-wrapper">
@@ -143,6 +162,7 @@
               class="form-input"
               autocomplete="new-password"
               placeholder="••••••••"
+              data-i18n-placeholder="auth.passwordPlaceholder"
               required
               aria-describedby="confirm-password-error"
             />
@@ -151,6 +171,7 @@
               class="password-toggle-btn"
               id="toggle-confirm-password"
               aria-label="Şifrəni göstər"
+              data-i18n-aria="auth.showPasswordAria"
               tabindex="-1"
             >
               👁
@@ -159,13 +180,13 @@
           <div class="form-error" id="confirm-password-error" role="alert"></div>
         </div>
 
-        <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-submit">
+        <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-submit" data-i18n="auth.btnSubmitRegister">
           Qeydiyyatı tamamla
         </button>
       </form>
 
       <div class="auth-footer">
-        <p>Artıq hesabınız var? <a href="login.html" class="text-primary" style="font-weight: 600;">Daxil olun</a></p>
+        <p><span data-i18n="auth.haveAccount">Artıq hesabınız var?</span> <a href="login.html" class="text-primary" style="font-weight: 600;" data-i18n="auth.linkLogin">Daxil olun</a></p>
       </div>
     </div>
   </main>
@@ -184,9 +205,11 @@
       validateConfirmPassword
     } from './js/utils/validators.js';
     import { toast } from './js/components/toast.js';
+    import { i18n } from './js/utils/i18n.js';
 
-    // Initialize Navbar
+    // Initialize Navbar & i18n
     initNavbar('#navbar-container');
+    i18n.init();
 
     // DOM Elements
     const form = document.getElementById('register-form');
@@ -328,8 +351,15 @@
 
         toast.success('Qeydiyyat uğurla tamamlandı! Xoş gəlmisiniz.', 'Uğurlu');
 
+        const params = new URLSearchParams(window.location.search);
+        const returnUrl = params.get('returnUrl');
+
         setTimeout(() => {
-          window.location.href = 'index.html';
+          if (returnUrl) {
+            window.location.href = decodeURIComponent(returnUrl);
+          } else {
+            window.location.href = 'index.html';
+          }
         }, 800);
       } catch (err) {
         submitBtn.classList.remove('btn-loading');

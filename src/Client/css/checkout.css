@@ -286,3 +286,68 @@
   margin-top: var(--space-4);
   text-align: center;
 }
+
+/* ==========================================================================
+   Dark Theme (Ağ-Qara) Overrides for Checkout
+   ========================================================================== */
+[data-theme="dark"] .order-summary-card,
+[data-theme="dark"] .contact-card,
+[data-theme="dark"] .payment-card,
+[data-theme="dark"] .passenger-card {
+  background-color: #111827;
+  border-color: #1f293d;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .checkout-section-title {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .passenger-card-header {
+  border-bottom-color: #1f293d;
+}
+
+[data-theme="dark"] .passenger-card-title {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .summary-flight-route {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .summary-flight-meta {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .summary-seat-label {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .summary-seat-price {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .summary-total-label {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .summary-total-amount {
+  color: #38bdf8;
+}
+
+[data-theme="dark"] .hold-timer-banner {
+  background: linear-gradient(135deg, #451a03 0%, #18181b 100%);
+  border-color: #d97706;
+}
+
+[data-theme="dark"] .hold-timer-title {
+  color: #fef3c7;
+}
+
+[data-theme="dark"] .hold-timer-subtitle {
+  color: #fde68a;
+}
+
+[data-theme="dark"] .hold-timer-digits {
+  color: #fbbf24;
+}

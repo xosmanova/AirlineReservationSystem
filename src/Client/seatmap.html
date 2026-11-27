@@ -4,12 +4,26 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Oturacaq Seçimi | SkyReserve</title>
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/components.css">
-  <link rel="stylesheet" href="css/navbar.css">
-  <link rel="stylesheet" href="css/toast.css">
-  <link rel="stylesheet" href="css/seatmap.css">
+  <meta data-i18n-page-title="seatmap.pageTitle">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="css/tokens.css?v=0.2">
+  <link rel="stylesheet" href="css/base.css?v=0.2">
+  <link rel="stylesheet" href="css/components.css?v=0.2">
+  <link rel="stylesheet" href="css/navbar.css?v=0.2">
+  <link rel="stylesheet" href="css/toast.css?v=0.2">
+  <link rel="stylesheet" href="css/seatmap.css?v=0.4">
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('skyreserve_theme');
+        if (t === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <!-- Header / Navigation -->
@@ -20,7 +34,7 @@
     <div class="container">
       <div class="seatmap-header-content">
         <div class="flight-summary-main">
-          <a href="flights.html" class="btn btn-ghost btn-sm" id="btn-back-flights" style="color: #ffffff; padding: 0 var(--space-2); margin-right: var(--space-2);" title="Uçuş nəticələrinə qayıt">
+          <a href="flights.html" class="btn btn-ghost btn-sm" id="btn-back-flights" style="color: #ffffff; padding: 0 var(--space-2); margin-right: var(--space-2);" title="Uçuş nəticələrinə qayıt" data-i18n="seatmap.back">
             ← Geri
           </a>
           <span class="flight-summary-route" id="summary-route">Yüklənir...</span>
@@ -49,7 +63,7 @@
         <!-- Loading State -->
         <div id="seatmap-loading" style="text-align: center; padding: var(--space-12) 0;">
           <div class="spinner" style="margin: 0 auto var(--space-4);"></div>
-          <p style="color: var(--color-text-muted); font-size: var(--text-sm);">Oturacaq xəritəsi yüklənir...</p>
+          <p style="color: var(--color-text-muted); font-size: var(--text-sm);" data-i18n="seatmap.loading">Oturacaq xəritəsi yüklənir...</p>
         </div>
 
         <!-- Error State -->
@@ -57,6 +71,22 @@
           <p style="color: var(--color-danger); font-size: var(--text-base); margin-bottom: var(--space-4);" id="seatmap-error-text"></p>
           <button type="button" class="btn btn-outline btn-sm" id="btn-retry-seatmap">Yenidən cəhd et</button>
         </div>
+
+        <!-- Cabin Class 3-Segment Quick Navigation Menu -->
+        <nav class="cabin-class-nav hidden" id="cabin-class-nav" role="tablist" aria-label="Təyyarə salonu sinifləri">
+          <button type="button" class="cabin-nav-tab active" data-class="business" data-row-start="1" role="tab" aria-selected="true" title="Biznes Sinif (Cərgə 1–4)">
+            <span class="tab-title"><span class="tab-icon" aria-hidden="true">👑</span> <span data-i18n="seatmap.tabBusiness">Biznes Sinif</span></span>
+            <span class="tab-range" data-i18n="seatmap.tabBusinessRange">Cərgə 1–4</span>
+          </button>
+          <button type="button" class="cabin-nav-tab" data-class="premium" data-row-start="5" role="tab" aria-selected="false" title="Premium / Ön Ekonom (Cərgə 5–14)">
+            <span class="tab-title"><span class="tab-icon" aria-hidden="true">⭐</span> <span data-i18n="seatmap.tabPremium">Premium Ekonom</span></span>
+            <span class="tab-range" data-i18n="seatmap.tabPremiumRange">Cərgə 5–14</span>
+          </button>
+          <button type="button" class="cabin-nav-tab" data-class="economy" data-row-start="15" role="tab" aria-selected="false" title="Standart Ekonom (Cərgə 15–25)">
+            <span class="tab-title"><span class="tab-icon" aria-hidden="true">💺</span> <span data-i18n="seatmap.tabEconomy">Standart Ekonom</span></span>
+            <span class="tab-range" data-i18n="seatmap.tabEconomyRange">Cərgə 15–25</span>
+          </button>
+        </nav>
 
         <!-- Fuselage Container -->
         <div id="fuselage-container" class="fuselage-container hidden">
@@ -77,28 +107,28 @@
       <aside class="seatmap-sidebar" aria-label="Seçim və rezervasiya paneli">
         <!-- 10-Minute Hold Countdown Box (Hidden until hold is active) -->
         <div class="hold-timer-card" id="hold-timer-card">
-          <div class="timer-heading">Yerləriniz rezerv olundu</div>
+          <div class="timer-heading" data-i18n="seatmap.holdTimerHeading">Yerləriniz rezerv olundu</div>
           <div class="timer-countdown" id="timer-countdown">10:00</div>
-          <div style="font-size: var(--text-xs); color: #92400e; margin-top: var(--space-1);">
+          <div style="font-size: var(--text-xs); color: #92400e; margin-top: var(--space-1);" data-i18n="seatmap.holdTimerSub">
             Ödənişi tamamlamaq üçün qalan vaxt
           </div>
         </div>
 
         <!-- Selection Summary Card -->
         <div class="selection-card">
-          <h2 class="selection-title">Seçilmiş Yerlər</h2>
+          <h2 class="selection-title" data-i18n="seatmap.selectionTitle">Seçilmiş Yerlər</h2>
           <div class="selection-counter-badge" id="selection-counter">
             0 / 1 yer seçilib
           </div>
 
           <div class="selected-seats-container" id="selected-seats-container">
-            <div class="no-seats-selected" id="no-seats-placeholder">
+            <div class="no-seats-selected" id="no-seats-placeholder" data-i18n="seatmap.placeholderSelect">
               Zəhmət olmasa təyyarə sxemindən yer seçin
             </div>
           </div>
 
           <div class="price-summary-box">
-            <span style="font-size: var(--text-sm); color: var(--color-text-muted);">Cəmi məbləğ:</span>
+            <span style="font-size: var(--text-sm); color: var(--color-text-muted);" data-i18n="seatmap.totalPriceLabel">Cəmi məbləğ:</span>
             <span class="total-price-val" id="total-price-val">0.00 ₼</span>
           </div>
 
@@ -108,6 +138,7 @@
               type="button"
               class="btn btn-primary btn-block"
               id="btn-continue"
+              data-i18n="seatmap.btnContinue"
               disabled
             >
               Davam et və Yeri Kilidlə
@@ -117,6 +148,7 @@
               type="button"
               class="btn btn-success btn-block hidden"
               id="btn-checkout"
+              data-i18n="seatmap.btnCheckout"
             >
               Ödənişə keç (Checkout) ➔
             </button>
@@ -125,6 +157,7 @@
               type="button"
               class="btn btn-outline btn-block hidden"
               id="btn-release-hold"
+              data-i18n="seatmap.btnReleaseHold"
             >
               Seçimi dəyiş
             </button>
@@ -133,23 +166,23 @@
 
         <!-- Legend Card -->
         <div class="legend-card">
-          <h3 class="legend-heading">İşarələrin İzahı</h3>
+          <h3 class="legend-heading" data-i18n="seatmap.legendTitle">İşarələrin İzahı</h3>
           <ul class="legend-list" style="list-style: none; padding: 0; margin: 0;">
             <li class="legend-item">
               <span class="legend-box legend-available"></span>
-              <span>Boş yer (Seçilə bilər)</span>
+              <span data-i18n="seatmap.legendAvailable">Boş yer (Seçilə bilər)</span>
             </li>
             <li class="legend-item">
               <span class="legend-box legend-selected"></span>
-              <span>Sizin seçdiyiniz yer</span>
+              <span data-i18n="seatmap.legendSelected">Sizin seçdiyiniz yer</span>
             </li>
             <li class="legend-item">
               <span class="legend-box legend-held"></span>
-              <span>Başqası tərəfindən tutulan</span>
+              <span data-i18n="seatmap.legendHeld">Başqası tərəfindən tutulan</span>
             </li>
             <li class="legend-item">
               <span class="legend-box legend-occupied">✕</span>
-              <span>Məşğul yer (Satılıb)</span>
+              <span data-i18n="seatmap.legendOccupied">Məşğul yer (Satılıb)</span>
             </li>
           </ul>
         </div>
@@ -168,6 +201,6 @@
   <div id="toast-container" aria-live="polite"></div>
 
   <!-- Scripts -->
-  <script type="module" src="js/seatmap.js"></script>
+  <script type="module" src="js/seatmap.js?v=0.4"></script>
 </body>
 </html>

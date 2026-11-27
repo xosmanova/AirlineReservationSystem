@@ -4,223 +4,395 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SkyReserve | Səsli və Rahat Uçuş Rezervasiyası</title>
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/components.css">
-  <link rel="stylesheet" href="css/navbar.css">
-  <link rel="stylesheet" href="css/toast.css">
-  <link rel="stylesheet" href="css/autocomplete.css">
-  <link rel="stylesheet" href="css/voice.css">
-  <style>
-    .hero-banner {
-      padding: var(--space-12) 0 var(--space-8);
-      text-align: center;
-      background: linear-gradient(180deg, rgba(2, 132, 199, 0.08) 0%, rgba(248, 250, 252, 0) 100%);
-    }
-
-    .hero-title {
-      font-size: var(--text-4xl);
-      font-weight: var(--font-weight-extrabold);
-      color: var(--color-navy);
-      letter-spacing: -0.02em;
-      margin-bottom: var(--space-3);
-    }
-
-    .hero-subtitle {
-      font-size: var(--text-lg);
-      color: var(--color-text-muted);
-      max-width: 680px;
-      margin: 0 auto var(--space-8);
-      line-height: var(--line-height-relaxed);
-    }
-
-    .features-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: var(--space-6);
-      margin: var(--space-10) 0;
-    }
-
-    .feature-card {
-      background: var(--color-bg-card);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-lg);
-      padding: var(--space-6);
-      transition: transform var(--transition-fast), box-shadow var(--transition-fast);
-    }
-
-    .feature-card:hover {
-      transform: translateY(-2px);
-      box-shadow: var(--shadow-md);
-      border-color: var(--color-border-hover);
-    }
-
-    .feature-icon {
-      font-size: var(--text-3xl);
-      margin-bottom: var(--space-3);
-      display: inline-block;
-    }
-
-    .feature-title {
-      font-size: var(--text-lg);
-      font-weight: var(--font-weight-bold);
-      color: var(--color-navy);
-      margin-bottom: var(--space-2);
-    }
-
-    .feature-desc {
-      font-size: var(--text-sm);
-      color: var(--color-text-muted);
-      line-height: var(--line-height-relaxed);
-    }
-
-    .site-footer {
-      border-top: 1px solid var(--color-border);
-      background-color: var(--color-bg-subtle);
-      padding: var(--space-8) 0;
-      text-align: center;
-      color: var(--color-text-muted);
-      font-size: var(--text-sm);
-      margin-top: var(--space-16);
-    }
-  </style>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="css/tokens.css?v=0.2">
+  <link rel="stylesheet" href="css/base.css?v=0.2">
+  <link rel="stylesheet" href="css/components.css?v=0.2">
+  <link rel="stylesheet" href="css/navbar.css?v=0.2">
+  <link rel="stylesheet" href="css/toast.css?v=0.2">
+  <link rel="stylesheet" href="css/autocomplete.css?v=0.2">
+  <link rel="stylesheet" href="css/voice.css?v=0.2">
+  <link rel="stylesheet" href="css/landing.css?v=0.5">
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('skyreserve_theme');
+        if (t === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
-<body>
+<body class="landing-page">
   <!-- Header / Navigation -->
   <div id="navbar-container"></div>
 
-  <!-- Hero Section -->
-  <section class="hero-banner">
+  <!-- Demo Notice Banner (Top Calm Banner) -->
+  <aside class="demo-notice-bar" role="note" aria-label="Demo xəbərdarlığı">
+    <div class="container demo-notice-container">
+      <span class="demo-notice-icon" aria-hidden="true">ℹ️</span>
+      <span class="demo-notice-text" data-i18n="demo.notice">Bu demo sistemdir: ödəniş simulyasiyadır, reyslər nümunə məlumatdır.</span>
+    </div>
+  </aside>
+
+  <!-- 1-ci Ekran: Cinematic Fullscreen Hero Section (100vh) - Pure Video & Floating Voice Search Console -->
+  <section class="hero-banner" id="hero-banner">
+    <video class="hero-video-bg" autoplay muted loop playsinline src="videos/flight_night_city.webm"></video>
+
+    <!-- Floating Luxury Voice Search Console on Video (Bottom Overlay) -->
+    <div class="hero-voice-console">
+      <div class="hero-console-bar">
+        <button type="button" class="hero-mic-glow-btn" id="hero-mic-btn" aria-label="Səslə axtar" title="Səslə axtarışa başla">
+          <span class="mic-wave-pulse"></span>
+          <span class="mic-icon" aria-hidden="true">🎙️</span>
+        </button>
+
+        <div class="hero-console-input-wrap">
+          <input 
+            type="text" 
+            id="hero-voice-input" 
+            class="hero-console-input" 
+            placeholder="Səslə axtar: 'Bakıdan İstanbula sabah 2 nəfər' və ya 'Dubaydan Londona'..."
+            data-i18n-placeholder="hero.voiceSearchPlaceholder"
+            autocomplete="off"
+          />
+        </div>
+
+        <button type="button" class="hero-console-search-btn" id="hero-submit-search" aria-label="Uçuşları Axtar">
+          <span>✈️</span> <span data-i18n="hero.btnSearchFlights">Uçuşları Axtar</span>
+        </button>
+      </div>
+
+      <!-- Sample Search Chips (Plan B / Quick access with keyboard support) -->
+      <div class="hero-sample-chips" aria-label="Nümunə axtarışlar">
+        <span class="chips-label" data-i18n="chips.title">Nümunə axtarışlar:</span>
+        <button type="button" class="sample-chip-btn" data-from-id="1" data-from-code="GYD" data-to-id="2" data-to-code="IST" data-trip="oneway">
+          <span>✈️</span> <span data-i18n="chips.bakuIstanbul">Bakı → İstanbul</span>
+        </button>
+        <button type="button" class="sample-chip-btn" data-from-id="1" data-from-code="GYD" data-to-id="4" data-to-code="DXB" data-trip="oneway">
+          <span>✈️</span> <span data-i18n="chips.bakuDubai">Bakı → Dubay</span>
+        </button>
+        <button type="button" class="sample-chip-btn" data-from-id="1" data-from-code="GYD" data-to-id="7" data-to-code="FRA" data-trip="oneway">
+          <span>✈️</span> <span data-i18n="chips.bakuFrankfurt">Bakı → Frankfurt</span>
+        </button>
+        <button type="button" class="sample-chip-btn" data-from-id="2" data-from-code="IST" data-to-id="6" data-to-code="LHR" data-trip="oneway">
+          <span>✈️</span> <span data-i18n="chips.istanbulLondon">İstanbul → London</span>
+        </button>
+      </div>
+    </div>
+
+    <a href="#trust" class="hero-scroll-indicator" aria-label="Populyar istiqamətlərə keçid" title="Aşağı keç">
+      <span class="scroll-arrow">↓</span>
+    </a>
+  </section>
+
+  <!-- Trust & Security Strip (Below Video) -->
+  <section class="trust-strip-section" id="trust">
     <div class="container">
-      <h1 class="hero-title">Səsinizlə Uçuşları Axtarın və Rezervasiya Edin</h1>
-      <p class="hero-subtitle">
-        Müasir Web Speech API texnologiyası ilə Azərbaycan dilində səsli axtarış, real-vaxt oturacaq seçimi və təhlükəsiz bilet satışı platforması.
-      </p>
+      <div class="trust-strip">
+        <div class="trust-item">
+          <div class="trust-icon-box">🔒</div>
+          <div class="trust-text">
+            <h4 class="trust-title" data-i18n="trust.secureTitle">100% Təhlükəsiz Ödəniş</h4>
+            <p class="trust-desc" data-i18n="trust.secureDesc">SSL Şifrələmə və PCI-DSS Standartı</p>
+          </div>
+        </div>
+        <div class="trust-item">
+          <div class="trust-icon-box">⏱️</div>
+          <div class="trust-text">
+            <h4 class="trust-title" data-i18n="trust.holdTitle">10 Dəqiqəlik Zəmanətli Hold</h4>
+            <p class="trust-desc" data-i18n="trust.holdDesc">Eyni oturacağa yarışların 100% qarşısının alınması</p>
+          </div>
+        </div>
+        <div class="trust-item">
+          <div class="trust-icon-box">🎙️</div>
+          <div class="trust-text">
+            <h4 class="trust-title" data-i18n="trust.aiTitle">Süni İntellektlə Səsli Rezervasiya</h4>
+            <p class="trust-desc" data-i18n="trust.aiDesc">Azərbaycan və İngilis dillərində səsli axtarış</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-      <!-- Flight Search Form Card -->
-      <div class="search-card-hero">
-        <form id="flight-search-form" novalidate>
-          <div class="search-form-grid">
-            <!-- Origin (Departure) -->
-            <div class="form-group" style="margin-bottom: 0;">
-              <label for="origin-input" class="form-label">
-                Haradan (Çıxış)
-                <span class="required" aria-hidden="true">*</span>
-              </label>
-              <div class="autocomplete-wrapper input-with-mic">
-                <input
-                  type="text"
-                  id="origin-input"
-                  class="form-input"
-                  placeholder="Şəhər və ya aeroport..."
-                  autocomplete="off"
-                  required
-                />
-                <input type="hidden" id="origin-id" name="departureAirportId" />
-                <button type="button" class="btn-field-mic" id="btn-mic-origin" data-field="origin" title="Çıxış şəhərini səslə deyin (məs: 'Bakı')">🎙️</button>
+  <!-- Popular Flight Routes Showcase -->
+  <section class="section-popular">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag" data-i18n="popular.tag">Populyar İstiqamətlər</span>
+        <h2 class="section-title" data-i18n="popular.title">Kəşf Ediləcək Ən Gözəl Şəhərlər</h2>
+        <p class="section-subtitle" data-i18n="popular.subtitle">Dünyanın ən çox ziyarət edilən mərkəzlərinə sərfəli və birbaşa uçuşlar</p>
+      </div>
+
+      <div class="popular-grid">
+        <!-- Istanbul -->
+        <article class="popular-card" data-dest-id="2" data-dest-code="IST" data-dest-city="Istanbul">
+          <div class="popular-card-bg" style="background-image: url('images/destinations/istanbul.jpg');"></div>
+          <div class="popular-card-overlay"></div>
+          <div class="popular-card-header">
+            <span class="popular-badge-code">✈️ IST</span>
+            <span class="popular-badge-direct" data-i18n="direct.istanbul">Birbaşa • 2s 45d</span>
+          </div>
+          <div class="popular-card-body">
+            <h3 class="popular-city-name" data-i18n="dest.istanbul">İstanbul</h3>
+            <div class="popular-country-name" data-i18n="country.turkey">🇹🇷 Türkiyə</div>
+            <div class="popular-card-footer">
+              <div class="popular-price-block">
+                <span class="popular-price-label" data-i18n="popular.priceLabel">Qiymət</span>
+                <span class="popular-price-val">185 AZN</span>
               </div>
-              <div class="form-error" id="origin-error" role="alert"></div>
-            </div>
-
-            <!-- Swap Button -->
-            <div class="swap-wrapper">
-              <button
-                type="button"
-                class="btn-swap"
-                id="btn-swap-airports"
-                title="Çıxış və təyinat yerlərini dəyiş"
-                aria-label="Çıxış və təyinat yerlərini dəyiş"
-              >
-                ⇄
+              <button type="button" class="btn-select-route" data-dest-id="2" data-dest-code="IST" data-dest-city="Istanbul" data-i18n="popular.btnSelect">
+                Bilet Seç ➔
               </button>
             </div>
-
-            <!-- Destination (Arrival) -->
-            <div class="form-group" style="margin-bottom: 0;">
-              <label for="dest-input" class="form-label">
-                Haraya (Təyinat)
-                <span class="required" aria-hidden="true">*</span>
-              </label>
-              <div class="autocomplete-wrapper input-with-mic">
-                <input
-                  type="text"
-                  id="dest-input"
-                  class="form-input"
-                  placeholder="Şəhər və ya aeroport..."
-                  autocomplete="off"
-                  required
-                />
-                <input type="hidden" id="dest-id" name="arrivalAirportId" />
-                <button type="button" class="btn-field-mic" id="btn-mic-dest" data-field="dest" title="Təyinat şəhərini səslə deyin (məs: 'İstanbul')">🎙️</button>
-              </div>
-              <div class="form-error" id="dest-error" role="alert"></div>
-            </div>
-
-            <!-- Date Picker -->
-            <div class="form-group" style="margin-bottom: 0;">
-              <label for="departure-date" class="form-label">
-                Uçuş tarixi
-                <span class="required" aria-hidden="true">*</span>
-              </label>
-              <div class="input-with-mic">
-                <input
-                  type="date"
-                  id="departure-date"
-                  name="departureDate"
-                  class="form-input"
-                  required
-                />
-                <button type="button" class="btn-field-mic" id="btn-mic-date" data-field="date" title="Uçuş tarixini səslə deyin (məs: 'sabah', '15 dekabr')">🎙️</button>
-              </div>
-              <div class="form-error" id="date-error" role="alert"></div>
-            </div>
-
-            <!-- Passenger Stepper -->
-            <div class="form-group" style="margin-bottom: 0;">
-              <label class="form-label">Sərnişin sayı</label>
-              <div class="stepper-group input-with-mic" style="position: relative;">
-                <button
-                  type="button"
-                  class="stepper-btn"
-                  id="btn-passenger-minus"
-                  aria-label="Sərnişin sayını bir nəfər azalt"
-                >
-                  −
-                </button>
-                <span class="stepper-value" id="passenger-display">1 sərnişin</span>
-                <button
-                  type="button"
-                  class="stepper-btn"
-                  id="btn-passenger-plus"
-                  aria-label="Sərnişin sayını bir nəfər artır"
-                >
-                  +
-                </button>
-                <input type="hidden" id="passenger-count" name="passengersCount" value="1" />
-                <button type="button" class="btn-field-mic" id="btn-mic-passengers" data-field="passengers" title="Sərnişin sayını səslə deyin (məs: 'iki nəfər')">🎙️</button>
-              </div>
-            </div>
           </div>
+        </article>
 
-          <!-- Footer with Global Voice Search and Submit -->
-          <div class="search-form-footer">
-            <div class="global-voice-container">
-              <button type="button" class="btn-voice-global" id="btn-voice-search" title="Təbii cümlə ilə səsli axtarış">
-                <span class="voice-mic-icon">🎙️</span>
-                <span id="voice-btn-label">Səslə axtar ("Bakıdan İstanbula sabah 2 nəfər")</span>
+        <!-- Dubai -->
+        <article class="popular-card" data-dest-id="4" data-dest-code="DXB" data-dest-city="Dubai">
+          <div class="popular-card-bg" style="background-image: url('images/destinations/dubai.jpg');"></div>
+          <div class="popular-card-overlay"></div>
+          <div class="popular-card-header">
+            <span class="popular-badge-code">✈️ DXB</span>
+            <span class="popular-badge-direct" data-i18n="direct.dubai">Birbaşa • 3s 10d</span>
+          </div>
+          <div class="popular-card-body">
+            <h3 class="popular-city-name" data-i18n="dest.dubai">Dubay</h3>
+            <div class="popular-country-name" data-i18n="country.uae">🇦🇪 Birləşmiş Ərəb Əmirlikləri</div>
+            <div class="popular-card-footer">
+              <div class="popular-price-block">
+                <span class="popular-price-label" data-i18n="popular.priceLabel">Qiymət</span>
+                <span class="popular-price-val">240 AZN</span>
+              </div>
+              <button type="button" class="btn-select-route" data-dest-id="4" data-dest-code="DXB" data-dest-city="Dubai" data-i18n="popular.btnSelect">
+                Bilet Seç ➔
               </button>
-
-              <div class="voice-lang-switch" role="group" aria-label="Səs tanıma dili">
-                <button type="button" class="voice-lang-btn active" id="btn-lang-az" data-lang="az-AZ" title="Azərbaycan dili">AZ</button>
-                <button type="button" class="voice-lang-btn" id="btn-lang-en" data-lang="en-US" title="English">EN</button>
-              </div>
             </div>
-
-            <button type="submit" class="btn btn-primary btn-lg" id="btn-search-flights">
-              ✈️ Uçuşları Axtar
-            </button>
           </div>
-        </form>
+        </article>
+
+        <!-- London -->
+        <article class="popular-card" data-dest-id="6" data-dest-code="LHR" data-dest-city="London">
+          <div class="popular-card-bg" style="background-image: url('images/destinations/london.jpg');"></div>
+          <div class="popular-card-overlay"></div>
+          <div class="popular-card-header">
+            <span class="popular-badge-code">✈️ LHR</span>
+            <span class="popular-badge-direct" data-i18n="direct.london">Birbaşa • 5s 30d</span>
+          </div>
+          <div class="popular-card-body">
+            <h3 class="popular-city-name" data-i18n="dest.london">London</h3>
+            <div class="popular-country-name" data-i18n="country.uk">🇬🇧 Böyük Britaniya</div>
+            <div class="popular-card-footer">
+              <div class="popular-price-block">
+                <span class="popular-price-label" data-i18n="popular.priceLabel">Qiymət</span>
+                <span class="popular-price-val">420 AZN</span>
+              </div>
+              <button type="button" class="btn-select-route" data-dest-id="6" data-dest-code="LHR" data-dest-city="London" data-i18n="popular.btnSelect">
+                Bilet Seç ➔
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Frankfurt -->
+        <article class="popular-card" data-dest-id="7" data-dest-code="FRA" data-dest-city="Frankfurt">
+          <div class="popular-card-bg" style="background-image: url('images/destinations/frankfurt.jpg');"></div>
+          <div class="popular-card-overlay"></div>
+          <div class="popular-card-header">
+            <span class="popular-badge-code">✈️ FRA</span>
+            <span class="popular-badge-direct" data-i18n="direct.frankfurt">Birbaşa • 4s 50d</span>
+          </div>
+          <div class="popular-card-body">
+            <h3 class="popular-city-name" data-i18n="dest.frankfurt">Frankfurt</h3>
+            <div class="popular-country-name" data-i18n="country.germany">🇩🇪 Almaniya</div>
+            <div class="popular-card-footer">
+              <div class="popular-price-block">
+                <span class="popular-price-label" data-i18n="popular.priceLabel">Qiymət</span>
+                <span class="popular-price-val">360 AZN</span>
+              </div>
+              <button type="button" class="btn-select-route" data-dest-id="7" data-dest-code="FRA" data-dest-city="Frankfurt" data-i18n="popular.btnSelect">
+                Bilet Seç ➔
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Key Highlights / Features -->
+  <section class="features-section">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag" data-i18n="features.tag">Niyə SkyReserve?</span>
+        <h2 class="section-title" data-i18n="features.title">Yüksək Texnologiyalı Səyahət Təcrübəsi</h2>
+        <p class="section-subtitle" data-i18n="features.subtitle">Ənənəvi rezervasiya sistemlərini unudun — səsli əmrlər və qüsursuz etibarlılıq</p>
+      </div>
+
+      <div class="features-grid" data-i18n-aria="features.aria" aria-label="Sistemin üstünlükləri">
+        <!-- 1. Voice Search (Coming Soon Badge) -->
+        <div class="feature-card">
+          <div class="feature-badge-icon icon-purple-grad" aria-hidden="true">🎙️</div>
+          <h3 class="feature-title">
+            <span data-i18n="features.voiceTitle">Səsli axtarış</span>
+            <span class="badge-soon" data-i18n="features.badgeSoon">Tezliklə</span>
+          </h3>
+          <p class="feature-desc" data-i18n="features.voiceDesc">
+            "Bakıdan İstanbula sabah 2 nəfər" deyin, forma özü dolsun. Chrome brauzerində, Azərbaycan və İngilis dillərində.
+          </p>
+        </div>
+
+        <!-- 2. Interactive Seat Map (Coming Soon Badge) -->
+        <div class="feature-card">
+          <div class="feature-badge-icon icon-blue-grad" aria-hidden="true">💺</div>
+          <h3 class="feature-title">
+            <span data-i18n="features.seatTitle">İnteraktiv oturacaq xəritəsi</span>
+            <span class="badge-soon" data-i18n="features.badgeSoon">Tezliklə</span>
+          </h3>
+          <p class="feature-desc" data-i18n="features.seatDesc">
+            Pəncərə, keçid və təcili çıxış yerlərini görün. Seçdiyiniz yerin qiyməti dərhal yenilənir.
+          </p>
+        </div>
+
+        <!-- 3. 10-Minute Guaranteed Hold -->
+        <div class="feature-card">
+          <div class="feature-badge-icon icon-emerald-grad" aria-hidden="true">⏱️</div>
+          <h3 class="feature-title" data-i18n="features.holdTitle">10 dəqiqəlik təhlükəsiz tutma</h3>
+          <p class="feature-desc" data-i18n="features.holdDesc">
+            Yer seçəndə o, 10 dəqiqə yalnız sizə ayrılır. Başqası onu ala bilməz.
+          </p>
+        </div>
+
+        <!-- 4. Transparent Pricing -->
+        <div class="feature-card">
+          <div class="feature-badge-icon icon-amber-grad" aria-hidden="true">🏷️</div>
+          <h3 class="feature-title" data-i18n="features.pricingTitle">Şəffaf qiymət</h3>
+          <p class="feature-desc" data-i18n="features.pricingDesc">
+            Ödənişdən əvvəl yekun məbləğ görünür. Qiymət dəyişərsə sizə xəbər veririk.
+          </p>
+        </div>
+
+        <!-- 5. Your Trips in One Place -->
+        <div class="feature-card">
+          <div class="feature-badge-icon icon-cyan-grad" aria-hidden="true">📂</div>
+          <h3 class="feature-title" data-i18n="features.tripsTitle">Biletləriniz bir yerdə</h3>
+          <p class="feature-desc" data-i18n="features.tripsDesc">
+            Gələcək və keçmiş səfərləriniz, PNR ilə sürətli yoxlama.
+          </p>
+        </div>
+
+        <!-- 6. Clear Cancellation Policy -->
+        <div class="feature-card">
+          <div class="feature-badge-icon icon-rose-grad" aria-hidden="true">🔄</div>
+          <h3 class="feature-title" data-i18n="features.cancelTitle">Aydın ləğv qaydaları</h3>
+          <p class="feature-desc" data-i18n="features.cancelDesc">
+            Uçuşdan 24 saatdan çox əvvəl ləğv: tam qaytarma. Daha az qaldıqda: 50%.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- "Necə İşləyir?" (How It Works - 4 Numbered Steps) -->
+  <section class="how-it-works-section" id="how-it-works">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag" data-i18n="howItWorks.tag">Proses</span>
+        <h2 class="section-title" data-i18n="howItWorks.title">Necə İşləyir?</h2>
+        <p class="section-subtitle" data-i18n="howItWorks.subtitle">4 sadə addımda biletinizi sifariş edin</p>
+      </div>
+
+      <div class="steps-grid">
+        <!-- Step 1 -->
+        <div class="step-card">
+          <div class="step-number" aria-hidden="true">1</div>
+          <div class="step-icon" aria-hidden="true">🔍</div>
+          <h3 class="step-title" data-i18n="howItWorks.step1Title">1. Axtarın</h3>
+          <p class="step-desc" data-i18n="howItWorks.step1Desc">Səslə və ya forma ilə istədiyiniz reysi və tarixi dərhal tapın.</p>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="step-card">
+          <div class="step-number" aria-hidden="true">2</div>
+          <div class="step-icon" aria-hidden="true">💺</div>
+          <h3 class="step-title" data-i18n="howItWorks.step2Title">2. Yerinizi seçin</h3>
+          <p class="step-desc" data-i18n="howItWorks.step2Desc">Kabin sxemində pəncərə və ya keçid yerinizi seçin və 10 dəqiqə kilidləyin.</p>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="step-card">
+          <div class="step-number" aria-hidden="true">3</div>
+          <div class="step-icon" aria-hidden="true">💳</div>
+          <h3 class="step-title" data-i18n="howItWorks.step3Title">3. Ödəyin</h3>
+          <p class="step-desc" data-i18n="howItWorks.step3Desc">Təhlükəsiz simulyasiya edilmiş kart ödənişi ilə rezervasiyanı tamamlayın.</p>
+        </div>
+
+        <!-- Step 4 -->
+        <div class="step-card">
+          <div class="step-number" aria-hidden="true">4</div>
+          <div class="step-icon" aria-hidden="true">🎟️</div>
+          <h3 class="step-title" data-i18n="howItWorks.step4Title">4. PNR kodunuzu alın</h3>
+          <p class="step-desc" data-i18n="howItWorks.step4Desc">6 simvollu unikal rezervasiya kodunuzu alın və istənilən vaxt idarə edin.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ Section (Native <details>/<summary> - Zero JS Required) -->
+  <section class="landing-faq-section" id="landing-faq">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag" data-i18n="faqSection.tag">Məlumat</span>
+        <h2 class="section-title" data-i18n="faqSection.title">Tez-tez Verilən Suallar</h2>
+      </div>
+
+      <div class="landing-faq-accordion">
+        <!-- FAQ 1: 10-Minute Hold -->
+        <details class="faq-item" open>
+          <summary class="faq-summary">
+            <span class="faq-question" data-i18n="faqSection.q1">10 dəqiqəlik hold nədir?</span>
+            <span class="faq-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="faq-content">
+            <p data-i18n="faqSection.a1">Oturacaq seçdiyiniz andan etibarən o, 10 dəqiqə ərzində yalnız sizin üçün kilidlənir. Bu müddətdə başqa heç bir istifadəçi həmin yeri ala və ya bloklaya bilməz.</p>
+          </div>
+        </details>
+
+        <!-- FAQ 2: Cancellation & Refund -->
+        <details class="faq-item">
+          <summary class="faq-summary">
+            <span class="faq-question" data-i18n="faqSection.q2">Biletin ləğvi necə işləyir?</span>
+            <span class="faq-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="faq-content">
+            <p data-i18n="faqSection.a2">Uçuşa 24 saatdan çox qalmış ləğv edildikdə ödəniş 100% tam geri qaytarılır. 24 saatdan az qaldıqda 50% qaytarılır, uçuş başlandıqdan sonra isə qaytarılmır.</p>
+          </div>
+        </details>
+
+        <!-- FAQ 3: Voice Search Support -->
+        <details class="faq-item">
+          <summary class="faq-summary">
+            <span class="faq-question" data-i18n="faqSection.q3">Səsli axtarış hansı brauzerlərdə işləyir?</span>
+            <span class="faq-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="faq-content">
+            <p data-i18n="faqSection.a3">Səsli axtarış W3C Web Speech API standartını dəstəkləyən Google Chrome və müasir Chromium brauzerlərində işləyir. Digər brauzerlərdə axtarışı adi forma vasitəsilə həyata keçirə bilərsiniz.</p>
+          </div>
+        </details>
+
+        <!-- FAQ 4: Payment Simulation -->
+        <details class="faq-item">
+          <summary class="faq-summary">
+            <span class="faq-question" data-i18n="faqSection.q4">Ödənişlər realdır, yoxsa demo?</span>
+            <span class="faq-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="faq-content">
+            <p data-i18n="faqSection.a4">SkyReserve təhsil və nümayiş məqsədli demo sistemdir, bütün ödənişlər simulyasiyadır. Real bank kartınızdan heç bir vəsait çıxılmır.</p>
+          </div>
+        </details>
       </div>
     </div>
   </section>
@@ -235,45 +407,118 @@
       <div class="voice-bar"></div>
     </div>
     <div class="voice-transcript-wrapper">
-      <div class="voice-listening-status" id="voice-status">Dinləyirəm...</div>
-      <div class="voice-live-transcript" id="voice-transcript">Danışın...</div>
+      <div class="voice-listening-status" id="voice-status" data-i18n="voice.listening">Dinləyirəm...</div>
+      <div class="voice-live-transcript" id="voice-transcript" data-i18n="voice.speakPrompt">Danışın...</div>
     </div>
-    <button type="button" class="voice-btn-close" id="btn-voice-cancel" aria-label="Səs qəbulunu dayandır">✕</button>
+    <button type="button" class="voice-btn-close" id="btn-voice-cancel" data-i18n-aria="voice.cancel" aria-label="Səs qəbulunu dayandır">✕</button>
   </aside>
 
-  <!-- Key Highlights -->
-  <main class="container">
-    <section class="features-grid" aria-label="Sistemin üstünlükləri">
-      <div class="feature-card">
-        <span class="feature-icon" aria-hidden="true">🎙️</span>
-        <h3 class="feature-title">Azərbaycanca Səsli Axtarış</h3>
-        <p class="feature-desc">
-          "Bakıdan İstanbula gələn həftəyə 2 bilet" kimi təbii cümlələri anlayan səsli idarəetmə mühərriki.
-        </p>
-      </div>
-
-      <div class="feature-card">
-        <span class="feature-icon" aria-hidden="true">💺</span>
-        <h3 class="feature-title">Canlı Oturacaq Xəritəsi</h3>
-        <p class="feature-desc">
-          SVG əsaslı interaktiv kabin sxemi, real-vaxtda 10 dəqiqəlik oturacaq kilidləmə (hold) və canlı qiymət kalkulyatoru.
-        </p>
-      </div>
-
-      <div class="feature-card">
-        <span class="feature-icon" aria-hidden="true">🔒</span>
-        <h3 class="feature-title">Polad Kimi Concurrency</h3>
-        <p class="feature-desc">
-          Tranzaksional hold idarəetməsi, avtomatik kompensasiya və eyni yerə yarışların 100% qarşısının alınması.
-        </p>
-      </div>
-    </section>
-  </main>
-
-  <!-- Footer -->
+  <!-- Modern 4-Column Luxury Footer (Ref: Design Spec) -->
   <footer class="site-footer">
     <div class="container">
-      <p>&copy; 2026 SkyReserve. Final Project - Code Academy.</p>
+      <div class="footer-grid">
+        <!-- Col 1: Brand & Socials -->
+        <div class="footer-col footer-col-brand">
+          <a href="index.html" class="footer-brand-logo" aria-label="SkyReserve Ana Səhifə" data-i18n-aria="footer.homeAria">
+            <span class="footer-logo-icon" aria-hidden="true">✈️</span>
+            <div class="footer-logo-content">
+              <span class="footer-logo-title">SkyReserve</span>
+              <span class="footer-logo-tagline" data-i18n="footer.tagline">Aviasiya Rezervasiya Platforması</span>
+            </div>
+          </a>
+          <p class="footer-brand-desc" data-i18n="footer.desc">
+            Müasir Web Speech API texnologiyası ilə Azərbaycanın ilk səsli aviasiya rezervasiya platforması.
+          </p>
+          <div class="footer-social-list" aria-label="Sosial şəbəkələr" data-i18n-aria="footer.socialsAria">
+            <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" class="footer-social-btn" aria-label="Facebook" title="Facebook">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+            </a>
+            <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" class="footer-social-btn" aria-label="Twitter / X" title="Twitter / X">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            </a>
+            <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" class="footer-social-btn" aria-label="Instagram" title="Instagram">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+            </a>
+            <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" class="footer-social-btn" aria-label="LinkedIn" title="LinkedIn">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
+            </a>
+            <a href="https://youtube.com" target="_blank" rel="noopener noreferrer" class="footer-social-btn" aria-label="YouTube" title="YouTube">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <!-- Col 2: Quick Links -->
+        <div class="footer-col">
+          <h4 class="footer-heading" data-i18n="footer.quickLinks">Sürətli Keçidlər</h4>
+          <ul class="footer-nav-list">
+            <li><a href="index.html" class="footer-nav-link" data-i18n="footer.linkHome">Əsas Səhifə</a></li>
+            <li><a href="flights.html" class="footer-nav-link" data-i18n="footer.linkFlights">Uçuşlar</a></li>
+            <li><a href="index.html#popular" class="footer-nav-link" data-i18n="footer.linkOffers">Xüsusi Təkliflər</a></li>
+            <li><a href="my-trips.html" class="footer-nav-link" data-i18n="footer.linkMyTrips">Biletlərim</a></li>
+            <li><a href="contact.html" class="footer-nav-link" data-i18n="footer.linkContact">Bizimlə Əlaqə</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 3: Help Center -->
+        <div class="footer-col">
+          <h4 class="footer-heading" data-i18n="footer.helpCenter">Dəstək Mərkəzi</h4>
+          <ul class="footer-nav-list">
+            <li><a href="faq.html#faq" class="footer-nav-link" data-i18n="footer.faq">Tez-tez Verilən Suallar</a></li>
+            <li><a href="faq.html#payment" class="footer-nav-link" data-i18n="footer.payment">Təhlükəsiz Ödəniş</a></li>
+            <li><a href="faq.html#refund" class="footer-nav-link" data-i18n="footer.refund">Biletin Ləğvi və Qaytarılma</a></li>
+            <li><a href="faq.html#hold" class="footer-nav-link" data-i18n="footer.hold">10 Dəqiqəlik Hold Zəmanəti</a></li>
+            <li><a href="terms.html" class="footer-nav-link" data-i18n="footer.terms">İstifadəçi Şərtləri</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 4: Our Newsletter -->
+        <div class="footer-col footer-col-newsletter">
+          <h4 class="footer-heading" data-i18n="footer.newsletter">Xəbər Bülleteni</h4>
+          <p class="footer-newsletter-text" data-i18n="footer.newsletterDesc">
+            Xüsusi təklif və endirimlərdən ilk siz xəbərdar olmaq üçün bülletenimizə abunə olun.
+          </p>
+          <form class="footer-newsletter-pill" id="footer-newsletter-form" novalidate>
+            <input 
+              type="email" 
+              class="newsletter-input" 
+              id="newsletter-email" 
+              placeholder="E-poçt ünvanınızı daxil edin" 
+              data-i18n-placeholder="footer.newsletterPlaceholder" 
+              aria-label="E-poçt ünvanı"
+              data-i18n-aria="footer.emailAria"
+              required 
+            />
+            <button 
+              type="submit" 
+              class="newsletter-submit-btn" 
+              aria-label="Abunə ol" 
+              data-i18n-aria="footer.btnSubscribe" 
+              title="Abunə ol"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+              </svg>
+            </button>
+          </form>
+          <div class="newsletter-feedback" id="newsletter-feedback" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <!-- Bottom Bar -->
+      <div class="footer-bottom-bar">
+        <div class="footer-bottom-left">
+          <p class="footer-copy-text">
+            &copy; 2026 SkyReserve. <span class="footer-demo-tag" data-i18n="footer.demoBadge">Code Academy final layihəsi (demo)</span>
+          </p>
+          <div class="footer-links-dev">
+            <a href="http://localhost:5000/scalar/v1" target="_blank" rel="noopener noreferrer" class="footer-dev-link" data-i18n="footer.apiDocs">API Sənədləri (Scalar)</a>
+            <span class="footer-sep" aria-hidden="true">•</span>
+            <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="footer-dev-link" data-i18n="footer.github">GitHub Repozitoriyası</a>
+          </div>
+        </div>
+        <p class="footer-tech-text" data-i18n="footer.subtitle">Web Speech API &amp; Təmiz Arxitektura</p>
+      </div>
     </div>
   </footer>
 
@@ -282,14 +527,257 @@
 
   <!-- Scripts -->
   <script type="module">
+    import { i18n } from './js/utils/i18n.js';
     import { initNavbar } from './js/components/navbar.js';
-    import { initFlightSearchForm } from './js/components/search-form.js';
+    import { toast } from './js/components/toast.js';
+    import { speechRecognition } from './js/utils/speechRecognition.js';
+    import { parseVoiceSearchQuery } from './js/utils/voiceQueryParser.js';
 
     // Initialize Navbar
     initNavbar('#navbar-container');
 
-    // Initialize Flight Search Form
-    initFlightSearchForm('#flight-search-form');
+    // Initialize Internationalization
+    i18n.init();
+
+    // Helper: tomorrow's date YYYY-MM-DD in Asia/Baku timezone via Intl.DateTimeFormat
+    function getTomorrowBakuStr() {
+      const target = new Date(Date.now() + 86400000);
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Baku',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).format(target);
+    }
+
+    // Wire Sample Search Chips (Plan B / Keyboard & Click Accessible)
+    document.querySelectorAll('.sample-chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const fromId = btn.dataset.fromId;
+        const fromCode = btn.dataset.fromCode;
+        const toId = btn.dataset.toId;
+        const toCode = btn.dataset.toCode;
+        const tomorrow = getTomorrowBakuStr();
+
+        const params = new URLSearchParams({
+          departureAirportId: fromId,
+          arrivalAirportId: toId,
+          originCode: fromCode,
+          destCode: toCode,
+          departureDate: tomorrow,
+          passengersCount: '1',
+          tripType: 'oneway'
+        });
+
+        window.location.href = `flights.html?${params.toString()}`;
+      });
+    });
+
+    // Helper: tomorrow's date fallback
+    function getTomorrowStr() {
+      return getTomorrowBakuStr();
+    }
+
+    // Hero Voice Console Controller
+    const heroVoiceInput = document.getElementById('hero-voice-input');
+    const heroMicBtn = document.getElementById('hero-mic-btn');
+    const heroSearchBtn = document.getElementById('hero-submit-search');
+    const voiceOverlay = document.getElementById('voice-overlay');
+    const voiceStatus = document.getElementById('voice-status');
+    const voiceTranscript = document.getElementById('voice-transcript');
+    const btnVoiceCancel = document.getElementById('btn-voice-cancel');
+
+    function executeSearchFromQuery(query) {
+      if (!query || !query.trim()) {
+        // Fallback default: Baku -> Istanbul
+        window.location.href = `flights.html?departureAirportId=1&arrivalAirportId=2&originCode=GYD&destCode=IST&departureDate=${getTomorrowStr()}&passengersCount=1&tripType=oneway`;
+        return;
+      }
+
+      const parsed = parseVoiceSearchQuery(query);
+
+      // Check same city validation (baki-baki ede bilməyək)
+      if (parsed.origin && parsed.destination && (parsed.origin.id === parsed.destination.id || (parsed.origin.city && parsed.destination.city && parsed.origin.city.toLowerCase() === parsed.destination.city.toLowerCase()))) {
+        toast.error('Çıxış və təyinat eyni şəhər ola bilməz!', 'Səs Qəbulu');
+        if (heroVoiceInput) {
+          heroVoiceInput.style.boxShadow = '0 0 0 3px #ef4444';
+          setTimeout(() => { heroVoiceInput.style.boxShadow = ''; }, 3000);
+        }
+        return;
+      }
+
+      // Check round-trip intent in query
+      const lower = query.toLowerCase();
+      const isRound = lower.includes('ikitərəfli') || lower.includes('ikiterefli') || 
+                      lower.includes('gediş-dönüş') || lower.includes('gedis-donus') || 
+                      lower.includes('qayıt') || lower.includes('qayit') ||
+                      lower.includes('round trip') || lower.includes('two way');
+      const trip = isRound ? 'roundtrip' : 'oneway';
+
+      const originId = parsed.origin ? parsed.origin.id : 1;
+      const originCode = parsed.origin ? parsed.origin.iataCode : 'GYD';
+      const destId = parsed.destination ? parsed.destination.id : 2;
+      const destCode = parsed.destination ? parsed.destination.iataCode : 'IST';
+      const depDate = parsed.date || getTomorrowStr();
+      const passengers = parsed.passengers || 1;
+
+      const params = new URLSearchParams({
+        departureAirportId: originId,
+        arrivalAirportId: destId,
+        originCode,
+        destCode,
+        departureDate: depDate,
+        passengersCount: passengers,
+        tripType: trip
+      });
+
+      if (trip === 'roundtrip') {
+        const retD = new Date(depDate + 'T00:00:00');
+        retD.setDate(retD.getDate() + 3);
+        const y = retD.getFullYear();
+        const m = String(retD.getMonth() + 1).padStart(2, '0');
+        const d = String(retD.getDate()).padStart(2, '0');
+        params.set('returnDate', `${y}-${m}-${d}`);
+      }
+
+      toast.success(`Axtarışa keçid edilir: ${parsed.origin?.city || 'Bakı'} ➔ ${parsed.destination?.city || 'İstanbul'}`, 'SkyReserve');
+      setTimeout(() => {
+        window.location.href = `flights.html?${params.toString()}`;
+      }, 500);
+    }
+
+    // Voice recognition trigger
+    if (heroMicBtn) {
+      heroMicBtn.addEventListener('click', () => {
+        if (!speechRecognition.isSupported) {
+          toast.warning('Brauzeriniz Web Speech API dəstəkləmir. Chrome və ya Edge tövsiyə olunur.', 'Səs Dəstəyi');
+          return;
+        }
+
+        heroMicBtn.classList.add('is-listening');
+        if (voiceOverlay) voiceOverlay.classList.add('is-visible');
+        if (voiceStatus) voiceStatus.textContent = 'Dinləyirəm...';
+        if (voiceTranscript) voiceTranscript.textContent = 'Danışın...';
+
+        speechRecognition.start({
+          continuous: false,
+          interimResults: true,
+          onStart: () => {},
+          onResult: (transcript, isFinal) => {
+            if (heroVoiceInput) heroVoiceInput.value = transcript;
+            if (voiceTranscript) voiceTranscript.textContent = transcript;
+
+            if (isFinal) {
+              heroMicBtn.classList.remove('is-listening');
+              if (voiceOverlay) voiceOverlay.classList.remove('is-visible');
+              executeSearchFromQuery(transcript);
+            }
+          },
+          onError: (err) => {
+            heroMicBtn.classList.remove('is-listening');
+            if (voiceOverlay) voiceOverlay.classList.remove('is-visible');
+            toast.error(err, 'Səs Xətası');
+          },
+          onEnd: () => {
+            heroMicBtn.classList.remove('is-listening');
+            if (voiceOverlay) voiceOverlay.classList.remove('is-visible');
+          }
+        });
+      });
+    }
+
+    if (btnVoiceCancel) {
+      btnVoiceCancel.addEventListener('click', () => {
+        speechRecognition.stop();
+        if (voiceOverlay) voiceOverlay.classList.remove('is-visible');
+        if (heroMicBtn) heroMicBtn.classList.remove('is-listening');
+      });
+    }
+
+    if (heroSearchBtn) {
+      heroSearchBtn.addEventListener('click', () => {
+        const query = heroVoiceInput ? heroVoiceInput.value : '';
+        executeSearchFromQuery(query);
+      });
+    }
+
+    if (heroVoiceInput) {
+      heroVoiceInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          executeSearchFromQuery(heroVoiceInput.value);
+        }
+      });
+    }
+
+    // Smooth scroll for hero scroll-down arrow
+    document.querySelectorAll('a[href="#trust"]').forEach(anchor => {
+      anchor.addEventListener('click', (e) => {
+        e.preventDefault();
+        const target = document.querySelector('#trust');
+        if (target) {
+          const navHeight = 65;
+          const targetY = target.getBoundingClientRect().top + window.pageYOffset - navHeight;
+          window.scrollTo({ top: targetY, behavior: 'smooth' });
+        }
+      });
+    });
+
+    // Popular Route Cards Click -> Direct Navigation to flights.html
+    document.querySelectorAll('.popular-card').forEach((card) => {
+      card.addEventListener('click', (e) => {
+        e.preventDefault();
+        const destId = card.getAttribute('data-dest-id');
+        const destCode = card.getAttribute('data-dest-code');
+        const destCity = card.getAttribute('data-dest-city');
+
+        const params = new URLSearchParams({
+          departureAirportId: '1',
+          originCode: 'GYD',
+          arrivalAirportId: destId,
+          destCode: destCode,
+          departureDate: getTomorrowStr(),
+          passengersCount: '1',
+          tripType: 'oneway'
+        });
+
+        window.location.href = `flights.html?${params.toString()}`;
+      });
+    });
+
+    // Newsletter Subscription Handler
+    const newsletterForm = document.getElementById('footer-newsletter-form');
+    const newsletterEmail = document.getElementById('newsletter-email');
+    const newsletterFeedback = document.getElementById('newsletter-feedback');
+
+    if (newsletterForm && newsletterEmail) {
+      newsletterForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = newsletterEmail.value.trim();
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (!email || !emailRegex.test(email)) {
+          if (newsletterFeedback) {
+            newsletterFeedback.textContent = i18n.t('footer.invalidEmail');
+            newsletterFeedback.className = 'newsletter-feedback is-error';
+          }
+          toast.warning(i18n.t('footer.invalidEmail'), 'Newsletter');
+          newsletterEmail.focus();
+          return;
+        }
+
+        // Success state
+        newsletterEmail.value = '';
+        if (newsletterFeedback) {
+          newsletterFeedback.textContent = i18n.t('footer.subscribedSuccess');
+          newsletterFeedback.className = 'newsletter-feedback is-success';
+          setTimeout(() => {
+            if (newsletterFeedback) newsletterFeedback.textContent = '';
+          }, 5000);
+        }
+        toast.success(i18n.t('footer.subscribedSuccess'), 'SkyReserve');
+      });
+    }
   </script>
 </body>
 </html>

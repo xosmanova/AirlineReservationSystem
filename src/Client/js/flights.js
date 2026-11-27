@@ -9,6 +9,7 @@ import { initNavbar } from './components/navbar.js';
 import { initFlightSearchForm } from './components/search-form.js';
 import { toast } from './components/toast.js';
 import { speechService } from './utils/speechSynthesis.js';
+import { i18n } from './utils/i18n.js';
 
 class FlightResultsApp {
   constructor() {
@@ -17,6 +18,8 @@ class FlightResultsApp {
       departureAirportId: parseInt(this.searchParams.get('departureAirportId') || '1', 10),
       arrivalAirportId: parseInt(this.searchParams.get('arrivalAirportId') || '2', 10),
       departureDate: this.searchParams.get('departureDate') || this.getDefaultDate(),
+      returnDate: this.searchParams.get('returnDate') || '',
+      tripType: this.searchParams.get('tripType') || 'oneway',
       passengersCount: parseInt(this.searchParams.get('passengersCount') || '1', 10),
       airlineId: null,
       maxStops: null,
@@ -35,7 +38,8 @@ class FlightResultsApp {
 
   async init() {
     initNavbar('#navbar-container');
-    initFlightSearchForm('#modify-search-form');
+    initFlightSearchForm('#flight-search-form');
+    i18n.init();
 
     this.bindDOM();
     this.renderSummaryHeader();
@@ -84,7 +88,8 @@ class FlightResultsApp {
     // Mobile filter sidebar toggle
     if (this.btnToggleMobileFilters && this.filtersSidebar) {
       this.btnToggleMobileFilters.addEventListener('click', () => {
-        this.filtersSidebar.classList.toggle('is-open');
+        const isOpen = this.filtersSidebar.classList.toggle('is-open');
+        this.btnToggleMobileFilters.textContent = isOpen ? '✕ Filtrləri gizlət' : '⚙️ Filtrləri göstər';
       });
     }
 
@@ -225,16 +230,25 @@ class FlightResultsApp {
       ? `${destAirport.city} (${destAirport.iataCode})`
       : this.searchParams.get('destCode') || 'Təyinat';
 
+    const isRound = this.state.tripType === 'roundtrip';
+
     if (this.summaryRouteEl) {
       this.summaryRouteEl.innerHTML = `
         <span>${escapeHtml(originText)}</span>
-        <span class="summary-route-arrow" aria-hidden="true">➔</span>
+        <span class="summary-route-arrow" aria-hidden="true">${isRound ? '⇄' : '➔'}</span>
         <span>${escapeHtml(destText)}</span>
+        <span style="font-size: 13px; font-weight: 600; color: ${isRound ? '#38bdf8' : '#94a3b8'}; margin-left: 10px; background: rgba(255,255,255,0.12); padding: 3px 12px; border-radius: 9999px;">
+          ${isRound ? 'İkitərəfli (Round-trip)' : 'Tək istiqamət (One-way)'}
+        </span>
       `;
     }
 
     if (this.summaryDateEl) {
-      this.summaryDateEl.textContent = this.formatDisplayDate(this.state.departureDate);
+      if (isRound && this.state.returnDate) {
+        this.summaryDateEl.textContent = `${this.formatDisplayDate(this.state.departureDate)} ➔ ${this.formatDisplayDate(this.state.returnDate)}`;
+      } else {
+        this.summaryDateEl.textContent = this.formatDisplayDate(this.state.departureDate);
+      }
     }
 
     if (this.summaryPassengersEl) {
@@ -243,31 +257,25 @@ class FlightResultsApp {
   }
 
   populateModifyForm() {
-    const originInput = document.querySelector('#modify-search-form #origin-input');
-    const originId = document.querySelector('#modify-search-form #origin-id');
-    const destInput = document.querySelector('#modify-search-form #dest-input');
-    const destId = document.querySelector('#modify-search-form #dest-id');
-    const dateInput = document.querySelector('#modify-search-form #departure-date');
-    const countInput = document.querySelector('#modify-search-form #passenger-count');
-    const countDisplay = document.querySelector('#modify-search-form #passenger-display');
-
     const origin = this.airports.find(a => a.id === this.state.departureAirportId);
     const dest = this.airports.find(a => a.id === this.state.arrivalAirportId);
 
-    if (origin && originInput && originId) {
-      originInput.value = `${origin.city} (${origin.iataCode})`;
-      originId.value = origin.id;
-    }
-    if (dest && destInput && destId) {
-      destInput.value = `${dest.city} (${dest.iataCode})`;
-      destId.value = dest.id;
-    }
-    if (dateInput) {
-      dateInput.value = this.state.departureDate;
-    }
-    if (countInput && countDisplay) {
-      countInput.value = this.state.passengersCount;
-      countDisplay.textContent = `${this.state.passengersCount} sərnişin`;
+    const formInstance = window.__flightSearchForm;
+    if (formInstance) {
+      formInstance.setTripType(this.state.tripType);
+
+      if (origin) formInstance.originAutocomplete?.setAirport(origin);
+      if (dest) formInstance.destAutocomplete?.setAirport(dest);
+
+      if (formInstance.dateInput) {
+        formInstance.dateInput.value = this.state.departureDate;
+      }
+      if (formInstance.returnDateInput && this.state.returnDate) {
+        formInstance.returnDateInput.value = this.state.returnDate;
+      }
+
+      formInstance.passengers = this.state.passengersCount;
+      formInstance.updateStepperState();
     }
   }
 
@@ -284,48 +292,54 @@ class FlightResultsApp {
         PageSize: this.state.pageSize
       });
 
-      if (this.state.airlineId !== null) {
-        queryParams.set('AirlineId', this.state.airlineId);
-      }
-      if (this.state.maxStops !== null) {
-        queryParams.set('MaxStops', this.state.maxStops);
-      }
-      if (this.state.minPrice !== null) {
-        queryParams.set('MinPrice', this.state.minPrice);
-      }
-      if (this.state.maxPrice !== null) {
-        queryParams.set('MaxPrice', this.state.maxPrice);
-      }
-      if (this.state.sortBy) {
-        queryParams.set('SortBy', this.state.sortBy);
-      }
-      if (this.state.sortDirection) {
-        queryParams.set('SortDirection', this.state.sortDirection);
+      if (this.state.airlineId !== null) queryParams.set('AirlineId', this.state.airlineId);
+      if (this.state.maxStops !== null) queryParams.set('MaxStops', this.state.maxStops);
+      if (this.state.minPrice !== null) queryParams.set('MinPrice', this.state.minPrice);
+      if (this.state.maxPrice !== null) queryParams.set('MaxPrice', this.state.maxPrice);
+      if (this.state.sortBy) queryParams.set('SortBy', this.state.sortBy);
+      if (this.state.sortDirection) queryParams.set('SortDirection', this.state.sortDirection);
+
+      const outboundResponse = await http.get(`${API_CONFIG.ENDPOINTS.FLIGHTS_SEARCH}?${queryParams.toString()}`);
+
+      let returnResponse = null;
+      if (this.state.tripType === 'roundtrip' && this.state.returnDate) {
+        try {
+          const retParams = new URLSearchParams({
+            DepartureAirportId: this.state.arrivalAirportId,
+            ArrivalAirportId: this.state.departureAirportId,
+            DepartureDate: this.state.returnDate,
+            PassengersCount: this.state.passengersCount,
+            Page: 1,
+            PageSize: 10
+          });
+          returnResponse = await http.get(`${API_CONFIG.ENDPOINTS.FLIGHTS_SEARCH}?${retParams.toString()}`);
+        } catch {
+          returnResponse = null;
+        }
       }
 
-      const response = await http.get(`${API_CONFIG.ENDPOINTS.FLIGHTS_SEARCH}?${queryParams.toString()}`);
-      this.renderResults(response);
+      this.renderResults(outboundResponse, returnResponse);
     } catch (err) {
       this.renderError(err.message || 'Uçuşları yükləmək mümkün olmadı.');
     }
   }
 
-  renderResults(pagedResult) {
+  renderResults(pagedResult, returnPagedResult) {
     if (!this.resultsContainer) return;
     this.resultsContainer.innerHTML = '';
 
     const items = pagedResult?.items || [];
     const totalCount = pagedResult?.totalCount || 0;
+    const isRound = this.state.tripType === 'roundtrip';
+    const returnItems = returnPagedResult?.items || [];
 
-    // Update count display and prepare voice announcement
     if (totalCount > 0) {
-      const fromItem = (this.state.page - 1) * this.state.pageSize + 1;
-      const toItem = Math.min(this.state.page * this.state.pageSize, totalCount);
       if (this.resultsCountEl) {
-        this.resultsCountEl.textContent = `${totalCount} reys tapıldı (Göstərilir: ${fromItem}–${toItem})`;
+        this.resultsCountEl.textContent = isRound
+          ? `${totalCount} gediş + ${returnItems.length} qayıdış reysi tapıldı`
+          : `${totalCount} reys tapıldı`;
       }
 
-      // Calculate lowest price for speech announcement
       const prices = items.map(f => f.economyPrice || f.basePrice || 0).filter(p => p > 0);
       const minPrice = prices.length ? Math.min(...prices) : 0;
       this.lastAnnouncement = minPrice > 0
@@ -338,11 +352,63 @@ class FlightResultsApp {
       this.lastAnnouncement = 'Axtarışınıza uyğun heç bir uçuş tapılmadı.';
     }
 
-    // Automatically announce via TTS if voice assistant is active
     if (speechService.isEnabled() && this.lastAnnouncement) {
       speechService.speak(this.lastAnnouncement);
     }
 
+    if (isRound) {
+      // 1. Gediş Reysləri Header
+      const origin = this.airports.find(a => a.id === this.state.departureAirportId);
+      const dest = this.airports.find(a => a.id === this.state.arrivalAirportId);
+
+      const outBanner = document.createElement('div');
+      outBanner.style.cssText = 'display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; padding:12px 18px; background:linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border:1px solid #bae6fd; border-radius:12px;';
+      outBanner.innerHTML = `
+        <span style="font-weight:700; color:#0369a1; font-size:15px;">🛫 1. Gediş Uçuşu: ${origin?.city || 'Bakı'} ➔ ${dest?.city || 'İstanbul'} (${this.formatDisplayDate(this.state.departureDate)})</span>
+        <span style="font-size:12.5px; color:#0284c7; font-weight:700; background:#ffffff; padding:2px 10px; border-radius:9999px;">${items.length} reys</span>
+      `;
+      this.resultsContainer.appendChild(outBanner);
+
+      if (items.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.style.padding = '20px';
+        empty.innerHTML = '<p>Bu tarixdə gediş reysi tapılmadı.</p>';
+        this.resultsContainer.appendChild(empty);
+      } else {
+        items.forEach(flight => {
+          const card = this.createFlightCard(flight, 'Gediş Reysi');
+          this.resultsContainer.appendChild(card);
+        });
+      }
+
+      // 2. Qayıdış Reysləri Header
+      const retBanner = document.createElement('div');
+      retBanner.style.cssText = 'display:flex; align-items:center; justify-content:space-between; margin:28px 0 14px; padding:12px 18px; background:linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); border:1px solid #a7f3d0; border-radius:12px;';
+      retBanner.innerHTML = `
+        <span style="font-weight:700; color:#047857; font-size:15px;">🛬 2. Qayıdış Uçuşu: ${dest?.city || 'İstanbul'} ➔ ${origin?.city || 'Bakı'} (${this.formatDisplayDate(this.state.returnDate || this.state.departureDate)})</span>
+        <span style="font-size:12.5px; color:#059669; font-weight:700; background:#ffffff; padding:2px 10px; border-radius:9999px;">${returnItems.length} reys</span>
+      `;
+      this.resultsContainer.appendChild(retBanner);
+
+      if (returnItems.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.style.padding = '20px';
+        empty.innerHTML = '<p>Bu tarixdə qayıdış reysi tapılmadı.</p>';
+        this.resultsContainer.appendChild(empty);
+      } else {
+        returnItems.forEach(flight => {
+          const card = this.createFlightCard(flight, 'Qayıdış Reysi');
+          this.resultsContainer.appendChild(card);
+        });
+      }
+
+      if (this.paginationContainer) this.paginationContainer.innerHTML = '';
+      return;
+    }
+
+    // Standard One-Way
     if (items.length === 0) {
       this.renderEmpty();
       if (this.paginationContainer) this.paginationContainer.innerHTML = '';
@@ -357,7 +423,7 @@ class FlightResultsApp {
     this.renderPagination(pagedResult);
   }
 
-  createFlightCard(flight) {
+  createFlightCard(flight, segmentLabel = null) {
     const card = document.createElement('div');
     card.className = 'flight-card';
 
@@ -387,6 +453,10 @@ class FlightResultsApp {
       ? `${singlePrice.toFixed(2)} ₼ × ${this.state.passengersCount} sərnişin`
       : 'adam başına';
 
+    const segmentBadgeHtml = segmentLabel
+      ? `<span style="background: ${segmentLabel.includes('Gediş') ? '#e0f2fe' : '#dcfce7'}; color: ${segmentLabel.includes('Gediş') ? '#0284c7' : '#15803d'}; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 9999px; margin-left: 8px;">${segmentLabel}</span>`
+      : '';
+
     card.innerHTML = `
       <div class="flight-card-inner">
         <div class="flight-card-main">
@@ -395,6 +465,7 @@ class FlightResultsApp {
             <span class="airline-logo-badge">${escapeHtml(flight.airline?.code || 'AIR')}</span>
             <span class="airline-name">${escapeHtml(flight.airline?.name || 'Aviaşirkət')}</span>
             <span class="aircraft-model">• ${escapeHtml(flight.flightNumber)} (${escapeHtml(flight.aircraftModel || '')})</span>
+            ${segmentBadgeHtml}
           </div>
 
           <!-- Schedule -->
@@ -574,6 +645,13 @@ class FlightResultsApp {
   }
 
   renderError(msg) {
+    if (this.resultsCountEl) {
+      this.resultsCountEl.textContent = 'Reysləri yükləmək mümkün olmadı';
+    }
+    if (this.airlineFiltersContainer && (!this.airlines || !this.airlines.length)) {
+      this.airlineFiltersContainer.innerHTML = '<span style="font-size: var(--text-xs); color: var(--color-text-muted);">Məlumat yüklənmədi</span>';
+    }
+
     this.resultsContainer.innerHTML = `
       <div class="results-state-card">
         <span class="state-icon" aria-hidden="true">⚠️</span>

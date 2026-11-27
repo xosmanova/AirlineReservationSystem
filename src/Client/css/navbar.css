@@ -26,7 +26,7 @@
   gap: var(--space-2);
   font-size: var(--text-xl);
   font-weight: var(--font-weight-bold);
-  color: var(--color-text-inverse);
+  color: #ffffff;
   text-decoration: none;
   letter-spacing: -0.02em;
 }
@@ -113,9 +113,9 @@
   display: flex;
   flex-direction: column;
   justify-content: space-around;
-  width: 36px;
-  height: 36px;
-  padding: var(--space-2);
+  width: 44px;
+  height: 44px;
+  padding: 10px;
   background: transparent;
   border: none;
   cursor: pointer;
@@ -232,5 +232,89 @@
 
 .btn-voice-assistant-toggle .voice-assistant-icon {
   font-size: 14px;
+}
+
+/* ==========================================================================
+   Language Switcher Pill (Bilingual AZ / EN)
+   ========================================================================== */
+.lang-switch-navbar {
+  display: inline-flex;
+  align-items: center;
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: var(--radius-full);
+  padding: 2px;
+  gap: 2px;
+}
+
+.btn-nav-lang {
+  background: transparent;
+  border: none;
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.btn-nav-lang:hover {
+  color: #ffffff;
+}
+
+.btn-nav-lang.active {
+  background-color: #ffffff;
+  color: #0052cc;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+
+/* ==========================================================================
+   Theme Switcher Button (Ağ / Qara / Light & Dark)
+   ========================================================================== */
+.btn-nav-theme {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: var(--radius-full);
+  padding: 4px 10px;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.btn-nav-theme:hover {
+  background-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.navbar .btn-ghost {
+  color: #ffffff;
+}
+
+.navbar .btn-ghost:hover {
+  color: var(--color-accent);
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.btn-nav-theme .theme-icon {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.btn-nav-theme .theme-label {
+  line-height: 1;
+}
+
+[data-theme="dark"] .navbar {
+  background-color: #060b13;
+  border-bottom: 1px solid #162032;
 }
 
