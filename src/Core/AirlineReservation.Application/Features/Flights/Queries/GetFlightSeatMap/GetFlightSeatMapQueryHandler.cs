@@ -53,7 +53,7 @@ public class GetFlightSeatMapQueryHandler : IRequestHandler<GetFlightSeatMapQuer
             .ThenBy(s => s.ColumnLetter)
             .Select(s =>
             {
-                var resolved = SeatStatusResolver.Resolve(s.Id, seatMapData.OccupiedSeatIds, activeHoldsBySeatId, request.UserId);
+                var resolved = SeatStatusResolver.Resolve(s.Id, seatMapData.OccupiedSeatIds, activeHoldsBySeatId, request.UserId, seatMapData.BlockedSeatIds);
 
                 return new SeatDto
                 {

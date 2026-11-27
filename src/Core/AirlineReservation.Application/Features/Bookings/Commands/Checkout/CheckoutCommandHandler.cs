@@ -105,6 +105,17 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, ApiRespon
                 $"The following seat(s) are already occupied: {string.Join(", ", occupiedInMap)}.");
         }
 
+        var blockedInMap = requestedSeatIds
+            .Where(id => seatMapData.BlockedSeatIds.Contains(id))
+            .Select(id => aircraftSeatsById[id].SeatNumber)
+            .ToList();
+
+        if (blockedInMap.Count > 0)
+        {
+            throw new ConflictException(
+                $"The following seat(s) are blocked: {string.Join(", ", blockedInMap)}.");
+        }
+
         // Step 2: Begin ACID database transaction
         await _unitOfWork.BeginTransactionAsync(cancellationToken);
 

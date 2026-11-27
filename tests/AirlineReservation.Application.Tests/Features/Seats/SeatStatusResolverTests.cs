@@ -82,4 +82,20 @@ public class SeatStatusResolverTests
         Assert.Equal(SeatStatus.Available, result.Status);
         Assert.False(result.HeldByMe);
     }
+
+    [Fact]
+    public void Resolve_WhenSeatBlocked_ShouldReturnBlockedPrecedence()
+    {
+        var occupiedSeatIds = new HashSet<int>();
+        var blockedSeatIds = new HashSet<int> { 25 };
+        var activeHolds = new Dictionary<int, SeatHold>
+        {
+            [25] = new() { SeatId = 25, UserId = TestUserId }
+        };
+
+        var result = SeatStatusResolver.Resolve(25, occupiedSeatIds, activeHolds, TestUserId, blockedSeatIds);
+
+        Assert.Equal(SeatStatus.Blocked, result.Status);
+        Assert.False(result.HeldByMe);
+    }
 }

@@ -21,9 +21,14 @@ public static class SeatStatusResolver
         int seatId,
         IReadOnlySet<int> occupiedTicketSeatIds,
         IReadOnlyDictionary<int, SeatHold> activeHoldsBySeatId,
-        Guid? currentUserId)
+        Guid? currentUserId,
+        IReadOnlySet<int>? blockedSeatIds = null)
     {
-        // 1. Blocked (Future extension hook)
+        // 1. Blocked (FlightSeatBlock)
+        if (blockedSeatIds != null && blockedSeatIds.Contains(seatId))
+        {
+            return new ResolvedSeatStatus(seatId, SeatStatus.Blocked, false);
+        }
 
         // 2. Occupied (Active ticket)
         if (occupiedTicketSeatIds.Contains(seatId))

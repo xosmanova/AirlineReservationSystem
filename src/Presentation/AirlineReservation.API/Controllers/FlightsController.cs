@@ -15,8 +15,11 @@ using AirlineReservation.Application.Features.Flights.Queries.GetFlightRoutes;
 using AirlineReservation.Application.Features.Flights.Queries.GetFlightById;
 using AirlineReservation.Application.Features.Flights.Queries.GetFlightSeatMap;
 using AirlineReservation.Application.Features.Flights.Queries.SearchFlights;
+using AirlineReservation.Application.Features.Seats.Commands.BlockFlightSeat;
 using AirlineReservation.Application.Features.Seats.Commands.CreateSeatHold;
 using AirlineReservation.Application.Features.Seats.Commands.ReleaseSeatHolds;
+using AirlineReservation.Application.Features.Seats.Commands.UnblockFlightSeat;
+using AirlineReservation.Application.Features.Seats.Queries.GetFlightSeatBlocks;
 using AirlineReservation.Application.Features.Seats.Queries.GetFlightSeatStatus;
 using AirlineReservation.Application.Features.Seats.Queries.GetMySeatHolds;
 using Microsoft.AspNetCore.Authorization;
@@ -191,6 +194,7 @@ public class FlightsController : BaseApiController
     /// </summary>
     /// <param name="id">Unique identifier of the flight.</param>
     /// <returns>Standardized ApiResponse containing structured seat map rows.</returns>
+    [HttpGet("{id:int}/seats")]
     [HttpGet("{id:int}/seatmap")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(ApiResponse<SeatMapDto>), StatusCodes.Status200OK)]
@@ -320,6 +324,50 @@ public class FlightsController : BaseApiController
         }
 
         var command = new ReleaseSeatHoldsCommand(id, userId);
+        var result = await Mediator.Send(command);
+        return StatusCode(result.StatusCode, result);
+    }
+
+    /// <summary>
+    /// Retrieves all active operational seat blocks for the specified flight (Admin only).
+    /// </summary>
+    [HttpGet("{id:int}/seats/blocks")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<FlightSeatBlockDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetFlightSeatBlocks(int id)
+    {
+        var result = await Mediator.Send(new GetFlightSeatBlocksQuery(id));
+        return StatusCode(result.StatusCode, result);
+    }
+
+    /// <summary>
+    /// Blocks a specific seat on a flight from passenger booking and holds (Admin only).
+    /// </summary>
+    [HttpPost("{id:int}/seats/{seatId:int}/block")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(ApiResponse<int>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> BlockFlightSeat(int id, int seatId, [FromBody] BlockSeatRequestDto? dto)
+    {
+        var blockedBy = User.FindFirstValue(ClaimTypes.Name) ?? User.FindFirstValue(ClaimTypes.Email) ?? "Admin";
+        var command = new BlockFlightSeatCommand(id, seatId, dto?.Reason, blockedBy);
+        var result = await Mediator.Send(command);
+        return StatusCode(result.StatusCode, result);
+    }
+
+    /// <summary>
+    /// Unblocks a previously blocked seat on a flight, restoring passenger availability (Admin only).
+    /// </summary>
+    [HttpDelete("{id:int}/seats/{seatId:int}/block")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UnblockFlightSeat(int id, int seatId)
+    {
+        var command = new UnblockFlightSeatCommand(id, seatId);
         var result = await Mediator.Send(command);
         return StatusCode(result.StatusCode, result);
     }
