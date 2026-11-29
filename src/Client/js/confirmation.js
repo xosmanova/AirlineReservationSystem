@@ -319,6 +319,10 @@ class ConfirmationApp {
           <td><strong>${idx + 1}</strong></td>
           <td>
             <strong>${this.escapeHtml(ticket.passengerFirstName)} ${this.escapeHtml(ticket.passengerLastName)}</strong>
+            <div style="font-size: 11.5px; color: var(--color-text-muted); margin-top: 3px;">
+              <span>🧳 ${ticket.baggageOption === 'Heavy32' ? 'Baqaj: 32 kq (+45 ₼)' : (ticket.baggageOption === 'Heavy20' ? 'Baqaj: 20 kq (+25 ₼)' : 'Baqaj: Standart')}</span> • 
+              <span>🍽️ ${ticket.mealOption === 'Vegetarian' ? 'Vegetarian (+18 ₼)' : (ticket.mealOption === 'Breakfast' ? 'İsti səhər yeməyi (+15 ₼)' : (ticket.mealOption === 'Halal' ? 'Halal menyu (+15 ₼)' : 'Standart menyu'))}</span>
+            </div>
           </td>
           <td>${this.escapeHtml(ticket.passportNumber)}</td>
           <td>

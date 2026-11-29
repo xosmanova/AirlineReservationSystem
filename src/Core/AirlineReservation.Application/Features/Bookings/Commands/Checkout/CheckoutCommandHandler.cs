@@ -190,7 +190,8 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, ApiRespon
                     $"The following seat(s) are already occupied: {string.Join(", ", occupiedSeatNumbers)}.");
             }
 
-            // Step 6: Price from PricingService. If ExpectedTotalAmount is present and differs -> 409 PriceChanged
+            // Step 6: Price from PricingService with optional baggage and meal ancillaries.
+            // If ExpectedTotalAmount is present and differs -> 409 PriceChanged
             var seatPrices = new Dictionary<int, decimal>();
             decimal totalAmount = 0m;
 
@@ -204,8 +205,11 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, ApiRespon
                     seat.IsAisle,
                     seatMapData.DepartureTimeUtc));
 
-                seatPrices[seat.Id] = breakdown.FinalPrice;
-                totalAmount += breakdown.FinalPrice;
+                decimal ancillaryFee = CalculateAncillaryFee(passenger.BaggageOption, passenger.MealOption);
+                decimal seatFinal = breakdown.FinalPrice + ancillaryFee;
+
+                seatPrices[seat.Id] = seatFinal;
+                totalAmount += seatFinal;
             }
 
             if (request.ExpectedTotalAmount.HasValue && request.ExpectedTotalAmount.Value != totalAmount)
@@ -317,7 +321,7 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, ApiRespon
                         LastName = p.LastName.Trim(),
                         PassportNumber = p.PassportNumber.Trim().ToUpperInvariant(),
                         DateOfBirth = p.DateOfBirth.Date,
-                        Gender = "Other"
+                        Gender = !string.IsNullOrWhiteSpace(p.Gender) ? p.Gender.Trim() : "Other"
                     };
 
                     var ticket = new Ticket
@@ -328,6 +332,8 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, ApiRespon
                         SeatId = seat.Id,
                         Passenger = passenger,
                         Price = seatPrices[seat.Id],
+                        BaggageOption = !string.IsNullOrWhiteSpace(p.BaggageOption) ? p.BaggageOption.Trim() : "Standard",
+                        MealOption = !string.IsNullOrWhiteSpace(p.MealOption) ? p.MealOption.Trim() : "Standard",
                         IsCancelled = false
                     };
 
@@ -401,5 +407,23 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, ApiRespon
         {
             throw;
         }
+    }
+
+    private static decimal CalculateAncillaryFee(string? baggageOption, string? mealOption)
+    {
+        decimal fee = 0m;
+        if (string.Equals(baggageOption, "Heavy20", StringComparison.OrdinalIgnoreCase))
+            fee += 25.00m;
+        else if (string.Equals(baggageOption, "Heavy32", StringComparison.OrdinalIgnoreCase))
+            fee += 45.00m;
+
+        if (string.Equals(mealOption, "Breakfast", StringComparison.OrdinalIgnoreCase))
+            fee += 15.00m;
+        else if (string.Equals(mealOption, "Vegetarian", StringComparison.OrdinalIgnoreCase))
+            fee += 18.00m;
+        else if (string.Equals(mealOption, "Halal", StringComparison.OrdinalIgnoreCase))
+            fee += 15.00m;
+
+        return fee;
     }
 }

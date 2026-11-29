@@ -90,7 +90,9 @@ public class GetBoardingPassQueryHandler : IRequestHandler<GetBoardingPassQuery,
             SeatNumber = seat?.SeatNumber ?? "1A",
             SeatClass = seat?.SeatClass.ToString() ?? "Economy",
             Gate = "B04",
-            Terminal = "T1"
+            Terminal = "T1",
+            BaggageOption = ticket.BaggageOption ?? "Standard",
+            MealOption = ticket.MealOption ?? "Standard"
         };
 
         var pdfBytes = await _boardingPassGenerator.GenerateBoardingPassPdfAsync(model, cancellationToken);

@@ -27,6 +27,8 @@ public class BoardingPassModel
     public string SeatClass { get; set; } = "Economy";
     public string Gate { get; set; } = "B04";
     public string Terminal { get; set; } = "T1";
+    public string BaggageOption { get; set; } = "Standard";
+    public string MealOption { get; set; } = "Standard";
 
     public string QrCodePayload =>
         $"PNR:{PnrCode}|TICKET:{TicketNumber}|FLIGHT:{FlightNumber}|SEAT:{SeatNumber}|PASSENGER:{PassengerName}";

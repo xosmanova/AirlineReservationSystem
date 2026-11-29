@@ -389,10 +389,61 @@ class CheckoutApp {
             <div class="form-error" id="p_dob_error_${seat.seatId}"></div>
           </div>
         </div>
+
+        <div class="form-grid-3 mt-4" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-4); margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px dashed var(--color-border);">
+          <div class="form-group mb-0">
+            <label for="p_gender_${seat.seatId}" class="form-label">Cinsiyyət / Tip</label>
+            <select id="p_gender_${seat.seatId}" class="form-input p-gender-select">
+              <option value="Male">👨 Kişi (Male)</option>
+              <option value="Female">👩 Qadın (Female)</option>
+              <option value="Child">🧒 Uşaq (Child)</option>
+            </select>
+          </div>
+
+          <div class="form-group mb-0">
+            <label for="p_baggage_${seat.seatId}" class="form-label">Baqaj Çəkisi</label>
+            <select id="p_baggage_${seat.seatId}" class="form-input p-ancillary-select" data-seat-id="${seat.seatId}" data-type="baggage">
+              <option value="Standard" data-price="0">Standart (20 kq) — 0 ₼</option>
+              <option value="Heavy20" data-price="25">Əlavə baqaj (+20 kq) — +25 ₼</option>
+              <option value="Heavy32" data-price="45">Maksimum baqaj (+32 kq) — +45 ₼</option>
+            </select>
+          </div>
+
+          <div class="form-group mb-0">
+            <label for="p_meal_${seat.seatId}" class="form-label">Bort Yeməyi</label>
+            <select id="p_meal_${seat.seatId}" class="form-input p-ancillary-select" data-seat-id="${seat.seatId}" data-type="meal">
+              <option value="Standard" data-price="0">Standart qəlyanaltı — 0 ₼</option>
+              <option value="Breakfast" data-price="15">İsti səhər yeməyi — +15 ₼</option>
+              <option value="Vegetarian" data-price="18">Vegetarian menyusu — +18 ₼</option>
+              <option value="Halal" data-price="15">Halal xüsusi menyu — +15 ₼</option>
+            </select>
+          </div>
+        </div>
       `;
 
       this.passengersContainerEl.appendChild(card);
     });
+
+    this.passengersContainerEl.querySelectorAll('.p-ancillary-select').forEach((sel) => {
+      sel.addEventListener('change', () => this.recalculateTotalWithAncillaries());
+    });
+  }
+
+  recalculateTotalWithAncillaries() {
+    let baseTotal = 0;
+    this.heldSeatsList.forEach((s) => {
+      baseTotal += s.price;
+    });
+
+    let ancillaryTotal = 0;
+    document.querySelectorAll('.p-ancillary-select').forEach((sel) => {
+      const opt = sel.selectedOptions[0];
+      const addPrice = parseFloat(opt?.getAttribute('data-price') || '0');
+      ancillaryTotal += addPrice;
+    });
+
+    this.expectedTotalAmount = parseFloat((baseTotal + ancillaryTotal).toFixed(2));
+    this.renderOrderSummary();
   }
 
   prefillContactInfo() {
@@ -583,6 +634,9 @@ class CheckoutApp {
         const ln = document.getElementById(`p_last_name_${seat.seatId}`)?.value.trim() || '';
         const pass = document.getElementById(`p_passport_${seat.seatId}`)?.value.trim().toUpperCase() || '';
         const dob = document.getElementById(`p_dob_${seat.seatId}`)?.value || '';
+        const gender = document.getElementById(`p_gender_${seat.seatId}`)?.value || 'Male';
+        const baggage = document.getElementById(`p_baggage_${seat.seatId}`)?.value || 'Standard';
+        const meal = document.getElementById(`p_meal_${seat.seatId}`)?.value || 'Standard';
 
         return {
           seatId: seat.seatId,
@@ -590,6 +644,9 @@ class CheckoutApp {
           lastName: ln,
           passportNumber: pass,
           dateOfBirth: new Date(dob + 'T00:00:00Z').toISOString(),
+          gender: gender,
+          baggageOption: baggage,
+          mealOption: meal,
           email: this.contactEmailEl?.value.trim() || '',
           phoneNumber: this.contactPhoneEl?.value.trim() || ''
         };

@@ -475,7 +475,13 @@ class MyTripsApp {
       return `
         <tr>
           <td><strong>${idx + 1}</strong></td>
-          <td><strong>${this.escapeHtml(t.passengerFirstName)} ${this.escapeHtml(t.passengerLastName)}</strong></td>
+          <td>
+            <strong>${this.escapeHtml(t.passengerFirstName)} ${this.escapeHtml(t.passengerLastName)}</strong>
+            <div style="font-size: 11px; color: var(--color-text-muted);">
+              <span>🧳 ${t.baggageOption === 'Heavy32' ? '32 kq' : (t.baggageOption === 'Heavy20' ? '20 kq (+)' : 'Standart')}</span> • 
+              <span>🍽️ ${t.mealOption === 'Vegetarian' ? 'Vegetarian' : (t.mealOption === 'Breakfast' ? 'Səhər' : (t.mealOption === 'Halal' ? 'Halal' : 'Standart'))}</span>
+            </div>
+          </td>
           <td>${this.escapeHtml(t.passportNumber || '---')}</td>
           <td><span class="seat-pill">${this.escapeHtml(t.seatNumber)}</span></td>
           <td>${classAz}</td>

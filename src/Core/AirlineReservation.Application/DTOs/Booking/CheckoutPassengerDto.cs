@@ -12,4 +12,7 @@ public class CheckoutPassengerDto
     public int SeatId { get; set; }
     public string? Email { get; set; }
     public string? PhoneNumber { get; set; }
+    public string? Gender { get; set; } = "Male";
+    public string? BaggageOption { get; set; } = "Standard";
+    public string? MealOption { get; set; } = "Standard";
 }
