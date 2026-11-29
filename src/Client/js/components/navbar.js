@@ -90,10 +90,18 @@ export class NavbarComponent {
     this.container.innerHTML = `
       <header class="navbar">
         <div class="container">
-          <a href="index.html" class="navbar-brand">
-            <span class="plane-icon" aria-hidden="true">✈️</span>
-            <span>SkyReserve</span>
-          </a>
+          <div style="display: flex; align-items: center; gap: var(--space-6);">
+            <a href="index.html" class="navbar-brand">
+              <span class="plane-icon" aria-hidden="true">✈️</span>
+              <span>SkyReserve</span>
+            </a>
+
+            <nav class="navbar-nav d-none d-md-flex" style="display: flex; gap: var(--space-4); align-items: center;">
+              <a href="flights.html" class="nav-link">${i18n.t('nav.flights')}</a>
+              <a href="tracking.html" class="nav-link">${i18n.t('nav.tracking')}</a>
+              <a href="my-trips.html" class="nav-link">${i18n.t('nav.myTrips')}</a>
+            </nav>
+          </div>
 
           <div class="navbar-auth">
             ${langSwitchHtml}
@@ -110,6 +118,12 @@ export class NavbarComponent {
         </div>
 
         <div class="navbar-drawer" id="navbar-drawer" aria-hidden="true">
+          <nav class="drawer-nav" style="display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-4);">
+            <a href="flights.html" class="nav-link" style="color: #ffffff; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 15px;">✈️ ${i18n.t('nav.flights')}</a>
+            <a href="tracking.html" class="nav-link" style="color: #ffffff; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 15px;">🌍 ${i18n.t('nav.tracking')}</a>
+            <a href="my-trips.html" class="nav-link" style="color: #ffffff; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 15px;">🎫 ${i18n.t('nav.myTrips')}</a>
+          </nav>
+
           <div class="drawer-auth">
             <div style="display: flex; gap: var(--space-2); align-items: center;">
               ${langSwitchHtml}

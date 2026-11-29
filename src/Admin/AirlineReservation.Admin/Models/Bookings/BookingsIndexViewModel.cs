@@ -13,4 +13,9 @@ public class BookingsIndexViewModel
     public DateTime? FromDate { get; set; }
     public DateTime? ToDate { get; set; }
     public PaginationModel Pagination { get; set; } = new();
+
+    public int TotalCount => Pagination.TotalItems;
+    public int ConfirmedCount { get; set; }
+    public int CancelledCount { get; set; }
+    public decimal TotalRevenue { get; set; }
 }

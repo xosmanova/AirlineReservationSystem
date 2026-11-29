@@ -359,9 +359,9 @@ Format: **Branch**, **Tapşırıqlar**, **Commit-lər**, **Bitmə meyarı**. Hə
 
 ### Gün 35: Bonus: canlı izləmə (seçim) və ya bufer
 **Branch:** `feat/live-tracking`
-- [ ] **Seçim A (tövsiyə):** `f = (indi − çıxış) / (gəliş − çıxış)`, böyük dairə qövsü, istiqamət, hündürlük profili, ETA. API `GET /api/v1/tracking/flights/{id}`, Leaflet + OSM, 5 san polling (`visibilitychange` ilə dayanır), "fokuslan" düyməsi, statusu səslə oxu. Aeroport koordinatları tələb olunur (bazada yoxdursa Airport-a `Latitude/Longitude` + migration)
-- [ ] `GeoMath` və `TrackingService` `TimeProvider` ilə unit testlidir; admin "demo reys" (çıxış = indi − 1 saat)
-- [ ] **Seçim B:** gecikmiş işləri bitir (bufer)
+- [x] **Seçim A (tövsiyə):** `f = (indi − çıxış) / (gəliş − çıxış)`, böyük dairə qövsü, istiqamət, hündürlük profili, ETA. API `GET /api/v1/tracking/flights/{id}`, Leaflet + OSM, 5 san polling (`visibilitychange` ilə dayanır), "fokuslan" düyməsi, statusu səslə oxu. Aeroport koordinatları tələb olunur (bazada yoxdursa Airport-a `Latitude/Longitude` + migration)
+- [x] `GeoMath` və `TrackingService` `TimeProvider` ilə unit testlidir; admin "demo reys" (çıxış = indi − 1 saat)
+- [x] **Seçim B:** gecikmiş işləri bitir (bufer) və biznes qaydaları təkmilləşdirmələri (pilləli cərimə, admin KPI kartları, CSV export)
 **Bitmə meyarı:** demo reysində təyyarə xəritədə hərəkət edir. Gecikmə olarsa kəs, bufer kimi istifadə et. `v0.4-features` tag-i.
 
 ### Gün 36: Test və təhlükəsizlik günü

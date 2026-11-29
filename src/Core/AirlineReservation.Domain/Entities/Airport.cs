@@ -15,6 +15,9 @@ public class Airport : BaseEntity
     /// </summary>
     public string? Aliases { get; set; }
 
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
+
     // Navigation properties
     public ICollection<Flight> DepartingFlights { get; set; } = [];
     public ICollection<Flight> ArrivingFlights { get; set; } = [];

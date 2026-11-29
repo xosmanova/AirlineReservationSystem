@@ -84,7 +84,7 @@ public class BookingCancellationIntegrationTests : IClassFixture<CustomWebApplic
         context.Seats.AddRange(seats);
         await context.SaveChangesAsync();
 
-        var departureTime = _factory.Clock.GetUtcNow().UtcDateTime.AddDays(5);
+        var departureTime = _factory.Clock.GetUtcNow().UtcDateTime.AddDays(35);
         var flight = new Flight
         {
             FlightNumber = $"J2-{Random.Shared.Next(1000, 9999)}",
@@ -238,7 +238,7 @@ public class BookingCancellationIntegrationTests : IClassFixture<CustomWebApplic
     }
 
     [Fact]
-    public async Task CancelBooking_Within24HoursOfDeparture_CancelsWith50PercentRefund()
+    public async Task CancelBooking_Between7And14DaysBeforeDeparture_CancelsWith50PercentRefund()
     {
         var targetSeat = _testSeats[1];
         var (user, token) = await CreateUserAndTokenAsync("cancel_partial@airline.test");
@@ -250,12 +250,12 @@ public class BookingCancellationIntegrationTests : IClassFixture<CustomWebApplic
         var checkoutResult = await CreateBookingViaCheckoutAsync(client, _testFlightId, targetSeat.Id);
         var bookingId = checkoutResult.BookingId;
 
-        // Advance factory clock to within 12 hours before flight departure
+        // Advance factory clock to within 10 days before flight departure (50% refund tier: 7 to 14 days)
         using (var scope = _factory.Services.CreateScope())
         {
             var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var flight = await context.Flights.FindAsync(_testFlightId);
-            _factory.Clock.SetUtcNow(new DateTimeOffset(flight!.DepartureTimeUtc.AddHours(-12), TimeSpan.Zero));
+            _factory.Clock.SetUtcNow(new DateTimeOffset(flight!.DepartureTimeUtc.AddDays(-10), TimeSpan.Zero));
         }
 
         // Refresh token for user at new clock time so authentication remains valid

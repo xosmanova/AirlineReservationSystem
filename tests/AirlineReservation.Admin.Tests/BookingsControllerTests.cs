@@ -374,4 +374,101 @@ public class BookingsControllerTests
         Assert.Equal(42, redirect.RouteValues?["id"]);
         Assert.NotNull(controller.TempData["ErrorMessage"]);
     }
+
+    [Fact]
+    public async Task Index_Calculates_Kpi_Card_Metrics()
+    {
+        // Arrange
+        var pagedBookings = new PagedBookingsViewModel
+        {
+            Items =
+            [
+                new AdminBookingItemViewModel
+                {
+                    Id = 1,
+                    PnrCode = "PNR01",
+                    Status = "Confirmed",
+                    TotalAmount = 300m
+                },
+                new AdminBookingItemViewModel
+                {
+                    Id = 2,
+                    PnrCode = "PNR02",
+                    Status = "Cancelled",
+                    TotalAmount = 150m,
+                    RefundAmount = 90m
+                }
+            ],
+            TotalCount = 2,
+            Page = 1,
+            PageSize = 10
+        };
+
+        var apiResponse = new ApiResponse<PagedBookingsViewModel>(true, "Success", pagedBookings, 200);
+        var (controller, _) = CreateController(apiResponse);
+
+        // Act
+        var result = await controller.Index(null, null, null, null, 1);
+
+        // Assert
+        var viewResult = Assert.IsType<ViewResult>(result);
+        var model = Assert.IsType<BookingsIndexViewModel>(viewResult.Model);
+
+        Assert.Equal(2, model.TotalCount);
+        Assert.Equal(1, model.ConfirmedCount);
+        Assert.Equal(1, model.CancelledCount);
+        Assert.Equal(300m, model.TotalRevenue);
+    }
+
+    [Fact]
+    public async Task ExportCsv_Returns_FileContentResult_With_Csv_Data()
+    {
+        // Arrange
+        var pagedBookings = new PagedBookingsViewModel
+        {
+            Items =
+            [
+                new AdminBookingItemViewModel
+                {
+                    Id = 1,
+                    PnrCode = "AZ78KD",
+                    FlightNumber = "J2-101",
+                    AirlineName = "AZAL",
+                    DepartureAirportCode = "GYD",
+                    ArrivalAirportCode = "IST",
+                    DepartureTimeUtc = new DateTime(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc),
+                    PassengerCount = 1,
+                    PassengerNames = "Ali Aliyev",
+                    ContactEmail = "ali@example.com",
+                    ContactPhone = "+994501234567",
+                    TotalAmount = 250.50m,
+                    RefundAmount = null,
+                    Status = "Confirmed",
+                    CreatedAtUtc = new DateTime(2026, 11, 20, 15, 30, 0, DateTimeKind.Utc)
+                }
+            ],
+            TotalCount = 1,
+            Page = 1,
+            PageSize = 5000
+        };
+
+        var apiResponse = new ApiResponse<PagedBookingsViewModel>(true, "Success", pagedBookings, 200);
+        var (controller, client) = CreateController(apiResponse);
+
+        // Act
+        var result = await controller.ExportCsv("AZ78KD", "Confirmed", null, null);
+
+        // Assert
+        var fileResult = Assert.IsType<FileContentResult>(result);
+        Assert.Equal("text/csv", fileResult.ContentType);
+        Assert.StartsWith("Rezervasiyalar_", fileResult.FileDownloadName);
+        Assert.EndsWith(".csv", fileResult.FileDownloadName);
+
+        var csvContent = System.Text.Encoding.UTF8.GetString(fileResult.FileContents);
+        Assert.Contains("PNR,Reys,Hava Yolu", csvContent);
+        Assert.Contains("\"AZ78KD\"", csvContent);
+        Assert.Contains("\"J2-101\"", csvContent);
+        Assert.Contains("250.50", csvContent);
+        Assert.Contains("/api/v1/bookings?pageNumber=1&pageSize=5000&search=AZ78KD&status=Confirmed", client.LastEndpoint);
+    }
 }

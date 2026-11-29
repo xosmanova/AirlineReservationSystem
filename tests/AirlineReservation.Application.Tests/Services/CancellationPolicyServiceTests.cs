@@ -12,13 +12,12 @@ public class CancellationPolicyServiceTests
     private static readonly DateTime FixedNowUtc = new(2026, 11, 10, 12, 0, 0, DateTimeKind.Utc);
 
     [Theory]
-    [InlineData(24.01)]  // 24 hours and 36 seconds
-    [InlineData(25.0)]   // 25 hours
-    [InlineData(48.0)]   // 2 days
-    [InlineData(168.0)]  // 7 days
-    public void CalculateRefund_MoreThan24HoursBeforeDeparture_Returns100PercentRefund(double hoursAhead)
+    [InlineData(31.0)]   // 31 days
+    [InlineData(45.0)]   // 45 days
+    [InlineData(60.0)]   // 60 days
+    public void CalculateRefund_MoreThan30DaysBeforeDeparture_Returns100PercentRefund(double daysAhead)
     {
-        var departureTimeUtc = FixedNowUtc.AddHours(hoursAhead);
+        var departureTimeUtc = FixedNowUtc.AddDays(daysAhead);
         decimal totalAmount = 200.00m;
 
         var result = _sut.CalculateRefund(totalAmount, departureTimeUtc, FixedNowUtc);
@@ -30,27 +29,84 @@ public class CancellationPolicyServiceTests
         Assert.Contains("100%", result.Reason);
     }
 
-    [Fact]
-    public void CalculateRefund_Exactly24HoursBeforeDeparture_Returns50PercentRefund()
+    [Theory]
+    [InlineData(21.0)]   // 21 days
+    [InlineData(25.0)]   // 25 days
+    [InlineData(30.0)]   // exactly 30 days
+    public void CalculateRefund_Between20And30DaysBeforeDeparture_Returns80PercentRefund(double daysAhead)
     {
-        var departureTimeUtc = FixedNowUtc.AddHours(24);
-        decimal totalAmount = 150.00m;
+        var departureTimeUtc = FixedNowUtc.AddDays(daysAhead);
+        decimal totalAmount = 200.00m;
+
+        var result = _sut.CalculateRefund(totalAmount, departureTimeUtc, FixedNowUtc);
+
+        Assert.True(result.CanCancel);
+        Assert.Equal(80m, result.RefundPercentage);
+        Assert.Equal(160.00m, result.RefundAmount);
+        Assert.Equal(40.00m, result.PenaltyAmount);
+        Assert.Contains("80%", result.Reason);
+    }
+
+    [Theory]
+    [InlineData(15.0)]   // 15 days
+    [InlineData(18.0)]   // 18 days
+    [InlineData(20.0)]   // exactly 20 days
+    public void CalculateRefund_Between14And20DaysBeforeDeparture_Returns60PercentRefund(double daysAhead)
+    {
+        var departureTimeUtc = FixedNowUtc.AddDays(daysAhead);
+        decimal totalAmount = 200.00m;
+
+        var result = _sut.CalculateRefund(totalAmount, departureTimeUtc, FixedNowUtc);
+
+        Assert.True(result.CanCancel);
+        Assert.Equal(60m, result.RefundPercentage);
+        Assert.Equal(120.00m, result.RefundAmount);
+        Assert.Equal(80.00m, result.PenaltyAmount);
+        Assert.Contains("60%", result.Reason);
+    }
+
+    [Theory]
+    [InlineData(8.0)]    // 8 days
+    [InlineData(10.0)]   // 10 days
+    [InlineData(14.0)]   // exactly 14 days
+    public void CalculateRefund_Between7And14DaysBeforeDeparture_Returns50PercentRefund(double daysAhead)
+    {
+        var departureTimeUtc = FixedNowUtc.AddDays(daysAhead);
+        decimal totalAmount = 200.00m;
 
         var result = _sut.CalculateRefund(totalAmount, departureTimeUtc, FixedNowUtc);
 
         Assert.True(result.CanCancel);
         Assert.Equal(50m, result.RefundPercentage);
-        Assert.Equal(75.00m, result.RefundAmount);
-        Assert.Equal(75.00m, result.PenaltyAmount);
+        Assert.Equal(100.00m, result.RefundAmount);
+        Assert.Equal(100.00m, result.PenaltyAmount);
         Assert.Contains("50%", result.Reason);
     }
 
     [Theory]
-    [InlineData(23.99)]  // 23 hours 59 minutes
+    [InlineData(2.0)]    // 2 days
+    [InlineData(4.0)]    // 4 days
+    [InlineData(7.0)]    // exactly 7 days
+    public void CalculateRefund_Between1And7DaysBeforeDeparture_Returns40PercentRefund(double daysAhead)
+    {
+        var departureTimeUtc = FixedNowUtc.AddDays(daysAhead);
+        decimal totalAmount = 200.00m;
+
+        var result = _sut.CalculateRefund(totalAmount, departureTimeUtc, FixedNowUtc);
+
+        Assert.True(result.CanCancel);
+        Assert.Equal(40m, result.RefundPercentage);
+        Assert.Equal(80.00m, result.RefundAmount);
+        Assert.Equal(120.00m, result.PenaltyAmount);
+        Assert.Contains("40%", result.Reason);
+    }
+
+    [Theory]
+    [InlineData(24.0)]   // exactly 24 hours
     [InlineData(12.0)]   // 12 hours
     [InlineData(2.0)]    // 2 hours
     [InlineData(0.01)]   // 36 seconds before departure
-    public void CalculateRefund_LessThan24HoursBeforeDeparture_Returns50PercentRefund(double hoursAhead)
+    public void CalculateRefund_LessThanOrEqualTo24HoursBeforeDeparture_Returns20PercentRefund(double hoursAhead)
     {
         var departureTimeUtc = FixedNowUtc.AddHours(hoursAhead);
         decimal totalAmount = 300.00m;
@@ -58,10 +114,10 @@ public class CancellationPolicyServiceTests
         var result = _sut.CalculateRefund(totalAmount, departureTimeUtc, FixedNowUtc);
 
         Assert.True(result.CanCancel);
-        Assert.Equal(50m, result.RefundPercentage);
-        Assert.Equal(150.00m, result.RefundAmount);
-        Assert.Equal(150.00m, result.PenaltyAmount);
-        Assert.Contains("50%", result.Reason);
+        Assert.Equal(20m, result.RefundPercentage);
+        Assert.Equal(60.00m, result.RefundAmount);
+        Assert.Equal(240.00m, result.PenaltyAmount);
+        Assert.Contains("20%", result.Reason);
     }
 
     [Fact]
@@ -96,7 +152,7 @@ public class CancellationPolicyServiceTests
     [Fact]
     public void CalculateRefund_OddAmountFiftyPercent_RoundsCentAccuratelyAndSumsToTotal()
     {
-        var departureTimeUtc = FixedNowUtc.AddHours(10);
+        var departureTimeUtc = FixedNowUtc.AddDays(10);
         decimal totalAmount = 125.75m;
 
         var result = _sut.CalculateRefund(totalAmount, departureTimeUtc, FixedNowUtc);

@@ -16,4 +16,7 @@ public class AirportDto
     /// Comma-separated alternative names, localized city spellings, or aliases for search (e.g. Baku,Bakı,Baki,Баку).
     /// </summary>
     public string? Aliases { get; set; }
+
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
 }
