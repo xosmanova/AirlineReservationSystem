@@ -7,6 +7,7 @@ using AirlineReservation.Application.Features.Bookings.Commands.CancelBooking;
 using AirlineReservation.Application.Features.Bookings.Commands.Checkout;
 using AirlineReservation.Application.Features.Bookings.Queries.CancelBookingPreview;
 using AirlineReservation.Application.Features.Bookings.Queries.GetAdminBookings;
+using AirlineReservation.Application.Features.Bookings.Queries.GetBoardingPass;
 using AirlineReservation.Application.Features.Bookings.Queries.GetBookingById;
 using AirlineReservation.Application.Features.Bookings.Queries.GetBookingByPnr;
 using AirlineReservation.Application.Features.Bookings.Queries.GetBookingQuote;
@@ -225,6 +226,33 @@ public class BookingsController : BaseApiController
         var (userId, isAdmin) = GetCurrentUserContext();
         var result = await Mediator.Send(new CancelBookingCommand(id, userId, isAdmin), cancellationToken);
         return StatusCode(result.StatusCode, result);
+    }
+
+    /// <summary>
+    /// Generates and downloads a PDF boarding pass with QR code for a confirmed booking.
+    /// Authorized for the booking owner or an administrator.
+    /// </summary>
+    [HttpGet("{id:int}/boarding-pass")]
+    [Authorize]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetBoardingPass(
+        [FromRoute] int id,
+        [FromQuery] int? ticketId,
+        CancellationToken cancellationToken)
+    {
+        var (userId, isAdmin) = GetCurrentUserContext();
+        var query = new GetBoardingPassQuery(id, ticketId, userId, isAdmin);
+        var response = await Mediator.Send(query, cancellationToken);
+
+        if (response.Data == null)
+        {
+            return NotFound(ApiResponse.FailureResult("Boarding pass could not be generated.", statusCode: StatusCodes.Status404NotFound));
+        }
+
+        return File(response.Data.FileBytes, response.Data.ContentType, response.Data.FileName);
     }
 
     private (Guid UserId, bool IsAdmin) GetCurrentUserContext()

@@ -169,4 +169,33 @@ public class BookingsController : Controller
 
         return RedirectToAction(nameof(Details), new { id });
     }
+
+    [HttpGet]
+    public async Task<IActionResult> BoardingPass(int id, int? ticketId)
+    {
+        var endpoint = $"/api/v1/bookings/{id}/boarding-pass{(ticketId.HasValue ? $"?ticketId={ticketId.Value}" : "")}";
+        try
+        {
+            var response = await _apiClient.GetRawAsync(endpoint);
+            if (!response.IsSuccessStatusCode)
+            {
+                TempData["ErrorMessage"] = "Boarding pass əldə edilə bilmədi (rezervasiya təsdiqlənməyib və ya tapılmadı).";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            var bytes = await response.Content.ReadAsByteArrayAsync();
+            var contentType = response.Content.Headers.ContentType?.MediaType ?? "application/pdf";
+            var fileName = response.Content.Headers.ContentDisposition?.FileNameStar
+                ?? response.Content.Headers.ContentDisposition?.FileName
+                ?? $"boarding-pass-booking-{id}.pdf";
+
+            return File(bytes, contentType, fileName.Trim('"'));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to download boarding pass for booking {BookingId}", id);
+            TempData["ErrorMessage"] = $"Boarding pass yüklənərkən xəta baş verdi: {ex.Message}";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+    }
 }

@@ -6,7 +6,7 @@
 
 import { initNavbar } from './components/navbar.js';
 import { toast } from './components/toast.js';
-import { http } from './api/http.js';
+import { http, downloadFile } from './api/http.js';
 import { API_CONFIG } from './api/config.js';
 import { auth } from './auth.js';
 import { speechService } from './utils/speechSynthesis.js';
@@ -61,8 +61,9 @@ class ConfirmationApp {
     this.contactEmailDisplayEl = document.getElementById('contact-email-display');
     this.contactPhoneDisplayEl = document.getElementById('contact-phone-display');
 
-    // Print Button
+    // Print & Download Buttons
     this.btnPrintTicketEl = document.getElementById('btn-print-ticket');
+    this.btnDownloadBoardingPassEl = document.getElementById('btn-download-boarding-pass');
   }
 
   async init() {
@@ -105,6 +106,28 @@ class ConfirmationApp {
     if (this.btnPrintTicketEl) {
       this.btnPrintTicketEl.addEventListener('click', () => {
         window.print();
+      });
+    }
+
+    // Boarding Pass Download handler
+    if (this.btnDownloadBoardingPassEl) {
+      this.btnDownloadBoardingPassEl.addEventListener('click', () => {
+        if (this.bookingData && this.bookingData.id) {
+          this.downloadBoardingPass(this.bookingData.id, this.btnDownloadBoardingPassEl);
+        } else {
+          toast.error('Rezervasiya məlumatları tam yüklənməyib.');
+        }
+      });
+    }
+
+    // Ticket Boarding Pass delegation
+    if (this.passengersTableBodyEl) {
+      this.passengersTableBodyEl.addEventListener('click', (e) => {
+        const tBtn = e.target.closest('.btn-ticket-boarding-pass');
+        if (tBtn && this.bookingData && this.bookingData.id) {
+          const ticketId = tBtn.getAttribute('data-ticket-id');
+          this.downloadBoardingPass(this.bookingData.id, tBtn, ticketId);
+        }
       });
     }
 
@@ -308,6 +331,11 @@ class ConfirmationApp {
           <td style="text-align: right; font-weight: var(--font-weight-bold);">
             ${priceStr} AZN
           </td>
+          <td style="text-align: center;">
+            <button type="button" class="btn btn-ghost btn-sm btn-ticket-boarding-pass" data-ticket-id="${ticket.id}" title="Boarding Pass (PDF)">
+              🎫 PDF
+            </button>
+          </td>
         `;
         this.passengersTableBodyEl.appendChild(tr);
       });
@@ -469,6 +497,33 @@ class ConfirmationApp {
     ];
     const timeStr = this.formatTimeOnly(date);
     return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}, ${timeStr}`;
+  }
+
+  async downloadBoardingPass(bookingId, buttonEl, ticketId = null) {
+    if (!bookingId) return;
+    const originalContent = buttonEl ? buttonEl.innerHTML : '';
+    if (buttonEl) {
+      buttonEl.disabled = true;
+      buttonEl.innerHTML = '<span>⏳ Yüklənir...</span>';
+    }
+    toast.info('Boarding Pass hazırlanır və yüklənir...', 'PDF İxrac');
+
+    try {
+      const url = API_CONFIG.ENDPOINTS.BOARDING_PASS(bookingId, ticketId);
+      const fileName = ticketId
+        ? `boarding-pass-${this.pnrCode}-ticket-${ticketId}.pdf`
+        : `boarding-pass-${this.pnrCode}.pdf`;
+      await downloadFile(url, fileName);
+      toast.success('Boarding Pass uğurla yükləndi!');
+    } catch (err) {
+      console.error('Boarding pass download failed:', err);
+      toast.error(err.message || 'Boarding Pass yüklənərkən xəta baş verdi.');
+    } finally {
+      if (buttonEl) {
+        buttonEl.disabled = false;
+        buttonEl.innerHTML = originalContent;
+      }
+    }
   }
 
   escapeHtml(str) {

@@ -43,6 +43,7 @@ public class BookingDetailsViewModel
 public class BookingTicketItemViewModel
 {
     public int TicketId { get; set; }
+    public int Id => TicketId;
     public string TicketNumber { get; set; } = string.Empty;
     public int SeatId { get; set; }
     public string SeatNumber { get; set; } = string.Empty;

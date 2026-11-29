@@ -1,3 +1,4 @@
+using AirlineReservation.Application.Common.Interfaces;
 using AirlineReservation.Application.Common.Models;
 using AirlineReservation.Application.Contracts.Identity;
 using AirlineReservation.Application.Contracts.Persistence;
@@ -6,6 +7,7 @@ using AirlineReservation.Infrastructure.Context;
 using AirlineReservation.Infrastructure.Identity.Entities;
 using AirlineReservation.Infrastructure.Identity.Services;
 using AirlineReservation.Infrastructure.Repositories;
+using AirlineReservation.Infrastructure.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -51,6 +53,7 @@ public static class InfrastructureServiceRegistration
         services.AddScoped<IAirportRepository, AirportRepository>();
         services.AddScoped<IAirlineRepository, AirlineRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IBoardingPassGenerator, QuestPdfBoardingPassGenerator>();
 
         services.AddSingleton<HoldCleanupService>();
         services.AddHostedService(sp => sp.GetRequiredService<HoldCleanupService>());
