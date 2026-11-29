@@ -37,6 +37,9 @@ public static class ApplicationServiceRegistration
         // Register ICancellationPolicyService for refund tier calculations
         services.AddSingleton<ICancellationPolicyService, CancellationPolicyService>();
 
+        // Register ITrackingService for real-time flight position and great-circle telemetry calculations
+        services.AddSingleton<ITrackingService, TrackingService>();
+
         // Register IPaymentGateway (Simulated mock gateway with Luhn and decline test cards)
         services.TryAddSingleton<IPaymentGateway, MockPaymentGateway>();
 

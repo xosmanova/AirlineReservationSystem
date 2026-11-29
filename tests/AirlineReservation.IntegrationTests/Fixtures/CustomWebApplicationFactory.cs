@@ -113,6 +113,8 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
     public async Task ClearTestDataAsync()
     {
+        await EnsureDatabaseCreatedAsync();
+
         using var scope = Services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
