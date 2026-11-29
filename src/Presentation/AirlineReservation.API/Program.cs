@@ -88,6 +88,7 @@ if (app.Environment.IsDevelopment())
 
         Console.WriteLine("Seeding demo data for dashboard charts...");
         await DemoDataSeeder.SeedDemoBookingsAsync(dbContext, app.Logger);
+        await DemoDataSeeder.SeedLiveTrackingDemoFlightAsync(dbContext, app.Logger);
 
         Console.WriteLine("Database migrated and seeded successfully!");
     }

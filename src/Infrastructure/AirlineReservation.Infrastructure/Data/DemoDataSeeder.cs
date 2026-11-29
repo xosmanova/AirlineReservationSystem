@@ -216,4 +216,54 @@ public static class DemoDataSeeder
             newTickets.Count,
             newPayments.Count);
     }
+
+    /// <summary>
+    /// Seeds or refreshes a live demo flight (SKY-777) that is permanently in-flight (departure = now - 1h, arrival = now + 1.5h)
+    /// to enable instant, spectacular live tracking on the Leaflet map during presentations and defense.
+    /// </summary>
+    public static async Task SeedLiveTrackingDemoFlightAsync(AppDbContext context, ILogger? logger = null)
+    {
+        var existingLive = await context.Flights
+            .Include(f => f.DepartureAirport)
+            .Include(f => f.ArrivalAirport)
+            .FirstOrDefaultAsync(f => f.FlightNumber == "SKY-777");
+
+        var now = DateTime.UtcNow;
+        if (existingLive != null)
+        {
+            existingLive.DepartureTimeUtc = now.AddHours(-1);
+            existingLive.ArrivalTimeUtc = now.AddHours(1.5);
+            existingLive.Status = Domain.Enums.FlightStatus.Scheduled;
+            await context.SaveChangesAsync();
+            return;
+        }
+
+        var depAirport = await context.Airports.FirstOrDefaultAsync(a => a.IataCode == "GYD");
+        var arrAirport = await context.Airports.FirstOrDefaultAsync(a => a.IataCode == "IST");
+        var airline = await context.Airlines.FirstOrDefaultAsync();
+        var aircraft = await context.Aircrafts.FirstOrDefaultAsync();
+
+        if (depAirport == null || arrAirport == null || airline == null || aircraft == null)
+        {
+            return;
+        }
+
+        var liveFlight = new Flight
+        {
+            FlightNumber = "SKY-777",
+            AirlineId = airline.Id,
+            AircraftId = aircraft.Id,
+            DepartureAirportId = depAirport.Id,
+            ArrivalAirportId = arrAirport.Id,
+            DepartureTimeUtc = now.AddHours(-1),
+            ArrivalTimeUtc = now.AddHours(1.5),
+            BasePrice = 320m,
+            Stops = 0,
+            Status = Domain.Enums.FlightStatus.Scheduled
+        };
+
+        context.Flights.Add(liveFlight);
+        await context.SaveChangesAsync();
+        logger?.LogInformation("DemoDataSeeder: Seeded live demo flight SKY-777 (GYD -> IST, EnRoute).");
+    }
 }

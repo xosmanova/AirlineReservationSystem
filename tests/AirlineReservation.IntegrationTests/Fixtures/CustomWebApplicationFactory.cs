@@ -154,9 +154,9 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
         await AppDbContextSeed.SeedIdentityAsync(scope.ServiceProvider, configuration, logger);
 
         // 1. Airports
-        var gyd = new Airport { IataCode = "GYD", Name = "Heydar Aliyev Int.", City = "Baku", Country = "Azerbaijan", TimeZone = "Asia/Baku", Aliases = "Baku,Bakı,Baki,Баку" };
-        var ist = new Airport { IataCode = "IST", Name = "Istanbul Airport", City = "Istanbul", Country = "Turkey", TimeZone = "Europe/Istanbul", Aliases = "Istanbul,İstanbul,Istanbul Airport,Стамбул" };
-        var saw = new Airport { IataCode = "SAW", Name = "Sabiha Gokcen International Airport", City = "Istanbul", Country = "Turkey", TimeZone = "Europe/Istanbul", Aliases = "Istanbul,İstanbul,Sabiha Gökçen,Sabiha Gokcen,Стамбул" };
+        var gyd = new Airport { IataCode = "GYD", Name = "Heydar Aliyev Int.", City = "Baku", Country = "Azerbaijan", TimeZone = "Asia/Baku", Aliases = "Baku,Bakı,Baki,Баку", Latitude = 40.4675, Longitude = 50.0467 };
+        var ist = new Airport { IataCode = "IST", Name = "Istanbul Airport", City = "Istanbul", Country = "Turkey", TimeZone = "Europe/Istanbul", Aliases = "Istanbul,İstanbul,Istanbul Airport,Стамбул", Latitude = 41.2753, Longitude = 28.7519 };
+        var saw = new Airport { IataCode = "SAW", Name = "Sabiha Gokcen International Airport", City = "Istanbul", Country = "Turkey", TimeZone = "Europe/Istanbul", Aliases = "Istanbul,İstanbul,Sabiha Gökçen,Sabiha Gokcen,Стамбул", Latitude = 40.8986, Longitude = 29.3092 };
         context.Airports.AddRange(gyd, ist, saw);
 
         // 2. Airline
