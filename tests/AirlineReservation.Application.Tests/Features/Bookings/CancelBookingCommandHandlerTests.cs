@@ -84,9 +84,9 @@ public class CancelBookingCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_DepartureOver24Hours_CancelsBookingWithFullRefund_AndUpdatesTicketsAndPayment()
+    public async Task Handle_DepartureOver30Days_CancelsBookingWithFullRefund_AndUpdatesTicketsAndPayment()
     {
-        var departureTime = _timeProvider.GetUtcNow().UtcDateTime.AddHours(48);
+        var departureTime = _timeProvider.GetUtcNow().UtcDateTime.AddDays(35);
         var booking = CreateTestBooking(1, OwnerUserId, BookingStatus.Confirmed, 200.00m, departureTime);
 
         var uow = new FakeTransactionalUnitOfWork(new FakeBookingRepository(booking));
@@ -115,9 +115,9 @@ public class CancelBookingCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_DepartureWithin24Hours_CancelsBookingWith50PercentRefund()
+    public async Task Handle_DepartureBetween7And14Days_CancelsBookingWith50PercentRefund()
     {
-        var departureTime = _timeProvider.GetUtcNow().UtcDateTime.AddHours(10);
+        var departureTime = _timeProvider.GetUtcNow().UtcDateTime.AddDays(10);
         var booking = CreateTestBooking(2, OwnerUserId, BookingStatus.Confirmed, 300.00m, departureTime);
 
         var uow = new FakeTransactionalUnitOfWork(new FakeBookingRepository(booking));
@@ -139,7 +139,7 @@ public class CancelBookingCommandHandlerTests
     [Fact]
     public async Task Handle_AdminCancellingAnotherUserBooking_Succeeds()
     {
-        var departureTime = _timeProvider.GetUtcNow().UtcDateTime.AddHours(30);
+        var departureTime = _timeProvider.GetUtcNow().UtcDateTime.AddDays(35);
         var booking = CreateTestBooking(3, OwnerUserId, BookingStatus.Confirmed, 120.00m, departureTime);
 
         var uow = new FakeTransactionalUnitOfWork(new FakeBookingRepository(booking));
