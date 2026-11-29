@@ -98,6 +98,9 @@ public class BookingsController : Controller
             Status = status,
             FromDate = fromDate,
             ToDate = toDate,
+            ConfirmedCount = pagedData.Items.Count(b => b.Status == "Confirmed"),
+            CancelledCount = pagedData.Items.Count(b => b.Status == "Cancelled"),
+            TotalRevenue = pagedData.Items.Where(b => b.Status == "Confirmed").Sum(b => b.TotalAmount),
             Pagination = new PaginationModel
             {
                 CurrentPage = Math.Max(1, pagedData.Page),
@@ -111,6 +114,76 @@ public class BookingsController : Controller
         };
 
         return View(viewModel);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ExportCsv(
+        string? search,
+        string? status,
+        DateTime? fromDate,
+        DateTime? toDate)
+    {
+        var queryParams = new List<string>
+        {
+            "pageNumber=1",
+            "pageSize=5000"
+        };
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            queryParams.Add($"search={HttpUtility.UrlEncode(search.Trim())}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            queryParams.Add($"status={HttpUtility.UrlEncode(status.Trim())}");
+        }
+
+        if (fromDate.HasValue)
+        {
+            queryParams.Add($"fromDate={fromDate.Value:yyyy-MM-dd}");
+        }
+
+        if (toDate.HasValue)
+        {
+            queryParams.Add($"toDate={toDate.Value:yyyy-MM-dd}");
+        }
+
+        var url = $"/api/v1/bookings?{string.Join("&", queryParams)}";
+        var response = await _apiClient.GetAsync<PagedBookingsViewModel>(url);
+        var items = response?.Data?.Items ?? [];
+
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("PNR,Reys,Hava Yolu,Cixis,Gelis,Ucus Tarixi,Sernisin Sayi,Sernisinler,Email,Telefon,Mebleg (AZN),Qaytarilma (AZN),Status,Yaranma Tarixi");
+
+        foreach (var b in items)
+        {
+            var pnr = EscapeCsv(b.PnrCode);
+            var flight = EscapeCsv(b.FlightNumber);
+            var airline = EscapeCsv(b.AirlineName ?? "");
+            var dep = EscapeCsv(b.DepartureAirportCode);
+            var arr = EscapeCsv(b.ArrivalAirportCode);
+            var flightDate = b.DepartureTimeUtc.ToString("yyyy-MM-dd HH:mm");
+            var paxCount = b.PassengerCount;
+            var paxNames = EscapeCsv(b.PassengerNames ?? "");
+            var email = EscapeCsv(b.ContactEmail ?? "");
+            var phone = EscapeCsv(b.ContactPhone ?? "");
+            var amount = b.TotalAmount.ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
+            var refund = b.RefundAmount?.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) ?? "0.00";
+            var bookingStatus = EscapeCsv(b.Status);
+            var created = b.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm");
+
+            sb.AppendLine($"{pnr},{flight},{airline},{dep},{arr},{flightDate},{paxCount},{paxNames},{email},{phone},{amount},{refund},{bookingStatus},{created}");
+        }
+
+        var bytes = System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(sb.ToString())).ToArray();
+        return File(bytes, "text/csv", $"Rezervasiyalar_{DateTime.UtcNow:yyyyMMdd_HHmm}.csv");
+    }
+
+    private static string EscapeCsv(string value)
+    {
+        if (string.IsNullOrEmpty(value)) return "\"\"";
+        return $"\"{value.Replace("\"", "\"\"")}\"";
     }
 
     [HttpGet]

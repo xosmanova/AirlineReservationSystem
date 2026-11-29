@@ -139,10 +139,20 @@
         </form>
 
         <div class="demo-credential-box">
-            <div class="fw-bold mb-1">🔐 Demo Admin Girişi:</div>
-            <div><strong>E-poçt:</strong> admin@airline.test</div>
-            <div><strong>Şifrə:</strong> Admin123!</div>
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="fw-bold">🔐 Demo Admin Girişi:</span>
+                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 11px;" onclick="fillDemoCredentials()">⚡ Avtomatik Doldur</button>
+            </div>
+            <div><strong>E-poçt:</strong> <span id="demo-email">admin@airline.test</span></div>
+            <div><strong>Şifrə:</strong> <span id="demo-password">Admin@Sky2026!</span></div>
         </div>
     </div>
+
+    <script>
+        function fillDemoCredentials() {
+            document.getElementById('Email').value = 'admin@airline.test';
+            document.getElementById('Password').value = 'Admin@Sky2026!';
+        }
+    </script>
 </body>
 </html>
