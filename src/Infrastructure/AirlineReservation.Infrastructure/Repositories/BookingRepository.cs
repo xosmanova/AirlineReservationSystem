@@ -1,5 +1,7 @@
+using AirlineReservation.Application.Common.Models;
 using AirlineReservation.Application.Contracts.Persistence;
 using AirlineReservation.Domain.Entities;
+using AirlineReservation.Domain.Enums;
 using AirlineReservation.Infrastructure.Context;
 using Microsoft.EntityFrameworkCore;
 
@@ -127,5 +129,69 @@ public class BookingRepository : GenericRepository<Booking>, IBookingRepository
             .Include(b => b.Tickets)
             .Where(b => b.Status != Domain.Enums.BookingStatus.Cancelled && b.Tickets.Any(t => t.FlightId == flightId && !t.IsCancelled))
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<PagedResult<Booking>> GetAdminBookingsAsync(
+        string? search,
+        string? status,
+        DateTime? fromDate,
+        DateTime? toDate,
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var query = _dbSet
+            .Include(b => b.Payment)
+            .Include(b => b.Tickets)
+                .ThenInclude(t => t.Flight)
+                    .ThenInclude(f => f.DepartureAirport)
+            .Include(b => b.Tickets)
+                .ThenInclude(t => t.Flight)
+                    .ThenInclude(f => f.ArrivalAirport)
+            .Include(b => b.Tickets)
+                .ThenInclude(t => t.Flight)
+                    .ThenInclude(f => f.Airline)
+            .Include(b => b.Tickets)
+                .ThenInclude(t => t.Passenger)
+            .Include(b => b.Tickets)
+                .ThenInclude(t => t.Seat)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(b =>
+                b.PnrCode.Contains(term) ||
+                b.ContactEmail.Contains(term) ||
+                b.Tickets.Any(t => t.Passenger.LastName.Contains(term) || t.Passenger.FirstName.Contains(term)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<BookingStatus>(status, true, out var parsedStatus))
+        {
+            query = query.Where(b => b.Status == parsedStatus);
+        }
+
+        if (fromDate.HasValue)
+        {
+            var fromUtc = DateTime.SpecifyKind(fromDate.Value.Date, DateTimeKind.Utc);
+            query = query.Where(b => b.CreatedAt >= fromUtc);
+        }
+
+        if (toDate.HasValue)
+        {
+            var toUtc = DateTime.SpecifyKind(toDate.Value.Date.AddDays(1).AddTicks(-1), DateTimeKind.Utc);
+            query = query.Where(b => b.CreatedAt <= toUtc);
+        }
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var items = await query
+            .OrderByDescending(b => b.CreatedAt)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        return new PagedResult<Booking>(items, totalCount, pageNumber, pageSize);
     }
 }

@@ -1,3 +1,4 @@
+using AirlineReservation.Application.Common.Models;
 using AirlineReservation.Domain.Entities;
 
 namespace AirlineReservation.Application.Contracts.Persistence;
@@ -22,4 +23,14 @@ public interface IBookingRepository : IGenericRepository<Booking>
 
     Task<IReadOnlyList<Booking>> GetActiveBookingsByFlightIdAsync(int flightId, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<Booking>>([]);
+
+    Task<PagedResult<Booking>> GetAdminBookingsAsync(
+        string? search,
+        string? status,
+        DateTime? fromDate,
+        DateTime? toDate,
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+        => Task.FromResult(new PagedResult<Booking>());
 }

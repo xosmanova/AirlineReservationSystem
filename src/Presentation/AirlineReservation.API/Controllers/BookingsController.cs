@@ -6,6 +6,7 @@ using AirlineReservation.Application.DTOs.Booking;
 using AirlineReservation.Application.Features.Bookings.Commands.CancelBooking;
 using AirlineReservation.Application.Features.Bookings.Commands.Checkout;
 using AirlineReservation.Application.Features.Bookings.Queries.CancelBookingPreview;
+using AirlineReservation.Application.Features.Bookings.Queries.GetAdminBookings;
 using AirlineReservation.Application.Features.Bookings.Queries.GetBookingByPnr;
 using AirlineReservation.Application.Features.Bookings.Queries.GetBookingQuote;
 using AirlineReservation.Application.Features.Bookings.Queries.GetMyBookings;
@@ -21,6 +22,30 @@ namespace AirlineReservation.API.Controllers;
 /// </summary>
 public class BookingsController : BaseApiController
 {
+    /// <summary>
+    /// Retrieves a paginated list of all bookings for administration, with search and filtering.
+    /// </summary>
+    [HttpGet]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(ApiResponse<PagedResult<AdminBookingDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> GetAll(
+        [FromQuery] string? search,
+        [FromQuery] string? status,
+        [FromQuery] DateTime? fromDate,
+        [FromQuery] DateTime? toDate,
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 10,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await Mediator.Send(
+            new GetAdminBookingsQuery(search, status, fromDate, toDate, pageNumber, pageSize),
+            cancellationToken);
+
+        return StatusCode(result.StatusCode, result);
+    }
+
     /// <summary>
     /// Calculates an itemized server-side seat price quote for the requested flight and seat IDs.
     /// </summary>
