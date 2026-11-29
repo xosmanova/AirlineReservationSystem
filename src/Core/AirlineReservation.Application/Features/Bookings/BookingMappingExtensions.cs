@@ -69,4 +69,48 @@ public static class BookingMappingExtensions
                 : null
         };
     }
+
+    public static AdminBookingDto ToAdminDto(this Booking booking)
+    {
+        ArgumentNullException.ThrowIfNull(booking);
+
+        var firstTicket = booking.Tickets.FirstOrDefault();
+        var flight = firstTicket?.Flight;
+
+        var passengerNames = string.Join(", ", booking.Tickets
+            .Select(t => $"{t.Passenger?.FirstName} {t.Passenger?.LastName}".Trim())
+            .Where(n => !string.IsNullOrEmpty(n))
+            .Distinct());
+
+        return new AdminBookingDto
+        {
+            Id = booking.Id,
+            PnrCode = booking.PnrCode,
+            UserId = booking.UserId,
+            ContactEmail = booking.ContactEmail,
+            ContactPhone = booking.ContactPhone,
+            TotalAmount = booking.TotalAmount,
+            Status = booking.Status.ToString(),
+            CreatedAtUtc = booking.CreatedAt,
+            RefundAmount = booking.RefundAmount,
+            CancelledAtUtc = booking.CancelledAtUtc,
+
+            FlightId = flight?.Id ?? 0,
+            FlightNumber = flight?.FlightNumber ?? string.Empty,
+            AirlineName = flight?.Airline?.Name ?? string.Empty,
+            DepartureAirportCode = flight?.DepartureAirport?.IataCode ?? string.Empty,
+            DepartureAirportName = flight?.DepartureAirport?.Name ?? string.Empty,
+            DepartureCity = flight?.DepartureAirport?.City ?? string.Empty,
+            ArrivalAirportCode = flight?.ArrivalAirport?.IataCode ?? string.Empty,
+            ArrivalAirportName = flight?.ArrivalAirport?.Name ?? string.Empty,
+            ArrivalCity = flight?.ArrivalAirport?.City ?? string.Empty,
+            DepartureTimeUtc = flight?.DepartureTimeUtc ?? DateTime.MinValue,
+            ArrivalTimeUtc = flight?.ArrivalTimeUtc ?? DateTime.MinValue,
+
+            PassengerCount = booking.Tickets.Count,
+            PassengerNames = passengerNames,
+            PaymentStatus = booking.Payment?.Status.ToString(),
+            PaymentMethod = booking.Payment?.PaymentMethod
+        };
+    }
 }

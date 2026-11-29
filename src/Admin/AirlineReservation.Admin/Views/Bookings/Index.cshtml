@@ -1,0 +1,176 @@
+@model BookingsIndexViewModel
+@{
+    ViewData["Title"] = "Rezervasiyalar (PNR)";
+    bool hasActiveFilter = !string.IsNullOrWhiteSpace(Model.Search) ||
+                           !string.IsNullOrWhiteSpace(Model.Status) ||
+                           Model.FromDate.HasValue ||
+                           Model.ToDate.HasValue;
+}
+
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold text-dark mb-1">Rezervasiyaların İdarə Edilməsi</h1>
+        <p class="text-secondary small mb-0">Bütün bilet və sifarişlərin PNR, email, soyad və tarix üzrə axtarışı və monitorinqi.</p>
+    </div>
+</div>
+
+<partial name="_AlertsPartial" />
+
+<!-- Search Bar & Filters -->
+<div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-white">
+    <form method="get" asp-action="Index" class="row g-2 align-items-center">
+        <div class="col-12 col-md-4 col-lg-3">
+            <div class="input-group">
+                <span class="input-group-text bg-light border-end-0">🔍</span>
+                <input type="text" name="search" value="@Model.Search" class="form-control border-start-0" placeholder="PNR, email və ya sərnişin soyadı..." aria-label="Axtarış" />
+            </div>
+        </div>
+
+        <div class="col-6 col-md-3 col-lg-2">
+            <select name="status" class="form-select">
+                <option value="">Bütün Statuslar</option>
+                <option value="Confirmed" selected="@(Model.Status == "Confirmed" ? "selected" : null)">Təsdiqlənib (Confirmed)</option>
+                <option value="Cancelled" selected="@(Model.Status == "Cancelled" ? "selected" : null)">Ləğv edilib (Cancelled)</option>
+                <option value="Pending" selected="@(Model.Status == "Pending" ? "selected" : null)">Gözləyir (Pending)</option>
+            </select>
+        </div>
+
+        <div class="col-6 col-md-3 col-lg-2">
+            <div class="input-group">
+                <span class="input-group-text bg-light small px-2">Başlanğıc</span>
+                <input type="date" name="fromDate" value="@(Model.FromDate?.ToString("yyyy-MM-dd"))" class="form-control" title="Başlanğıc tarixi" />
+            </div>
+        </div>
+
+        <div class="col-6 col-md-3 col-lg-2">
+            <div class="input-group">
+                <span class="input-group-text bg-light small px-2">Bitmə</span>
+                <input type="date" name="toDate" value="@(Model.ToDate?.ToString("yyyy-MM-dd"))" class="form-control" title="Bitmə tarixi" />
+            </div>
+        </div>
+
+        <div class="col-auto d-flex align-items-center gap-2">
+            <button type="submit" class="btn btn-outline-primary px-3 fw-semibold">Axtar</button>
+            @if (hasActiveFilter)
+            {
+                <a asp-action="Index" class="btn btn-link text-secondary text-decoration-none">Təmizlə</a>
+            }
+        </div>
+    </form>
+</div>
+
+<!-- Table Card -->
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
+    <div class="table-responsive">
+        <table class="table admin-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th style="width: 110px;">PNR</th>
+                    <th>Reys və Marşrut</th>
+                    <th style="width: 150px;">Uçuş Tarixi</th>
+                    <th>Sərnişinlər</th>
+                    <th>Əlaqə</th>
+                    <th style="width: 110px;" class="text-end">Məbləğ</th>
+                    <th style="width: 120px;" class="text-center">Status</th>
+                    <th style="width: 130px;">Tarix</th>
+                    <th style="width: 100px;" class="text-end">Əməliyyat</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Bookings.Count == 0)
+                {
+                    <tr>
+                        <td colspan="9" class="text-center py-5 text-muted">
+                            <div class="fs-1 mb-2">📑</div>
+                            <div class="fw-semibold">Heç bir rezervasiya tapılmadı.</div>
+                            <div class="small">Axtarış meyarlarını dəyişərək yenidən yoxlayın.</div>
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var b in Model.Bookings)
+                    {
+                        <tr>
+                            <td>
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace fs-6 px-2 py-1">
+                                    @b.PnrCode
+                                </span>
+                            </td>
+                            <td>
+                                <div class="fw-bold text-dark">@b.FlightNumber</div>
+                                <div class="small text-muted">
+                                    <span>@b.DepartureAirportCode</span>
+                                    <span class="mx-1">➔</span>
+                                    <span>@b.ArrivalAirportCode</span>
+                                    @if (!string.IsNullOrWhiteSpace(b.AirlineName))
+                                    {
+                                        <span class="ms-1 text-secondary">(@b.AirlineName)</span>
+                                    }
+                                </div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">@b.DepartureTimeUtc.ToString("dd.MM.yyyy")</div>
+                                <div class="small text-muted">@b.DepartureTimeUtc.ToString("HH:mm") UTC</div>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge bg-secondary-subtle text-secondary rounded-pill">
+                                        @b.PassengerCount nəfər
+                                    </span>
+                                    <span class="small text-dark text-truncate" style="max-width: 220px;" title="@b.PassengerNames">
+                                        @b.PassengerNames
+                                    </span>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="small fw-semibold text-dark text-truncate" style="max-width: 180px;" title="@b.ContactEmail">@b.ContactEmail</div>
+                                @if (!string.IsNullOrWhiteSpace(b.ContactPhone))
+                                {
+                                    <div class="small text-muted">@b.ContactPhone</div>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <div class="fw-bold text-dark">@b.TotalAmount.ToString("N2") ₼</div>
+                                @if (b.RefundAmount.HasValue && b.RefundAmount.Value > 0)
+                                {
+                                    <div class="small text-danger" title="Geri qaytarılan məbləğ">
+                                        Qaytarılıb: @b.RefundAmount.Value.ToString("N2") ₼
+                                    </div>
+                                }
+                            </td>
+                            <td class="text-center">
+                                @if (b.Status == "Confirmed")
+                                {
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">Təsdiqlənib</span>
+                                }
+                                else if (b.Status == "Cancelled")
+                                {
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">Ləğv edilib</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1">@b.Status</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="small text-dark">@b.CreatedAtUtc.ToString("dd.MM.yyyy")</div>
+                                <div class="small text-muted">@b.CreatedAtUtc.ToString("HH:mm")</div>
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="Details" asp-route-id="@b.Id" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1" title="Rezervasiyanın detallarına bax">
+                                    <span>👁️</span> Baxış
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="px-3 pb-3">
+        <partial name="_PaginationPartial" model="Model.Pagination" />
+    </div>
+</div>
