@@ -340,10 +340,10 @@ Format: **Branch**, **Tapşırıqlar**, **Commit-lər**, **Bitmə meyarı**. Hə
 
 ### Gün 33: KPI dashboard və `v0.3-admin`
 **Branch:** `feat/admin-dashboard`
-- [ ] Statistika: bu günün reysləri, satılan biletlər, gəlir, doluluq faizi, ləğv faizi, orta bilet qiyməti, ən populyar marşrutlar (verilənlər bazası tərəfində `GroupBy`)
-- [ ] Chart.js: gəlir (günlər üzrə), ən çox satılan marşrutlar, reys doluluğu; tarix filtri
-- [ ] `DemoDataSeeder` (yalnız Development): qrafiklər dolu görünsün deyə təsadüfi rezervasiyalar
-- [ ] Stats üçün unit test (kiçik data ilə dəqiq rəqəmlər); `develop` → `main`, tag `v0.3-admin`
+- [x] Statistika: bu günün reysləri, satılan biletlər, gəlir, doluluq faizi, ləğv faizi, orta bilet qiyməti, ən populyar marşrutlar (verilənlər bazası tərəfində `GroupBy`)
+- [x] Chart.js: gəlir (günlər üzrə), ən çox satılan marşrutlar, reys doluluğu; tarix filtri
+- [x] `DemoDataSeeder` (yalnız Development): qrafiklər dolu görünsün deyə təsadüfi rezervasiyalar
+- [x] Stats üçün unit test (kiçik data ilə dəqiq rəqəmlər); `develop` → `main`, tag `v0.3-admin`
 **Bitmə meyarı:** dashboard real data göstərir.
 
 ### MƏRHƏLƏ D: Yaradıcılıq, keyfiyyət və hazırlıq (Gün 34-40)
