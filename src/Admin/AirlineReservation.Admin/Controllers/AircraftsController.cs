@@ -210,4 +210,79 @@ public class AircraftsController : Controller
 
         return RedirectToAction(nameof(Index));
     }
+
+    [HttpGet]
+    public async Task<IActionResult> SeatTemplate(int id)
+    {
+        var response = await _apiClient.GetAsync<AircraftSeatTemplateViewModel>($"/api/v1/aircrafts/{id}/seats");
+        if (response == null || !response.Success || response.Data == null)
+        {
+            TempData["Error"] = response?.Message ?? "Təyyarə sxemi tapılmadı.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        return View(response.Data);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateRowSeats(UpdateRowSeatsViewModel viewModel)
+    {
+        if (viewModel.FromRow <= 0 || viewModel.ToRow <= 0 || viewModel.FromRow > viewModel.ToRow)
+        {
+            TempData["Error"] = "Sıra aralığı düzgün daxil edilməyib.";
+            return RedirectToAction(nameof(SeatTemplate), new { id = viewModel.AircraftId });
+        }
+
+        var payload = new
+        {
+            fromRow = viewModel.FromRow,
+            toRow = viewModel.ToRow,
+            seatClass = viewModel.SeatClass,
+            basePriceMultiplier = viewModel.BasePriceMultiplier,
+            isExitRow = viewModel.IsExitRow
+        };
+
+        var response = await _apiClient.PutAsync<bool>($"/api/v1/aircrafts/{viewModel.AircraftId}/seats/rows", payload);
+
+        if (response == null || !response.Success)
+        {
+            TempData["Error"] = response?.Message ?? "Sıra oturacaqları yenilənərkən xəta baş verdi.";
+        }
+        else
+        {
+            TempData["Success"] = response.Message ?? "Sıra oturacaqları uğurla yeniləndi.";
+        }
+
+        return RedirectToAction(nameof(SeatTemplate), new { id = viewModel.AircraftId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateSingleSeat(UpdateSingleSeatViewModel viewModel)
+    {
+        var payload = new[]
+        {
+            new
+            {
+                seatId = viewModel.SeatId,
+                seatClass = viewModel.SeatClass,
+                basePriceMultiplier = viewModel.BasePriceMultiplier,
+                isExitRow = viewModel.IsExitRow
+            }
+        };
+
+        var response = await _apiClient.PutAsync<bool>($"/api/v1/aircrafts/{viewModel.AircraftId}/seats", payload);
+
+        if (response == null || !response.Success)
+        {
+            TempData["Error"] = response?.Message ?? "Oturacaq konfiqurasiyası yenilənərkən xəta baş verdi.";
+        }
+        else
+        {
+            TempData["Success"] = response.Message ?? "Oturacaq konfiqurasiyası uğurla yeniləndi.";
+        }
+
+        return RedirectToAction(nameof(SeatTemplate), new { id = viewModel.AircraftId });
+    }
 }

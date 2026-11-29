@@ -1,0 +1,295 @@
+@model AircraftSeatTemplateViewModel
+@{
+    ViewData["Title"] = $"{Model.Model} ({Model.TailNumber}) - Sxem və Şablon";
+    var rowsGrouped = Model.Seats.GroupBy(s => s.RowNumber).OrderBy(g => g.Key).ToList();
+    var allColumns = Model.Seats.Select(s => s.ColumnLetter).Distinct().OrderBy(c => c).ToList();
+}
+
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a asp-action="Index" class="text-decoration-none">Təyyarə Parkı</a></li>
+                <li class="breadcrumb-item active" aria-current="page">@Model.TailNumber Sxemi</li>
+            </ol>
+        </nav>
+        <h1 class="h3 fw-bold text-dark mb-1">💺 Təyyarə Sxemi və Oturacaq Şablonu</h1>
+        <p class="text-secondary small mb-0">Hər bir oturacağın kabin sinfi, qiymət çarpanı və çıxış sırası (exit row) konfiqurasiyası.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Index" class="btn btn-outline-secondary px-3 py-2 fw-semibold">
+            ← Təyyarələrə Qayıt
+        </a>
+    </div>
+</div>
+
+<partial name="_AlertsPartial" />
+
+<!-- Plane Info Card -->
+<div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
+    <div class="row align-items-center g-3">
+        <div class="col-12 col-md-4">
+            <div class="d-flex align-items-center gap-3">
+                <div class="fs-1 bg-primary-subtle text-primary p-3 rounded-4">✈️</div>
+                <div>
+                    <h4 class="fw-bold text-dark mb-0">@Model.Model</h4>
+                    <span class="badge bg-dark text-white font-monospace fs-6 mt-1">@Model.TailNumber</span>
+                    <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle ms-1">@Model.AirlineName (@Model.AirlineCode)</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-8">
+            <div class="d-flex flex-wrap gap-2 justify-content-md-end align-items-center">
+                <div class="badge bg-light text-dark border p-2 text-start">
+                    <div class="text-secondary small">Cəmi Oturacaq</div>
+                    <div class="fw-bold fs-6">@Model.TotalSeats yer</div>
+                </div>
+                <div class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle p-2 text-start">
+                    <div class="small">👑 Birinci Sinif</div>
+                    <div class="fw-bold fs-6">@Model.FirstCount yer</div>
+                </div>
+                <div class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle p-2 text-start">
+                    <div class="small">💼 Biznes Sinif</div>
+                    <div class="fw-bold fs-6">@Model.BusinessCount yer</div>
+                </div>
+                <div class="badge bg-info-subtle text-info-emphasis border border-info-subtle p-2 text-start">
+                    <div class="small">⭐ Premium Ekonom</div>
+                    <div class="fw-bold fs-6">@Model.PremiumEconomyCount yer</div>
+                </div>
+                <div class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle p-2 text-start">
+                    <div class="small">💺 Ekonom</div>
+                    <div class="fw-bold fs-6">@Model.EconomyCount yer</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Row Configuration Form Card -->
+<div class="card border-0 shadow-sm rounded-4 mb-4 bg-white">
+    <div class="card-header bg-transparent border-0 pt-3 px-4 pb-0">
+        <h5 class="fw-bold text-dark mb-1">⚡ Toplu Sıra Yeniləmə</h5>
+        <p class="text-secondary small mb-0">Müəyyən sıra aralığındakı bütün oturacaqların sinfini və qiymət çarpanını bir əməliyyatla dəyişin.</p>
+    </div>
+    <div class="card-body p-4">
+        <form asp-action="UpdateRowSeats" method="post" class="row g-3 align-items-end">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="AircraftId" value="@Model.AircraftId" />
+
+            <div class="col-6 col-md-2">
+                <label class="form-label fw-semibold small">Başlanğıc Sıra</label>
+                <input type="number" name="FromRow" class="form-control" min="@Model.MinRow" max="@Model.MaxRow" value="@Model.MinRow" required />
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label fw-semibold small">Bitmə Sırası</label>
+                <input type="number" name="ToRow" class="form-control" min="@Model.MinRow" max="@Model.MaxRow" value="@Math.Min(Model.MinRow + 4, Model.MaxRow)" required />
+            </div>
+            <div class="col-12 col-md-3">
+                <label class="form-label fw-semibold small">Yeni Kabin Sinfi</label>
+                <select name="SeatClass" class="form-select" required>
+                    <option value="Economy">Ekonom (Economy)</option>
+                    <option value="PremiumEconomy">Premium Ekonom</option>
+                    <option value="Business">Biznes (Business)</option>
+                    <option value="First">Birinci Sinif (First)</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label fw-semibold small">Qiymət Çarpanı</label>
+                <input type="number" name="BasePriceMultiplier" class="form-control" step="0.1" min="0.5" max="10.0" value="1.0" required />
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label fw-semibold small">Çıxış Sırası</label>
+                <select name="IsExitRow" class="form-select">
+                    <option value="">(Dəyişmə)</option>
+                    <option value="true">Bəli (Exit Row)</option>
+                    <option value="false">Xeyr</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-1">
+                <button type="submit" class="btn btn-primary w-100 fw-bold">Tətbiq</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Seat Map Cabin Layout Card -->
+<div class="card border-0 shadow-sm rounded-4 mb-4 bg-white">
+    <div class="card-header bg-transparent border-0 pt-3 px-4 pb-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <h5 class="fw-bold text-dark mb-1">✈️ Kabin Sxemi (Seat Map)</h5>
+            <p class="text-secondary small mb-0">Fərdi oturacağı dəyişmək üçün üzərinə klikləyin.</p>
+        </div>
+        <!-- Legend -->
+        <div class="d-flex align-items-center gap-3 flex-wrap small">
+            <span class="d-flex align-items-center gap-1">
+                <span style="display:inline-block; width:14px; height:14px; border-radius:4px; background:#fef3c7; border:1px solid #f59e0b;"></span>
+                <span>First</span>
+            </span>
+            <span class="d-flex align-items-center gap-1">
+                <span style="display:inline-block; width:14px; height:14px; border-radius:4px; background:#e0e7ff; border:1px solid #6366f1;"></span>
+                <span>Business</span>
+            </span>
+            <span class="d-flex align-items-center gap-1">
+                <span style="display:inline-block; width:14px; height:14px; border-radius:4px; background:#cffafe; border:1px solid #06b6d4;"></span>
+                <span>Premium Econ</span>
+            </span>
+            <span class="d-flex align-items-center gap-1">
+                <span style="display:inline-block; width:14px; height:14px; border-radius:4px; background:#f1f5f9; border:1px solid #cbd5e1;"></span>
+                <span>Economy</span>
+            </span>
+            <span class="d-flex align-items-center gap-1">
+                <span class="badge bg-danger text-white py-0 px-1" style="font-size:10px;">EXIT</span>
+                <span>Exit Row</span>
+            </span>
+        </div>
+    </div>
+
+    <div class="card-body p-4">
+        <div class="cabin-fuselage mx-auto p-4 rounded-5 border shadow-inner" style="max-width: 680px; background: #f8fafc;">
+            <!-- Cockpit Nose -->
+            <div class="cockpit-nose text-center mb-4">
+                <div class="d-inline-block px-4 py-1 bg-secondary-subtle border rounded-pill text-muted small fw-semibold">
+                    ▲ TƏYYARƏNİN ÖN HİSSƏSİ (KOKPİT) ▲
+                </div>
+            </div>
+
+            <!-- Seat Rows -->
+            <div class="seat-grid d-flex flex-column gap-2">
+                @foreach (var rowGroup in rowsGrouped)
+                {
+                    var isRowExit = rowGroup.Any(s => s.IsExitRow);
+                    <div class="seat-row d-flex align-items-center justify-content-center gap-2 p-1 rounded-3 @(isRowExit ? "bg-warning-subtle border border-warning" : "")">
+                        <!-- Row number indicator -->
+                        <div class="row-number fw-bold text-secondary text-end font-monospace" style="width: 32px;">
+                            @rowGroup.Key
+                        </div>
+
+                        <!-- Seats in this row -->
+                        <div class="d-flex align-items-center gap-2">
+                            @{
+                                var seatsList = rowGroup.OrderBy(s => s.ColumnLetter).ToList();
+                                var mid = (seatsList.Count + 1) / 2;
+                            }
+                            @for (int i = 0; i < seatsList.Count; i++)
+                            {
+                                var seat = seatsList[i];
+                                var (bgClass, borderClass, textClass) = seat.SeatClass switch
+                                {
+                                    SeatClass.First => ("#fef3c7", "#f59e0b", "#92400e"),
+                                    SeatClass.Business => ("#e0e7ff", "#6366f1", "#3730a3"),
+                                    SeatClass.PremiumEconomy => ("#cffafe", "#06b6d4", "#155e75"),
+                                    _ => ("#ffffff", "#cbd5e1", "#334155")
+                                };
+
+                                <button type="button" 
+                                        class="seat-btn position-relative btn p-0 text-center fw-semibold rounded-2 transition"
+                                        style="width: 44px; height: 44px; background: @bgClass; border: 2px solid @borderClass; color: @textClass;"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#editSeatModal"
+                                        data-seat-id="@seat.Id"
+                                        data-seat-number="@seat.SeatNumber"
+                                        data-seat-class="@seat.SeatClass"
+                                        data-multiplier="@seat.BasePriceMultiplier.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)"
+                                        data-is-exit="@(seat.IsExitRow ? "true" : "false")"
+                                        title="@seat.SeatNumber (@seat.SeatClass, @(seat.BasePriceMultiplier)x@(seat.IsExitRow ? ", Exit Row" : ""))">
+                                    <span class="d-block" style="font-size: 11px;">@seat.SeatNumber</span>
+                                    <span class="d-block text-muted" style="font-size: 9px; line-height: 1;">@(seat.BasePriceMultiplier)x</span>
+                                    @if (seat.IsExitRow)
+                                    {
+                                        <span class="position-absolute top-0 end-0 translate-middle-y badge rounded-pill bg-danger" style="font-size: 8px;">E</span>
+                                    }
+                                </button>
+
+                                @if (i + 1 == mid && seatsList.Count > 2)
+                                {
+                                    <!-- Aisle gap -->
+                                    <div class="aisle px-2 text-muted font-monospace small" style="user-select: none;">|</div>
+                                }
+                            }
+                        </div>
+
+                        <!-- Right Row number indicator -->
+                        <div class="row-number fw-bold text-secondary text-start font-monospace" style="width: 32px;">
+                            @rowGroup.Key
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <!-- Tail Section -->
+            <div class="tail-section text-center mt-4">
+                <div class="d-inline-block px-4 py-1 bg-secondary-subtle border rounded-pill text-muted small fw-semibold">
+                    ▼ TƏYYARƏNİN QUYRUQ HİSSƏSİ ▼
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for editing single seat -->
+<div class="modal fade" id="editSeatModal" tabindex="-1" aria-labelledby="editSeatModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4">
+            <form asp-action="UpdateSingleSeat" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="AircraftId" value="@Model.AircraftId" />
+                <input type="hidden" name="SeatId" id="modalSeatId" />
+
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold text-dark" id="editSeatModalLabel">
+                        💺 Oturacaq Konfiqurasiyası: <span id="modalSeatNumberBadge" class="badge bg-primary"></span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Bağla"></button>
+                </div>
+                <div class="modal-body py-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Kabin Sinfi</label>
+                        <select name="SeatClass" id="modalSeatClass" class="form-select" required>
+                            <option value="Economy">Ekonom (Economy)</option>
+                            <option value="PremiumEconomy">Premium Ekonom</option>
+                            <option value="Business">Biznes (Business)</option>
+                            <option value="First">Birinci Sinif (First)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Baza Qiymət Çarpanı</label>
+                        <input type="number" name="BasePriceMultiplier" id="modalMultiplier" class="form-control" step="0.1" min="0.5" max="10.0" required />
+                        <div class="form-text">Baza uçuş qiymətinin neçə qatı olacağını təyin edir (0.5 - 10.0x).</div>
+                    </div>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" role="switch" name="IsExitRow" id="modalIsExitRow" value="true">
+                        <label class="form-check-label fw-semibold" for="modalIsExitRow">Çıxış Sırası (Exit Row - geniş ayaq sahəsi)</label>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Ləğv Et</button>
+                    <button type="submit" class="btn btn-primary fw-bold px-4">Yadda Saxla</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const editSeatModal = document.getElementById('editSeatModal');
+            if (editSeatModal) {
+                editSeatModal.addEventListener('show.bs.modal', function (event) {
+                    const button = event.relatedTarget;
+                    const seatId = button.getAttribute('data-seat-id');
+                    const seatNumber = button.getAttribute('data-seat-number');
+                    const seatClass = button.getAttribute('data-seat-class');
+                    const multiplier = button.getAttribute('data-multiplier');
+                    const isExit = button.getAttribute('data-is-exit') === 'true';
+
+                    document.getElementById('modalSeatId').value = seatId;
+                    document.getElementById('modalSeatNumberBadge').textContent = seatNumber;
+                    document.getElementById('modalSeatClass').value = seatClass;
+                    document.getElementById('modalMultiplier').value = multiplier;
+                    document.getElementById('modalIsExitRow').checked = isExit;
+                });
+            }
+        });
+    </script>
+}

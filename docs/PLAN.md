@@ -323,11 +323,11 @@ Format: **Branch**, **Tapşırıqlar**, **Commit-lər**, **Bitmə meyarı**. Hə
 
 ### Gün 31: Oturacaq inventarı (F8)
 **Branch:** `feat/admin-seat-inventory`
-- [ ] Təyyarə sxemi səhifəsi: oturacaq xəritəsi, sinif, çarpan, exit row dəyişmək
-- [ ] Reys səhifəsi: oturacaq xəritəsi, dolu oturacaqda sərnişin adı
-- [ ] **Reys üçün blok:** `FlightSeatBlock` (FlightId, SeatId, Reason) + migration; doluluq sorğusu bloklanmış yerləri `Occupied/Blocked` göstərir; booked olanı bloklamaq olmaz
-- [ ] Axtarışdakı boş yer sayı **bloklanmış yerləri də çıxır**. Qayda saxlanılır: `Search.Available == SeatMap(Available + Held)`, test yenilənir
-- [ ] Testlər: blok və bloklanmış yerin rezerv edilməməsi
+- [x] Təyyarə sxemi səhifəsi: oturacaq xəritəsi, sinif, çarpan, exit row dəyişmək
+- [x] Reys səhifəsi: oturacaq xəritəsi, dolu oturacaqda sərnişin adı
+- [x] **Reys üçün blok:** `FlightSeatBlock` (FlightId, SeatId, Reason) + migration; doluluq sorğusu bloklanmış yerləri `Occupied/Blocked` göstərir; booked olanı bloklamaq olmaz
+- [x] Axtarışdakı boş yer sayı **bloklanmış yerləri də çıxır**. Qayda saxlanılır: `Search.Available == SeatMap(Available + Held)`, test yenilənir
+- [x] Testlər: blok və bloklanmış yerin rezerv edilməməsi
 **Commit-lər:** `feat(admin): add aircraft seat template editor`, `feat(seats): add per flight seat blocks`, `feat(admin): add flight seat inventory view`, `test(seats): cover blocked seats`
 **Bitmə meyarı:** admin yeri bloklayır, Client xəritəsində bloklanmış görünür və seçilə bilmir.
 

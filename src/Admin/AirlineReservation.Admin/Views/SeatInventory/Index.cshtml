@@ -1,0 +1,115 @@
+@model FlightsIndexViewModel
+@{
+    ViewData["Title"] = "Oturacaq İnventarı";
+}
+
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold text-dark mb-1">💺 Reys Oturacaq İnventarı</h1>
+        <p class="text-secondary small mb-0">Hər reys üzrə real-vaxt kabin xəritəsi, sərnişin adları, biletlər (PNR) və əməliyyat blokları.</p>
+    </div>
+</div>
+
+<partial name="_AlertsPartial" />
+
+<!-- Search Bar -->
+<div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-white">
+    <form method="get" asp-action="Index" class="row g-2 align-items-center">
+        <div class="col-12 col-md-5 col-lg-4">
+            <div class="input-group">
+                <span class="input-group-text bg-light border-end-0">🔍</span>
+                <input type="text" name="search" value="@Model.Search" class="form-control border-start-0" placeholder="Reys nömrəsi, şəhər, aviaşirkət..." aria-label="Axtarış" />
+            </div>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-outline-primary px-3 fw-semibold">Filtrlə</button>
+            @if (!string.IsNullOrWhiteSpace(Model.Search))
+            {
+                <a asp-action="Index" class="btn btn-link text-secondary text-decoration-none ms-1">Təmizlə</a>
+            }
+        </div>
+    </form>
+</div>
+
+<!-- Table Card -->
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
+    <div class="table-responsive">
+        <table class="table admin-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th style="width: 130px;">Reys Nömrəsi</th>
+                    <th>Aviaşirkət</th>
+                    <th>Marşrut</th>
+                    <th>Uçuş Tarixi (UTC)</th>
+                    <th>Təyyarə Modeli</th>
+                    <th>Status</th>
+                    <th style="width: 170px;" class="text-end">İnventar</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Flights.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            <div class="fs-1 mb-2">✈️</div>
+                            <div class="fw-semibold">Heç bir reys tapılmadı.</div>
+                            <div class="small">Axtarış meyarlarını dəyişin və ya reyslər siyahısına baxın.</div>
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var flight in Model.Flights)
+                    {
+                        var statusBadgeClass = flight.Status switch
+                        {
+                            FlightStatus.Scheduled => "bg-success-subtle text-success-emphasis border-success-subtle",
+                            FlightStatus.Delayed => "bg-warning-subtle text-warning-emphasis border-warning-subtle",
+                            FlightStatus.Cancelled => "bg-danger-subtle text-danger-emphasis border-danger-subtle",
+                            FlightStatus.Boarding => "bg-info-subtle text-info-emphasis border-info-subtle",
+                            FlightStatus.Departed => "bg-primary-subtle text-primary-emphasis border-primary-subtle",
+                            _ => "bg-secondary-subtle text-secondary-emphasis border-secondary-subtle"
+                        };
+
+                        <tr>
+                            <td>
+                                <span class="badge bg-dark text-white font-monospace fw-bold px-2 py-1 fs-6">
+                                    @flight.FlightNumber
+                                </span>
+                            </td>
+                            <td>
+                                <div class="fw-bold text-dark">@flight.AirlineName</div>
+                                <div class="text-secondary small">ID: #@flight.Id</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">
+                                    @flight.DepartureCity (@flight.DepartureAirportIata) → @flight.ArrivalCity (@flight.ArrivalAirportIata)
+                                </div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">@flight.DepartureTimeUtc.ToString("dd.MM.yyyy")</div>
+                                <div class="text-muted small">@flight.DepartureTimeUtc.ToString("HH:mm") UTC</div>
+                            </td>
+                            <td>
+                                <div class="text-dark fw-semibold small">@flight.AircraftModel</div>
+                                <div class="text-muted small">@flight.TotalSeats oturacaq</div>
+                            </td>
+                            <td>
+                                <span class="badge border px-2 py-1 @statusBadgeClass">
+                                    @flight.Status
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="Flight" asp-route-id="@flight.Id" class="btn btn-sm btn-primary fw-semibold px-3 py-1 shadow-sm">
+                                    💺 İnventara Bax
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<partial name="_PaginationPartial" model="Model.Pagination" />

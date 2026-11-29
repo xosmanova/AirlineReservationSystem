@@ -55,7 +55,7 @@
                     <th>Təyyarə Modeli</th>
                     <th>Daşıyıcı Aviaşirkət</th>
                     <th>Oturacaq Tutumu</th>
-                    <th style="width: 180px;" class="text-end">Əməliyyatlar</th>
+                    <th style="width: 230px;" class="text-end">Əməliyyatlar</th>
                 </tr>
             </thead>
             <tbody>
@@ -97,6 +97,9 @@
                             </td>
                             <td class="text-end">
                                 <div class="d-inline-flex gap-2">
+                                    <a asp-action="SeatTemplate" asp-route-id="@plane.Id" class="btn btn-sm btn-outline-primary px-2 py-1" title="Oturacaq sxemi və sinif konfiqurasiyası">
+                                        💺 Sxem
+                                    </a>
                                     <a asp-action="Edit" asp-route-id="@plane.Id" class="btn btn-sm btn-outline-secondary px-2 py-1">
                                         ✏️ Redaktə
                                     </a>

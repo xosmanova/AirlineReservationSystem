@@ -73,12 +73,14 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
             baseQuery = baseQuery.Where(f => f.Stops <= maxStops.Value);
         }
 
-        // Correlated subquery in SQL: AvailableSeats = TotalSeats - active tickets (not deleted, not cancelled, booking not cancelled)
+        // Correlated subquery in SQL: AvailableSeats = TotalSeats - active tickets - active blocked seats
         // Applied BEFORE OFFSET/FETCH in SQL
         if (passengersCount > 0)
         {
             baseQuery = baseQuery.Where(f =>
-                (f.Aircraft.TotalSeats - f.Tickets.AsQueryable().Count(TicketSpecifications.IsActive)) >= passengersCount);
+                (f.Aircraft.TotalSeats - 
+                 f.Tickets.AsQueryable().Count(TicketSpecifications.IsActive) -
+                 f.SeatBlocks.AsQueryable().Count(b => !b.IsDeleted)) >= passengersCount);
         }
 
         // 1. TotalCount query executing in SQL with the EXACT SAME filters
@@ -125,7 +127,8 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
                 AircraftModel = f.Aircraft != null ? f.Aircraft.Model : string.Empty,
                 TotalSeats = f.Aircraft != null ? f.Aircraft.TotalSeats : 0,
                 AvailableSeatsCount = (f.Aircraft != null ? f.Aircraft.TotalSeats : 0) -
-                    f.Tickets.AsQueryable().Count(TicketSpecifications.IsActive),
+                    f.Tickets.AsQueryable().Count(TicketSpecifications.IsActive) -
+                    f.SeatBlocks.AsQueryable().Count(b => !b.IsDeleted),
                 DepartureAirportId = f.DepartureAirportId,
                 DepartureAirport = f.DepartureAirport != null ? new AirportDto
                 {
@@ -170,6 +173,9 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
                 .ThenInclude(t => t.Seat)
             .Include(f => f.Tickets)
                 .ThenInclude(t => t.Booking)
+            .Include(f => f.Tickets)
+                .ThenInclude(t => t.Passenger)
+            .Include(f => f.SeatBlocks)
             .FirstOrDefaultAsync(f => f.Id == flightId, cancellationToken);
     }
 
@@ -221,6 +227,14 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
             .Distinct()
             .ToListAsync(cancellationToken);
 
+        // SQL Command 3: Active blocked seat IDs for this flight
+        var blockedSeatIds = await _context.FlightSeatBlocks
+            .AsNoTracking()
+            .Where(b => b.FlightId == flightId && !b.IsDeleted)
+            .Select(b => b.SeatId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
         return new FlightSeatMapData(
             flightData.Id,
             flightData.FlightNumber,
@@ -231,7 +245,8 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
             flightData.DepartureTimeUtc,
             flightData.Status,
             flightData.Seats,
-            occupiedSeatIds.ToHashSet());
+            occupiedSeatIds.ToHashSet(),
+            blockedSeatIds.ToHashSet());
     }
 
     public async Task<IReadOnlyList<Flight>> GetUpcomingFlightsAsync(int count = 10, CancellationToken cancellationToken = default)

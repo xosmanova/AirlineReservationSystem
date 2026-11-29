@@ -120,6 +120,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
         await context.Database.ExecuteSqlRawAsync(@"
             DELETE FROM [SeatHolds];
+            DELETE FROM [FlightSeatBlocks];
             DELETE FROM [Tickets];
             DELETE FROM [Bookings];
             DELETE FROM [Passengers];

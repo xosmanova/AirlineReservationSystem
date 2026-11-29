@@ -230,4 +230,97 @@ public class AircraftsControllerTests
         Assert.Equal(nameof(AircraftsController.Index), result.ActionName);
         Assert.Equal("Bu təyyarəyə bağlı aktiv uçuş cədvəli mövcuddur.", tempData["Error"]);
     }
+
+    [Fact]
+    public async Task SeatTemplate_Get_ReturnsView_WhenAircraftExists()
+    {
+        // Arrange
+        var template = new AircraftSeatTemplateViewModel
+        {
+            AircraftId = 1,
+            Model = "Airbus A320",
+            TailNumber = "4K-AZ01",
+            TotalSeats = 2,
+            Seats = new List<SeatTemplateItemViewModel>
+            {
+                new() { Id = 1, SeatNumber = "1A", RowNumber = 1, ColumnLetter = "A", SeatClass = SeatClass.Business, BasePriceMultiplier = 2.0m },
+                new() { Id = 2, SeatNumber = "1B", RowNumber = 1, ColumnLetter = "B", SeatClass = SeatClass.Business, BasePriceMultiplier = 2.0m }
+            }
+        };
+
+        var fakeClient = new FakeApiClient
+        {
+            GetResponse = new ApiResponse<AircraftSeatTemplateViewModel>(true, "Success", template, 200)
+        };
+
+        var controller = CreateController(fakeClient, out _);
+
+        // Act
+        var result = await controller.SeatTemplate(1) as ViewResult;
+
+        // Assert
+        Assert.NotNull(result);
+        var model = Assert.IsType<AircraftSeatTemplateViewModel>(result.Model);
+        Assert.Equal(1, model.AircraftId);
+        Assert.Equal("4K-AZ01", model.TailNumber);
+        Assert.Equal(2, model.Seats.Count);
+    }
+
+    [Fact]
+    public async Task UpdateRowSeats_Post_RedirectsToSeatTemplate_WithSuccess()
+    {
+        // Arrange
+        var fakeClient = new FakeApiClient
+        {
+            PutResponse = new ApiResponse<bool>(true, "Sıra oturacaqları uğurla yeniləndi.", true, 200)
+        };
+
+        var controller = CreateController(fakeClient, out var tempData);
+
+        var viewModel = new UpdateRowSeatsViewModel
+        {
+            AircraftId = 1,
+            FromRow = 1,
+            ToRow = 5,
+            SeatClass = SeatClass.PremiumEconomy,
+            BasePriceMultiplier = 1.5m
+        };
+
+        // Act
+        var result = await controller.UpdateRowSeats(viewModel) as RedirectToActionResult;
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(nameof(AircraftsController.SeatTemplate), result.ActionName);
+        Assert.Equal("Sıra oturacaqları uğurla yeniləndi.", tempData["Success"]);
+    }
+
+    [Fact]
+    public async Task UpdateSingleSeat_Post_RedirectsToSeatTemplate_WithSuccess()
+    {
+        // Arrange
+        var fakeClient = new FakeApiClient
+        {
+            PutResponse = new ApiResponse<bool>(true, "Oturacaq konfiqurasiyası uğurla yeniləndi.", true, 200)
+        };
+
+        var controller = CreateController(fakeClient, out var tempData);
+
+        var viewModel = new UpdateSingleSeatViewModel
+        {
+            AircraftId = 1,
+            SeatId = 10,
+            SeatClass = SeatClass.First,
+            BasePriceMultiplier = 4.0m,
+            IsExitRow = true
+        };
+
+        // Act
+        var result = await controller.UpdateSingleSeat(viewModel) as RedirectToActionResult;
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(nameof(AircraftsController.SeatTemplate), result.ActionName);
+        Assert.Equal("Oturacaq konfiqurasiyası uğurla yeniləndi.", tempData["Success"]);
+    }
 }

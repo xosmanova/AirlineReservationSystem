@@ -42,7 +42,7 @@ public class GetFlightSeatStatusQueryHandler : IRequestHandler<GetFlightSeatStat
 
         // Filter and project only non-Available seats to minimize network transfer
         var nonAvailableSeats = seatMapData.Seats
-            .Select(s => SeatStatusResolver.Resolve(s.Id, seatMapData.OccupiedSeatIds, activeHoldsBySeatId, request.UserId))
+            .Select(s => SeatStatusResolver.Resolve(s.Id, seatMapData.OccupiedSeatIds, activeHoldsBySeatId, request.UserId, seatMapData.BlockedSeatIds))
             .Where(r => r.Status != SeatStatus.Available)
             .Select(r => new SeatStatusItemDto(r.SeatId, r.Status, r.HeldByMe))
             .ToList();
