@@ -16,10 +16,22 @@ public class BookingsControllerTests
     {
         public string? LastEndpoint { get; private set; }
         public object? ResponseToReturn { get; set; }
+        public object? PostResponseToReturn { get; set; }
+        public Dictionary<string, object?> EndpointResponses { get; } = new();
 
         public Task<ApiResponse<T>?> GetAsync<T>(string endpoint, CancellationToken cancellationToken = default)
         {
             LastEndpoint = endpoint;
+
+            foreach (var kvp in EndpointResponses)
+            {
+                if (endpoint.Contains(kvp.Key, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (kvp.Value is ApiResponse<T> typed)
+                        return Task.FromResult<ApiResponse<T>?>(typed);
+                }
+            }
+
             if (ResponseToReturn is ApiResponse<T> typedResponse)
             {
                 return Task.FromResult<ApiResponse<T>?>(typedResponse);
@@ -28,7 +40,14 @@ public class BookingsControllerTests
         }
 
         public Task<ApiResponse<T>?> PostAsync<T>(string endpoint, object? data = null, CancellationToken cancellationToken = default)
-            => Task.FromResult<ApiResponse<T>?>(null);
+        {
+            LastEndpoint = endpoint;
+            if (PostResponseToReturn is ApiResponse<T> typedResponse)
+            {
+                return Task.FromResult<ApiResponse<T>?>(typedResponse);
+            }
+            return Task.FromResult<ApiResponse<T>?>(null);
+        }
 
         public Task<ApiResponse<T>?> PutAsync<T>(string endpoint, object? data = null, CancellationToken cancellationToken = default)
             => Task.FromResult<ApiResponse<T>?>(null);
@@ -162,5 +181,139 @@ public class BookingsControllerTests
 
         Assert.Empty(model.Bookings);
         Assert.Equal(0, model.Pagination.TotalItems);
+    }
+
+    [Fact]
+    public async Task Details_Returns_View_With_BookingDetails_And_CancelPreview()
+    {
+        // Arrange
+        var bookingDetails = new BookingDetailsViewModel
+        {
+            Id = 42,
+            PnrCode = "AZ78KD",
+            FlightNumber = "J2-101",
+            DepartureAirportCode = "GYD",
+            ArrivalAirportCode = "IST",
+            TotalAmount = 300m,
+            Status = "Confirmed",
+            Tickets =
+            [
+                new BookingTicketItemViewModel
+                {
+                    TicketId = 1,
+                    TicketNumber = "ET-AZ78KD-1",
+                    SeatNumber = "12A",
+                    PassengerFirstName = "Ali",
+                    PassengerLastName = "Aliyev",
+                    Price = 300m
+                }
+            ],
+            Payment = new BookingPaymentItemViewModel
+            {
+                PaymentId = 1,
+                Amount = 300m,
+                Status = "Success"
+            }
+        };
+
+        var preview = new CancelBookingPreviewViewModel
+        {
+            BookingId = 42,
+            TotalAmount = 300m,
+            RefundAmount = 240m,
+            PenaltyAmount = 60m,
+            RefundPercentage = 80m,
+            CanCancel = true
+        };
+
+        var (controller, client) = CreateController();
+        client.EndpointResponses["/api/v1/bookings/42/cancel-preview"] =
+            new ApiResponse<CancelBookingPreviewViewModel>(true, "Preview", preview, 200);
+        client.EndpointResponses["/api/v1/bookings/42"] =
+            new ApiResponse<BookingDetailsViewModel>(true, "Success", bookingDetails, 200);
+
+        // Act
+        var result = await controller.Details(42);
+
+        // Assert
+        var viewResult = Assert.IsType<ViewResult>(result);
+        var model = Assert.IsType<BookingDetailsViewModel>(viewResult.Model);
+
+        Assert.Equal(42, model.Id);
+        Assert.Equal("AZ78KD", model.PnrCode);
+        Assert.NotNull(model.CancelPreview);
+        Assert.Equal(240m, model.CancelPreview.RefundAmount);
+        Assert.Equal(80m, model.CancelPreview.RefundPercentage);
+    }
+
+    [Fact]
+    public async Task Details_Redirects_To_Index_When_Booking_Not_Found()
+    {
+        // Arrange
+        var apiResponse = new ApiResponse<BookingDetailsViewModel>(
+            success: false,
+            message: "Rezervasiya tapılmadı",
+            data: null,
+            statusCode: 404);
+
+        var (controller, _) = CreateController(apiResponse);
+
+        // Act
+        var result = await controller.Details(999);
+
+        // Assert
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(BookingsController.Index), redirect.ActionName);
+        Assert.Equal("Rezervasiya tapılmadı", controller.TempData["ErrorMessage"]);
+    }
+
+    [Fact]
+    public async Task Cancel_Redirects_To_Details_With_Success_Message()
+    {
+        // Arrange
+        var (controller, client) = CreateController();
+        client.PostResponseToReturn = new ApiResponse<BookingDetailsViewModel>(
+            success: true,
+            message: "Cancelled",
+            data: new BookingDetailsViewModel
+            {
+                Id = 42,
+                PnrCode = "AZ78KD",
+                Status = "Cancelled",
+                RefundAmount = 240m
+            },
+            statusCode: 200);
+
+        // Act
+        var result = await controller.Cancel(42);
+
+        // Assert
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(BookingsController.Details), redirect.ActionName);
+        Assert.Equal(42, redirect.RouteValues?["id"]);
+        Assert.NotNull(controller.TempData["SuccessMessage"]);
+        Assert.Contains("AZ78KD", controller.TempData["SuccessMessage"]?.ToString());
+        Assert.Contains("240.00", controller.TempData["SuccessMessage"]?.ToString());
+    }
+
+    [Fact]
+    public async Task Cancel_Redirects_To_Details_With_ErrorMessage_When_Api_Fails()
+    {
+        // Arrange
+        var (controller, client) = CreateController();
+        client.PostResponseToReturn = new ApiResponse<BookingDetailsViewModel>(
+            success: false,
+            message: "Uçuşa 1 saatdan az qalıb, ləğv edilə bilməz.",
+            data: null,
+            statusCode: 400);
+
+        // Act
+        var result = await controller.Cancel(42);
+
+        // Assert
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(BookingsController.Details), redirect.ActionName);
+        Assert.Equal(42, redirect.RouteValues?["id"]);
+        Assert.Equal("Uçuşa 1 saatdan az qalıb, ləğv edilə bilməz.", controller.TempData["ErrorMessage"]);
     }
 }

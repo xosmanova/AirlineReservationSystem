@@ -112,4 +112,61 @@ public class BookingsController : Controller
 
         return View(viewModel);
     }
+
+    [HttpGet]
+    public async Task<IActionResult> Details(int id)
+    {
+        var response = await _apiClient.GetAsync<BookingDetailsViewModel>($"/api/v1/bookings/{id}");
+        if (response == null || !response.Success || response.Data == null)
+        {
+            TempData["ErrorMessage"] = response?.Message ?? $"ID-si {id} olan rezervasiya tapılmadı.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var model = response.Data;
+
+        // Fetch cancellation refund preview if booking is active
+        if (model.Status != "Cancelled")
+        {
+            try
+            {
+                var previewResponse = await _apiClient.GetAsync<CancelBookingPreviewViewModel>($"/api/v1/bookings/{id}/cancel-preview");
+                if (previewResponse != null && previewResponse.Success && previewResponse.Data != null)
+                {
+                    model.CancelPreview = previewResponse.Data;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to fetch cancel preview for booking {BookingId}", id);
+            }
+        }
+
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Cancel(int id)
+    {
+        var response = await _apiClient.PostAsync<BookingDetailsViewModel>($"/api/v1/bookings/{id}/cancel", null);
+        if (response == null || !response.Success)
+        {
+            TempData["ErrorMessage"] = response?.Message ?? "Rezervasiyanı ləğv edərkən xəta baş verdi.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        var pnr = response.Data?.PnrCode ?? id.ToString();
+        var refund = response.Data?.RefundAmount;
+        if (refund.HasValue && refund.Value > 0)
+        {
+            TempData["SuccessMessage"] = $"Rezervasiya ({pnr}) uğurla ləğv edildi. Geri qaytarılan məbləğ: {refund.Value:N2} ₼.";
+        }
+        else
+        {
+            TempData["SuccessMessage"] = $"Rezervasiya ({pnr}) uğurla ləğv edildi.";
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
 }

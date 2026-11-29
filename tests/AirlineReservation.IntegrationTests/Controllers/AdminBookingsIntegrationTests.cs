@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using AirlineReservation.Application.Common.Models;
 using AirlineReservation.Application.DTOs.Booking;
+using AirlineReservation.Application.DTOs.Seat;
 using AirlineReservation.Domain.Entities;
 using AirlineReservation.Domain.Enums;
 using AirlineReservation.Infrastructure.Context;
@@ -245,5 +246,91 @@ public class AdminBookingsIntegrationTests : IClassFixture<CustomWebApplicationF
         // Anonymous request
         var anonResp = await _client.GetAsync("/api/v1/bookings");
         Assert.Equal(HttpStatusCode.Unauthorized, anonResp.StatusCode);
+    }
+
+    [Fact]
+    public async Task Admin_Can_Get_Booking_Details_By_Id()
+    {
+        // Arrange
+        int bookingId;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await SeedBookingsAsync(context);
+            var booking = await context.Bookings.FirstAsync(b => b.PnrCode == "ADM001");
+            bookingId = booking.Id;
+        }
+
+        using var adminClient = await CreateAdminClientAsync();
+
+        // Act
+        var response = await adminClient.GetAsync($"/api/v1/bookings/{bookingId}");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var envelope = await response.Content.ReadFromJsonAsync<ApiResponse<BookingDetailsDto>>(JsonOptions);
+        Assert.NotNull(envelope?.Data);
+        Assert.Equal("ADM001", envelope.Data.PnrCode);
+        Assert.Equal("Confirmed", envelope.Data.Status);
+        Assert.Single(envelope.Data.Tickets);
+        Assert.Equal("Kamran", envelope.Data.Tickets[0].PassengerFirstName);
+        Assert.Equal("Rustamli", envelope.Data.Tickets[0].PassengerLastName);
+        Assert.NotNull(envelope.Data.Payment);
+        Assert.Equal("Success", envelope.Data.Payment.Status);
+    }
+
+    [Fact]
+    public async Task Admin_Can_Cancel_Booking_And_Seats_Are_Liberated_And_Refund_Is_Recorded()
+    {
+        // Arrange
+        int bookingId;
+        int flightId;
+        int seatId;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await SeedBookingsAsync(context);
+            var booking = await context.Bookings
+                .Include(b => b.Tickets)
+                .FirstAsync(b => b.PnrCode == "ADM001");
+            bookingId = booking.Id;
+            flightId = booking.Tickets.First().FlightId;
+            seatId = booking.Tickets.First().SeatId;
+        }
+
+        using var adminClient = await CreateAdminClientAsync();
+
+        // Act: Admin cancels the booking
+        var cancelResponse = await adminClient.PostAsync($"/api/v1/bookings/{bookingId}/cancel", null);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, cancelResponse.StatusCode);
+        var envelope = await cancelResponse.Content.ReadFromJsonAsync<ApiResponse<BookingDetailsDto>>(JsonOptions);
+        Assert.NotNull(envelope?.Data);
+        Assert.Equal("Cancelled", envelope.Data.Status);
+        Assert.NotNull(envelope.Data.RefundAmount);
+        Assert.True(envelope.Data.RefundAmount.Value > 0);
+
+        // Verify database state: Booking is Cancelled, Ticket is Cancelled, Payment is Refunded
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var dbBooking = await context.Bookings
+                .Include(b => b.Tickets)
+                .Include(b => b.Payment)
+                .FirstAsync(b => b.Id == bookingId);
+
+            Assert.Equal(BookingStatus.Cancelled, dbBooking.Status);
+            Assert.True(dbBooking.Tickets.First().IsCancelled);
+            Assert.Equal(PaymentStatus.Refunded, dbBooking.Payment?.Status);
+        }
+
+        // Verify seat map: the seat is now Available again
+        var seatMapResp = await _client.GetAsync($"/api/v1/flights/{flightId}/seats");
+        Assert.Equal(HttpStatusCode.OK, seatMapResp.StatusCode);
+        var seatMapEnvelope = await seatMapResp.Content.ReadFromJsonAsync<ApiResponse<SeatMapDto>>(JsonOptions);
+        var seatMapItem = seatMapEnvelope?.Data?.Rows.SelectMany(r => r.Seats).FirstOrDefault(s => s.Id == seatId);
+        Assert.NotNull(seatMapItem);
+        Assert.Equal(SeatStatus.Available, seatMapItem.Status);
     }
 }

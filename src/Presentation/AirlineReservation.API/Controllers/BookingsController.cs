@@ -7,6 +7,7 @@ using AirlineReservation.Application.Features.Bookings.Commands.CancelBooking;
 using AirlineReservation.Application.Features.Bookings.Commands.Checkout;
 using AirlineReservation.Application.Features.Bookings.Queries.CancelBookingPreview;
 using AirlineReservation.Application.Features.Bookings.Queries.GetAdminBookings;
+using AirlineReservation.Application.Features.Bookings.Queries.GetBookingById;
 using AirlineReservation.Application.Features.Bookings.Queries.GetBookingByPnr;
 using AirlineReservation.Application.Features.Bookings.Queries.GetBookingQuote;
 using AirlineReservation.Application.Features.Bookings.Queries.GetMyBookings;
@@ -154,6 +155,28 @@ public class BookingsController : BaseApiController
             new GetMyBookingsQuery(userId, status, pageNumber, pageSize),
             cancellationToken);
 
+        return StatusCode(result.StatusCode, result);
+    }
+
+    /// <summary>
+    /// Retrieves comprehensive booking details by primary booking identifier.
+    /// Accessible to the booking owner or an administrator.
+    /// </summary>
+    /// <param name="id">Booking primary identifier.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Standardized ApiResponse containing confirmed itinerary and ticket details.</returns>
+    [HttpGet("{id:int}")]
+    [Authorize]
+    [ProducesResponseType(typeof(ApiResponse<BookingDetailsDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetById(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        var (userId, isAdmin) = GetCurrentUserContext();
+        var result = await Mediator.Send(new GetBookingByIdQuery(id, userId, isAdmin), cancellationToken);
         return StatusCode(result.StatusCode, result);
     }
 
