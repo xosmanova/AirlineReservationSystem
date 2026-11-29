@@ -57,6 +57,20 @@ public class BookingsControllerTests
 
         public Task<ApiResponse?> DeleteAsync(string endpoint, CancellationToken cancellationToken = default)
             => Task.FromResult<ApiResponse?>(null);
+
+        public HttpResponseMessage? RawResponseToReturn { get; set; }
+
+        public Task<HttpResponseMessage> GetRawAsync(string endpoint, CancellationToken cancellationToken = default)
+        {
+            LastEndpoint = endpoint;
+            if (RawResponseToReturn != null)
+                return Task.FromResult(RawResponseToReturn);
+
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new ByteArrayContent([0x25, 0x50, 0x44, 0x46])
+            });
+        }
     }
 
     private static (BookingsController Controller, FakeApiClient Client) CreateController(object? apiResponse = null)
@@ -315,5 +329,49 @@ public class BookingsControllerTests
         Assert.Equal(nameof(BookingsController.Details), redirect.ActionName);
         Assert.Equal(42, redirect.RouteValues?["id"]);
         Assert.Equal("Uçuşa 1 saatdan az qalıb, ləğv edilə bilməz.", controller.TempData["ErrorMessage"]);
+    }
+
+    [Fact]
+    public async Task BoardingPass_Returns_File_When_Api_Succeeds()
+    {
+        // Arrange
+        var (controller, client) = CreateController();
+        var responseMsg = new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+        {
+            Content = new ByteArrayContent("%PDF-1.4 sample content"u8.ToArray())
+        };
+        responseMsg.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/pdf");
+        responseMsg.Content.Headers.ContentDisposition = new System.Net.Http.Headers.ContentDispositionHeaderValue("attachment")
+        {
+            FileName = "BoardingPass_AZ78KD_12A.pdf"
+        };
+        client.RawResponseToReturn = responseMsg;
+
+        // Act
+        var result = await controller.BoardingPass(42, 101);
+
+        // Assert
+        var fileResult = Assert.IsType<FileContentResult>(result);
+        Assert.Equal("application/pdf", fileResult.ContentType);
+        Assert.Equal("BoardingPass_AZ78KD_12A.pdf", fileResult.FileDownloadName);
+        Assert.NotEmpty(fileResult.FileContents);
+        Assert.Contains("/api/v1/bookings/42/boarding-pass?ticketId=101", client.LastEndpoint);
+    }
+
+    [Fact]
+    public async Task BoardingPass_Redirects_To_Details_When_Api_Fails()
+    {
+        // Arrange
+        var (controller, client) = CreateController();
+        client.RawResponseToReturn = new HttpResponseMessage(System.Net.HttpStatusCode.BadRequest);
+
+        // Act
+        var result = await controller.BoardingPass(42, null);
+
+        // Assert
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(BookingsController.Details), redirect.ActionName);
+        Assert.Equal(42, redirect.RouteValues?["id"]);
+        Assert.NotNull(controller.TempData["ErrorMessage"]);
     }
 }

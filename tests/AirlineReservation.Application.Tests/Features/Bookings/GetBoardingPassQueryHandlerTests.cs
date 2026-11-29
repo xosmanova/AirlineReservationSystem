@@ -179,6 +179,7 @@ public class GetBoardingPassQueryHandlerTests
         // Assert
         Assert.NotNull(result);
         Assert.True(result.Success);
+        Assert.NotNull(result.Data);
         Assert.Equal("BoardingPass_AZ78KD_12A.pdf", result.Data.FileName);
     }
 

@@ -29,6 +29,10 @@ export const API_CONFIG = {
     MY_BOOKINGS: `${API_BASE_URL}/api/v1/bookings/my`,
     BOOKING_DETAILS: (id) => `${API_BASE_URL}/api/v1/bookings/${id}`,
     BOOKING_BY_PNR: `${API_BASE_URL}/api/v1/bookings/pnr`,
+    BOARDING_PASS: (id, ticketId = null) =>
+      ticketId
+        ? `${API_BASE_URL}/api/v1/bookings/${id}/boarding-pass?ticketId=${ticketId}`
+        : `${API_BASE_URL}/api/v1/bookings/${id}/boarding-pass`,
     CANCEL_PREVIEW: (id) => `${API_BASE_URL}/api/v1/bookings/${id}/cancel-preview`,
     CANCEL_BOOKING: (id) => `${API_BASE_URL}/api/v1/bookings/${id}/cancel`,
 

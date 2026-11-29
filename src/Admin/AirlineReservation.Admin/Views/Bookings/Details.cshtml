@@ -44,6 +44,12 @@
         <a asp-action="Index" class="btn btn-outline-secondary d-inline-flex align-items-center gap-1">
             <span>⬅</span> Siyahıya Qayıt
         </a>
+        @if (!isCancelled && Model.Status == "Confirmed")
+        {
+            <a asp-action="BoardingPass" asp-route-id="@Model.Id" class="btn btn-outline-primary d-inline-flex align-items-center gap-1" target="_blank" title="Bütün sərnişinlərin Boarding Pass-ını endir">
+                <span>🎫</span> Boarding Pass (PDF)
+            </a>
+        }
         @if (!isCancelled)
         {
             <button type="button" class="btn btn-danger d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#cancelBookingModal">
@@ -118,6 +124,10 @@
                             <th style="width: 150px;">Bilet Nömrəsi</th>
                             <th style="width: 100px;" class="text-end">Qiymət</th>
                             <th style="width: 110px;" class="text-center">Status</th>
+                            @if (!isCancelled && Model.Status == "Confirmed")
+                            {
+                                <th style="width: 100px;" class="text-center">Boarding Pass</th>
+                            }
                         </tr>
                     </thead>
                     <tbody>
@@ -153,6 +163,17 @@
                                         <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">Aktiv</span>
                                     }
                                 </td>
+                                @if (!isCancelled && Model.Status == "Confirmed")
+                                {
+                                    <td class="text-center">
+                                        @if (!ticket.IsCancelled)
+                                        {
+                                            <a asp-action="BoardingPass" asp-route-id="@Model.Id" asp-route-ticketId="@ticket.TicketId" class="btn btn-sm btn-outline-primary px-2 py-1" target="_blank" title="Sərnişin Boarding Pass (PDF)">
+                                                <span>🎫</span> PDF
+                                            </a>
+                                        }
+                                    </td>
+                                }
                             </tr>
                         }
                     </tbody>

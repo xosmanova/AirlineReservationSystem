@@ -155,6 +155,61 @@ class HttpClient {
   delete(url, options = {}) {
     return this.del(url, options);
   }
+
+  /**
+   * Fetches a binary blob (e.g. PDF file) with Authorization header attached
+   */
+  async getBlob(url) {
+    const headers = new Headers();
+    const token = this.getToken();
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers
+    });
+
+    if (response.status === 401) {
+      this.clearAuth();
+      window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+      const currentPath = window.location.pathname.toLowerCase();
+      if (!currentPath.endsWith('login.html') && !currentPath.endsWith('register.html')) {
+        const returnUrl = encodeURIComponent(window.location.pathname + window.location.search);
+        window.location.href = `login.html?returnUrl=${returnUrl}`;
+      }
+      throw new HttpError('İstifadəçi sessiyası bitib. Zəhmət olmasa yenidən daxil olun.', 401);
+    }
+
+    if (!response.ok) {
+      let errorMessage = 'Fayl yüklənərkən xəta baş verdi.';
+      try {
+        const errJson = await response.json();
+        errorMessage = errJson.message || errorMessage;
+      } catch {
+        // ignore
+      }
+      throw new HttpError(errorMessage, response.status);
+    }
+
+    return await response.blob();
+  }
 }
 
 export const http = new HttpClient();
+
+/**
+ * Triggers a native browser file download for a protected binary endpoint.
+ */
+export async function downloadFile(url, defaultFileName = 'boarding-pass.pdf') {
+  const blob = await http.getBlob(url);
+  const blobUrl = window.URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = blobUrl;
+  link.download = defaultFileName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.URL.revokeObjectURL(blobUrl);
+}

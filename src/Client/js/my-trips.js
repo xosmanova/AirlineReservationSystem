@@ -8,7 +8,7 @@
 import { initNavbar } from './components/navbar.js';
 import { toast } from './components/toast.js';
 import { Modal } from './components/modal.js';
-import { http } from './api/http.js';
+import { http, downloadFile } from './api/http.js';
 import { API_CONFIG } from './api/config.js';
 import { auth } from './auth.js';
 import { i18n } from './utils/i18n.js';
@@ -110,6 +110,13 @@ class MyTripsApp {
         if (cancelBtn) {
           const bookingId = cancelBtn.getAttribute('data-booking-id');
           this.initiateCancellation(bookingId);
+          return;
+        }
+
+        const boardingPassBtn = e.target.closest('.btn-trip-boarding-pass');
+        if (boardingPassBtn) {
+          const bookingId = boardingPassBtn.getAttribute('data-booking-id');
+          this.downloadBoardingPass(bookingId, boardingPassBtn);
           return;
         }
       });
@@ -338,6 +345,13 @@ class MyTripsApp {
               🖨️ Bilet / Çap
             </a>
             ${
+              !isCancelled
+                ? `<button type="button" class="btn btn-outline btn-sm btn-trip-boarding-pass" data-booking-id="${trip.id}" title="Boarding Pass (PDF) Yüklə">
+                     🎫 Boarding Pass
+                   </button>`
+                : ''
+            }
+            ${
               canCancel
                 ? `<button type="button" class="btn btn-danger btn-sm btn-trip-cancel" data-booking-id="${trip.id}">
                      Ləğv et
@@ -447,6 +461,7 @@ class MyTripsApp {
     }
 
     const tickets = trip.tickets || [];
+    const isConfirmed = trip.status === 'Confirmed';
     const ticketsRowsHtml = tickets.map((t, idx) => {
       const classAz = t.seatClass === 'Business' ? 'Biznes' : 'Ekonom';
       const priceStr = Number(t.price || 0).toFixed(2);
@@ -461,6 +476,15 @@ class MyTripsApp {
             ${this.escapeHtml(t.ticketNumber || `${trip.pnrCode}-${idx + 1}`)}
           </td>
           <td style="text-align: right; font-weight: var(--font-weight-bold);">${priceStr} AZN</td>
+          ${
+            isConfirmed
+              ? `<td style="text-align: center;">
+                   <button type="button" class="btn btn-ghost btn-sm btn-ticket-boarding-pass" data-booking-id="${trip.id}" data-ticket-id="${t.id}" title="Sərnişin üçün Boarding Pass yüklə">
+                     🎫 PDF
+                   </button>
+                 </td>`
+              : ''
+          }
         </tr>
       `;
     }).join('');
@@ -471,7 +495,16 @@ class MyTripsApp {
         <div class="modal-flight-box">
           <div class="modal-flight-header">
             <strong>✈️ ${this.escapeHtml(trip.airlineName || 'SkyReserve')} (${this.escapeHtml(trip.flightNumber || '---')})</strong>
-            <span class="trip-status-pill ${statusClass}">${statusText}</span>
+            <div style="display: flex; gap: var(--space-2); align-items: center;">
+              ${
+                isConfirmed
+                  ? `<button type="button" class="btn btn-outline btn-sm btn-modal-all-boarding-pass" data-booking-id="${trip.id}" title="Bütün sərnişinlərin Boarding Pass-ı">
+                       🎫 Boarding Pass (PDF)
+                     </button>`
+                  : ''
+              }
+              <span class="trip-status-pill ${statusClass}">${statusText}</span>
+            </div>
           </div>
 
           <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-4);">
@@ -530,6 +563,7 @@ class MyTripsApp {
                 <th>Sinif</th>
                 <th>Bilet No</th>
                 <th style="text-align: right;">Qiymət</th>
+                ${isConfirmed ? '<th style="text-align: center;">Boarding Pass</th>' : ''}
               </tr>
             </thead>
             <tbody>
@@ -584,6 +618,23 @@ class MyTripsApp {
     modal.open();
     if (modal.backdropEl) {
       modal.backdropEl.classList.add('modal-details-backdrop');
+
+      modal.backdropEl.addEventListener('click', (e) => {
+        const ticketPassBtn = e.target.closest('.btn-ticket-boarding-pass');
+        if (ticketPassBtn) {
+          const bId = ticketPassBtn.getAttribute('data-booking-id');
+          const tId = ticketPassBtn.getAttribute('data-ticket-id');
+          this.downloadBoardingPass(bId, ticketPassBtn, tId);
+          return;
+        }
+
+        const allPassBtn = e.target.closest('.btn-modal-all-boarding-pass');
+        if (allPassBtn) {
+          const bId = allPassBtn.getAttribute('data-booking-id');
+          this.downloadBoardingPass(bId, allPassBtn);
+          return;
+        }
+      });
     }
   }
 
@@ -741,6 +792,33 @@ class MyTripsApp {
     }
     if (this.tripsListEl) {
       this.tripsListEl.classList.remove('hidden');
+    }
+  }
+
+  async downloadBoardingPass(bookingId, buttonEl, ticketId = null) {
+    if (!bookingId) return;
+    const originalContent = buttonEl ? buttonEl.innerHTML : '';
+    if (buttonEl) {
+      buttonEl.disabled = true;
+      buttonEl.innerHTML = '<span>⏳ Yüklənir...</span>';
+    }
+    toast.info('Boarding Pass hazırlanır və yüklənir...', 'PDF İxrac');
+
+    try {
+      const url = API_CONFIG.ENDPOINTS.BOARDING_PASS(bookingId, ticketId);
+      const fileName = ticketId
+        ? `boarding-pass-${bookingId}-ticket-${ticketId}.pdf`
+        : `boarding-pass-${bookingId}.pdf`;
+      await downloadFile(url, fileName);
+      toast.success('Boarding Pass uğurla yükləndi!');
+    } catch (err) {
+      console.error('Boarding pass download failed:', err);
+      toast.error(err.message || 'Boarding Pass yüklənərkən xəta baş verdi.');
+    } finally {
+      if (buttonEl) {
+        buttonEl.disabled = false;
+        buttonEl.innerHTML = originalContent;
+      }
     }
   }
 

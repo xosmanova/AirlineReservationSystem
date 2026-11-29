@@ -64,6 +64,11 @@ public class ApiClient : IApiClient
         }
     }
 
+    public async Task<HttpResponseMessage> GetRawAsync(string endpoint, CancellationToken cancellationToken = default)
+    {
+        return await _httpClient.GetAsync(endpoint, cancellationToken);
+    }
+
     public async Task<ApiResponse<T>?> DeleteAsync<T>(string endpoint, CancellationToken cancellationToken = default)
     {
         try
