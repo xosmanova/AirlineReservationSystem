@@ -1,0 +1,219 @@
+using AirlineReservation.Domain.Entities;
+using AirlineReservation.Domain.Enums;
+using AirlineReservation.Infrastructure.Context;
+using AirlineReservation.Infrastructure.Identity.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace AirlineReservation.Infrastructure.Data;
+
+public static class DemoDataSeeder
+{
+    public static async Task SeedDemoBookingsAsync(AppDbContext context, ILogger? logger = null)
+    {
+        // 1. Idempotency check: only seed if fewer than 10 bookings exist
+        if (await context.Bookings.CountAsync() >= 10)
+        {
+            logger?.LogInformation("DemoDataSeeder: Sufficient bookings already exist, skipping seeding.");
+            return;
+        }
+
+        // 2. Fetch flights with their aircraft and seats
+        var flights = await context.Flights
+            .Include(f => f.Aircraft)
+                .ThenInclude(a => a.Seats)
+            .OrderBy(f => f.DepartureTimeUtc)
+            .Take(12)
+            .ToListAsync();
+
+        if (flights.Count == 0)
+        {
+            logger?.LogWarning("DemoDataSeeder: No flights found. Ensure basic aviation data is seeded first.");
+            return;
+        }
+
+        // 3. Obtain a valid userId for bookings
+        var sampleUserId = await context.Set<AppUser>()
+            .Select(u => u.Id)
+            .FirstOrDefaultAsync();
+
+        if (sampleUserId == Guid.Empty)
+        {
+            sampleUserId = Guid.NewGuid();
+        }
+
+        // 4. Sample passenger profiles
+        var samplePassengerProfiles = new List<(string First, string Last, string Passport, DateTime Dob, string Gender)>
+        {
+            ("Rashad", "Aliyev", "AA1234567", new DateTime(1990, 5, 12), "Male"),
+            ("Leyla", "Mammadova", "AA7654321", new DateTime(1995, 8, 24), "Female"),
+            ("Elmir", "Huseynov", "AA9876543", new DateTime(1988, 3, 15), "Male"),
+            ("Gunel", "Gasimova", "AA3456789", new DateTime(1992, 11, 30), "Female"),
+            ("Kamran", "Rustamli", "AA4567890", new DateTime(1985, 7, 19), "Male"),
+            ("Aysel", "Ismayilova", "AA5678901", new DateTime(1998, 2, 8), "Female"),
+            ("Tural", "Babayev", "AA6789012", new DateTime(1993, 9, 14), "Male"),
+            ("Nigar", "Quliyeva", "AA7890123", new DateTime(1996, 12, 5), "Female"),
+            ("Fuad", "Kerimov", "AA8901234", new DateTime(1987, 4, 22), "Male"),
+            ("Sevda", "Agayeva", "AA9012345", new DateTime(1994, 6, 17), "Female")
+        };
+
+        var passengers = new List<Passenger>();
+        foreach (var profile in samplePassengerProfiles)
+        {
+            var p = new Passenger
+            {
+                FirstName = profile.First,
+                LastName = profile.Last,
+                PassportNumber = profile.Passport,
+                DateOfBirth = profile.Dob,
+                Gender = profile.Gender
+            };
+            passengers.Add(p);
+        }
+        await context.Passengers.AddRangeAsync(passengers);
+        await context.SaveChangesAsync();
+
+        // 5. Track already booked seat IDs per flight to avoid unique index violation
+        var bookedSeatsMap = await context.Tickets
+            .Where(t => !t.IsDeleted && !t.IsCancelled)
+            .GroupBy(t => t.FlightId)
+            .ToDictionaryAsync(g => g.Key, g => g.Select(t => t.SeatId).ToHashSet());
+
+        var random = new Random(42);
+        var now = DateTime.UtcNow;
+        var pnrLetters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+        var newBookings = new List<Booking>();
+        var newTickets = new List<Ticket>();
+        var newPayments = new List<Payment>();
+
+        int pnrSequence = 100;
+        int ticketSequence = 5000;
+
+        // Distribute bookings across the last 14 days
+        for (int dayOffset = 13; dayOffset >= 0; dayOffset--)
+        {
+            var bookingDate = now.Date.AddDays(-dayOffset).AddHours(9 + (dayOffset % 10)).AddMinutes((dayOffset * 17) % 60);
+
+            // 1 to 2 bookings per day
+            int bookingsCountToday = 1 + (dayOffset % 2);
+
+            for (int b = 0; b < bookingsCountToday; b++)
+            {
+                var flightIndex = (dayOffset * 2 + b) % flights.Count;
+                var flight = flights[flightIndex];
+
+                if (!bookedSeatsMap.TryGetValue(flight.Id, out var flightBookedSeats))
+                {
+                    flightBookedSeats = new HashSet<int>();
+                    bookedSeatsMap[flight.Id] = flightBookedSeats;
+                }
+
+                // Available seats for this aircraft that haven't been booked yet
+                var availableSeats = flight.Aircraft.Seats
+                    .Where(s => !flightBookedSeats.Contains(s.Id))
+                    .ToList();
+
+                if (availableSeats.Count == 0)
+                {
+                    continue;
+                }
+
+                // Decide passenger & seat count: 1 or 2
+                int passengerCount = Math.Min(availableSeats.Count, 1 + (b % 2));
+                var assignedSeats = availableSeats.Take(passengerCount).ToList();
+                foreach (var s in assignedSeats)
+                {
+                    flightBookedSeats.Add(s.Id);
+                }
+
+                // Pick passenger(s)
+                var pIndex = (pnrSequence + b) % passengers.Count;
+                var mainPassenger = passengers[pIndex];
+
+                // 2 bookings out of the set will be cancelled to show cancellation rate
+                bool isCancelled = (dayOffset == 4 && b == 0) || (dayOffset == 10 && b == 0);
+
+                var pnrChars = new char[6];
+                int tempSeq = pnrSequence;
+                for (int c = 0; c < 6; c++)
+                {
+                    pnrChars[c] = pnrLetters[(tempSeq + c * 7) % pnrLetters.Length];
+                }
+                var pnrCode = new string(pnrChars);
+                pnrSequence++;
+
+                decimal ticketBasePrice = flight.BasePrice > 0 ? flight.BasePrice : 180m;
+                decimal bookingTotal = 0m;
+
+                var booking = new Booking
+                {
+                    PnrCode = pnrCode,
+                    UserId = sampleUserId,
+                    Status = isCancelled ? BookingStatus.Cancelled : BookingStatus.Confirmed,
+                    ContactEmail = $"{mainPassenger.FirstName.ToLower()}.{mainPassenger.LastName.ToLower()}@example.com",
+                    ContactPhone = $"+99450{random.Next(2000000, 9999999)}",
+                    CreatedAt = bookingDate,
+                    CancelledAtUtc = isCancelled ? bookingDate.AddHours(2) : null
+                };
+
+                var bookingTickets = new List<Ticket>();
+                for (int t = 0; t < passengerCount; t++)
+                {
+                    var seat = assignedSeats[t];
+                    var passenger = passengers[(pIndex + t) % passengers.Count];
+                    decimal seatMultiplier = seat.BasePriceMultiplier > 0 ? seat.BasePriceMultiplier : (seat.SeatClass == SeatClass.Business ? 1.8m : seat.SeatClass == SeatClass.First ? 2.5m : 1.0m);
+                    decimal price = Math.Round(ticketBasePrice * seatMultiplier, 2);
+                    bookingTotal += price;
+
+                    var ticket = new Ticket
+                    {
+                        TicketNumber = $"ET-DEMO-{ticketSequence++}",
+                        Booking = booking,
+                        FlightId = flight.Id,
+                        PassengerId = passenger.Id,
+                        SeatId = seat.Id,
+                        Price = price,
+                        IsCancelled = isCancelled,
+                        CancelledAtUtc = isCancelled ? bookingDate.AddHours(2) : null,
+                        CreatedAt = bookingDate
+                    };
+                    bookingTickets.Add(ticket);
+                    newTickets.Add(ticket);
+                }
+
+                booking.TotalAmount = bookingTotal;
+                if (isCancelled)
+                {
+                    booking.RefundAmount = Math.Round(bookingTotal * 0.8m, 2);
+                }
+
+                var payment = new Payment
+                {
+                    Booking = booking,
+                    Amount = bookingTotal,
+                    PaymentDate = bookingDate,
+                    PaymentMethod = "CreditCard",
+                    TransactionReference = $"TXN-DEMO-{pnrCode}",
+                    Status = isCancelled ? PaymentStatus.Refunded : PaymentStatus.Success,
+                    CreatedAt = bookingDate
+                };
+
+                booking.Payment = payment;
+                newBookings.Add(booking);
+                newPayments.Add(payment);
+            }
+        }
+
+        await context.Bookings.AddRangeAsync(newBookings);
+        await context.Tickets.AddRangeAsync(newTickets);
+        await context.Payments.AddRangeAsync(newPayments);
+        await context.SaveChangesAsync();
+
+        logger?.LogInformation(
+            "DemoDataSeeder successfully seeded {BookingCount} bookings, {TicketCount} tickets, and {PaymentCount} payments.",
+            newBookings.Count,
+            newTickets.Count,
+            newPayments.Count);
+    }
+}
