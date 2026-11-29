@@ -333,8 +333,8 @@ Format: **Branch**, **Tapşırıqlar**, **Commit-lər**, **Bitmə meyarı**. Hə
 
 ### Gün 32: Rezervasiya idarəsi
 **Branch:** `feat/admin-bookings`
-- [ ] Siyahı: axtarış (PNR, email, soyad), status və tarix filtri, səhifələmə
-- [ ] Detal: sərnişinlər, oturacaqlar, ödəniş, qiymət dökümü; admin ləğvi (qaytarma ilə)
+- [x] Siyahı: axtarış (PNR, email, soyad), status və tarix filtri, səhifələmə
+- [x] Detal: sərnişinlər, oturacaqlar, ödəniş, qiymət dökümü; admin ləğvi (qaytarma ilə)
 **Commit-lər:** `feat(admin): add bookings list with search`, `feat(admin): add booking details and admin cancellation`
 **Bitmə meyarı:** admin PNR ilə rezervasiya tapıb ləğv edir.
 
