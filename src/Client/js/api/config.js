@@ -38,6 +38,9 @@ export const API_CONFIG = {
 
     // Reference Data
     AIRPORTS: `${API_BASE_URL}/api/v1/airports`,
-    AIRLINES: `${API_BASE_URL}/api/v1/airlines`
+    AIRLINES: `${API_BASE_URL}/api/v1/airlines`,
+
+    // AI Concierge
+    AI_CHAT: `${API_BASE_URL}/api/v1/ai/chat`
   }
 };

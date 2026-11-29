@@ -284,5 +284,24 @@ function escapeHtml(str) {
 }
 
 export function initNavbar(containerSelector = '#navbar-container') {
+  ensureSkyAssistantLoaded();
   return new NavbarComponent(containerSelector);
+}
+
+function ensureSkyAssistantLoaded() {
+  try {
+    if (!document.querySelector('link[href*="skyAssistant.css"]')) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = 'css/skyAssistant.css?v=0.1';
+      document.head.appendChild(link);
+    }
+    import('./skyAssistant.js').then(module => {
+      module.initSkyAssistant();
+    }).catch(err => {
+      console.warn('SkyAssistant initialization deferred:', err);
+    });
+  } catch (e) {
+    // Graceful fallback
+  }
 }
