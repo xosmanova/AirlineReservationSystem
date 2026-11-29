@@ -19,6 +19,7 @@ export const translations = {
     // Navbar & Common
     'nav.mainAria': 'Əsas naviqasiya',
     'nav.flights': 'Uçuşlar',
+    'nav.tracking': 'Canlı İzləmə',
     'nav.myTrips': 'Biletlərim',
     'nav.login': 'Giriş',
     'nav.register': 'Qeydiyyat',
@@ -387,6 +388,7 @@ export const translations = {
     // Navbar & Common
     'nav.mainAria': 'Main navigation',
     'nav.flights': 'Flights',
+    'nav.tracking': 'Live Tracking',
     'nav.myTrips': 'My Trips',
     'nav.login': 'Sign In',
     'nav.register': 'Register',

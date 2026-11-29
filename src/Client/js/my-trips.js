@@ -352,6 +352,13 @@ class MyTripsApp {
                 : ''
             }
             ${
+              trip.flightId
+                ? `<a href="tracking.html?flightId=${trip.flightId}" class="btn btn-ghost btn-sm" title="Reysi canlı xəritədə izlə">
+                     🌍 Canlı İzlə
+                   </a>`
+                : ''
+            }
+            ${
               canCancel
                 ? `<button type="button" class="btn btn-danger btn-sm btn-trip-cancel" data-booking-id="${trip.id}">
                      Ləğv et
@@ -496,6 +503,13 @@ class MyTripsApp {
           <div class="modal-flight-header">
             <strong>✈️ ${this.escapeHtml(trip.airlineName || 'SkyReserve')} (${this.escapeHtml(trip.flightNumber || '---')})</strong>
             <div style="display: flex; gap: var(--space-2); align-items: center;">
+              ${
+                trip.flightId
+                  ? `<a href="tracking.html?flightId=${trip.flightId}" class="btn btn-outline btn-sm" title="Reysi canlı xəritədə izlə">
+                       🌍 Canlı İzlə
+                     </a>`
+                  : ''
+              }
               ${
                 isConfirmed
                   ? `<button type="button" class="btn btn-outline btn-sm btn-modal-all-boarding-pass" data-booking-id="${trip.id}" title="Bütün sərnişinlərin Boarding Pass-ı">

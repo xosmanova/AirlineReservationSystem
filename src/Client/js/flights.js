@@ -507,6 +507,14 @@ class FlightResultsApp {
           >
             Oturacaq seç ➔
           </a>
+          <a
+            href="tracking.html?flightId=${flight.id}"
+            class="btn btn-ghost btn-sm btn-block"
+            style="margin-top: 6px; font-size: 12px; color: var(--color-primary);"
+            title="Reysi canlı xəritədə izlə"
+          >
+            🌍 Canlı İzlə
+          </a>
         </div>
       </div>
     `;
