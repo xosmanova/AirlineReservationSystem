@@ -350,10 +350,10 @@ Format: **Branch**, **Tapşırıqlar**, **Commit-lər**, **Bitmə meyarı**. Hə
 
 ### Gün 34: PDF boarding pass və QR
 **Branch:** `feat/boarding-pass`
-- [ ] QuestPDF (**Community lisenziyası** kodda elan olunur) + QRCoder: sərnişin, reys, saatlar, oturacaq, PNR, QR (PNR + oturacaq)
-- [ ] `GET /api/v1/bookings/{id}/boarding-pass?ticketId=` (sahiblik yoxlaması), yalnız `Confirmed`
-- [ ] Client və Admin-də yükləmə (`Authorization` lazım olduğu üçün Client-də `fetch` + blob)
-- [ ] Test: PDF boş deyil
+- [x] QuestPDF (**Community lisenziyası** kodda elan olunur) + QRCoder: sərnişin, reys, saatlar, oturacaq, PNR, QR (PNR + oturacaq)
+- [x] `GET /api/v1/bookings/{id}/boarding-pass?ticketId=` (sahiblik yoxlaması), yalnız `Confirmed`
+- [x] Client və Admin-də yükləmə (`Authorization` lazım olduğu üçün Client-də `fetch` + blob)
+- [x] Test: PDF boş deyil
 **Commit-lər:** `feat(pdf): add boarding pass with qr code`, `feat(api): add boarding pass endpoint`, `feat(client): add boarding pass download`, `test(pdf): verify generated pdf`
 **Bitmə meyarı:** My Trips-dən PDF yüklənir.
 
