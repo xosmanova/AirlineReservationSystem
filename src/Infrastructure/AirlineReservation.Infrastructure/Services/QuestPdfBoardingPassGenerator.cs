@@ -13,6 +13,8 @@ public class QuestPdfBoardingPassGenerator : IBoardingPassGenerator
     {
         // Community license declaration as required by QuestPDF
         QuestPDF.Settings.License = LicenseType.Community;
+        QuestPDF.Settings.UseSystemFonts = true;
+        QuestPDF.Settings.ThrowOnMissingFontFamilies = false;
     }
 
     public Task<byte[]> GenerateBoardingPassPdfAsync(BoardingPassModel model, CancellationToken cancellationToken = default)
@@ -34,7 +36,7 @@ public class QuestPdfBoardingPassGenerator : IBoardingPassGenerator
                 page.Size(PageSizes.A5.Landscape());
                 page.Margin(20, Unit.Point);
                 page.PageColor(Colors.Grey.Lighten4);
-                page.DefaultTextStyle(x => x.FontFamily("Arial").FontSize(9).FontColor("#0F172A"));
+                page.DefaultTextStyle(x => x.FontFamily("Lato").FontSize(9).FontColor("#0F172A"));
 
                 page.Content().Column(col =>
                 {
@@ -158,7 +160,7 @@ public class QuestPdfBoardingPassGenerator : IBoardingPassGenerator
                                 bottom.RelativeItem(2).Column(c =>
                                 {
                                     c.Item().Text("BİLET / TICKET NO").FontSize(7).FontColor("#64748B");
-                                    c.Item().Text(model.TicketNumber).FontSize(8).FontFamily("Courier New");
+                                    c.Item().Text(model.TicketNumber).FontSize(8).FontFamily("Lato");
                                 });
                             });
 

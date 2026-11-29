@@ -73,28 +73,28 @@ public class GetBoardingPassQueryHandler : IRequestHandler<GetBoardingPassQuery,
         {
             PnrCode = booking.PnrCode,
             TicketNumber = ticket.TicketNumber,
-            PassengerName = $"{passenger.FirstName} {passenger.LastName}".Trim(),
-            PassportNumber = passenger.PassportNumber,
-            FlightNumber = flight.FlightNumber,
-            AirlineName = flight.Airline?.Name ?? "SkyReserve Airline",
-            AirlineCode = flight.Airline?.Code ?? "SK",
-            AircraftModel = flight.Aircraft?.Model ?? "Airbus A320",
-            DepartureAirportCode = flight.DepartureAirport?.IataCode ?? "GYD",
-            DepartureAirportName = flight.DepartureAirport?.Name ?? "Baku Airport",
-            DepartureCity = flight.DepartureAirport?.City ?? "Baku",
-            ArrivalAirportCode = flight.ArrivalAirport?.IataCode ?? "IST",
-            ArrivalAirportName = flight.ArrivalAirport?.Name ?? "Istanbul Airport",
-            ArrivalCity = flight.ArrivalAirport?.City ?? "Istanbul",
-            DepartureTimeUtc = flight.DepartureTimeUtc,
-            ArrivalTimeUtc = flight.ArrivalTimeUtc,
-            SeatNumber = seat.SeatNumber,
-            SeatClass = seat.SeatClass.ToString(),
+            PassengerName = $"{passenger?.FirstName} {passenger?.LastName}".Trim(),
+            PassportNumber = passenger?.PassportNumber ?? "---",
+            FlightNumber = flight?.FlightNumber ?? "---",
+            AirlineName = flight?.Airline?.Name ?? "SkyReserve Airline",
+            AirlineCode = flight?.Airline?.Code ?? "SK",
+            AircraftModel = flight?.Aircraft?.Model ?? "Airbus A320",
+            DepartureAirportCode = flight?.DepartureAirport?.IataCode ?? "GYD",
+            DepartureAirportName = flight?.DepartureAirport?.Name ?? "Baku Airport",
+            DepartureCity = flight?.DepartureAirport?.City ?? "Baku",
+            ArrivalAirportCode = flight?.ArrivalAirport?.IataCode ?? "IST",
+            ArrivalAirportName = flight?.ArrivalAirport?.Name ?? "Istanbul Airport",
+            ArrivalCity = flight?.ArrivalAirport?.City ?? "Istanbul",
+            DepartureTimeUtc = flight?.DepartureTimeUtc ?? DateTime.UtcNow,
+            ArrivalTimeUtc = flight?.ArrivalTimeUtc ?? DateTime.UtcNow.AddHours(2),
+            SeatNumber = seat?.SeatNumber ?? "1A",
+            SeatClass = seat?.SeatClass.ToString() ?? "Economy",
             Gate = "B04",
             Terminal = "T1"
         };
 
         var pdfBytes = await _boardingPassGenerator.GenerateBoardingPassPdfAsync(model, cancellationToken);
-        var fileName = $"BoardingPass_{booking.PnrCode}_{seat.SeatNumber}.pdf";
+        var fileName = $"BoardingPass_{booking.PnrCode}_{model.SeatNumber}.pdf";
 
         var result = new BoardingPassPdfDto
         {
