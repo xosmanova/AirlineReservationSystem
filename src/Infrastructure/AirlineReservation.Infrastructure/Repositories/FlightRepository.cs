@@ -137,7 +137,9 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
                     Name = f.DepartureAirport.Name,
                     City = f.DepartureAirport.City,
                     Country = f.DepartureAirport.Country,
-                    Timezone = f.DepartureAirport.TimeZone
+                    Timezone = f.DepartureAirport.TimeZone,
+                    Latitude = f.DepartureAirport.Latitude,
+                    Longitude = f.DepartureAirport.Longitude
                 } : null,
                 ArrivalAirportId = f.ArrivalAirportId,
                 ArrivalAirport = f.ArrivalAirport != null ? new AirportDto
@@ -147,7 +149,9 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
                     Name = f.ArrivalAirport.Name,
                     City = f.ArrivalAirport.City,
                     Country = f.ArrivalAirport.Country,
-                    Timezone = f.ArrivalAirport.TimeZone
+                    Timezone = f.ArrivalAirport.TimeZone,
+                    Latitude = f.ArrivalAirport.Latitude,
+                    Longitude = f.ArrivalAirport.Longitude
                 } : null,
                 DepartureTimeUtc = f.DepartureTimeUtc,
                 ArrivalTimeUtc = f.ArrivalTimeUtc,

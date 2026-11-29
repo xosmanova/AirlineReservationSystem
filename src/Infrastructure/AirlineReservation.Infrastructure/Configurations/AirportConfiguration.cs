@@ -36,6 +36,14 @@ public class AirportConfiguration : IEntityTypeConfiguration<Airport>
         builder.Property(a => a.Aliases)
             .HasMaxLength(500);
 
+        builder.Property(a => a.Latitude)
+            .IsRequired()
+            .HasDefaultValue(0.0);
+
+        builder.Property(a => a.Longitude)
+            .IsRequired()
+            .HasDefaultValue(0.0);
+
         builder.HasMany(a => a.DepartingFlights)
             .WithOne(f => f.DepartureAirport)
             .HasForeignKey(f => f.DepartureAirportId)
