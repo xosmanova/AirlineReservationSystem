@@ -1,4 +1,5 @@
 using AirlineReservation.Application.Common.Models;
+using AirlineReservation.Application.DTOs.Dashboard;
 using AirlineReservation.Domain.Entities;
 
 namespace AirlineReservation.Application.Contracts.Persistence;
@@ -33,4 +34,10 @@ public interface IBookingRepository : IGenericRepository<Booking>
         int pageSize,
         CancellationToken cancellationToken = default)
         => Task.FromResult(new PagedResult<Booking>());
+
+    Task<DashboardStatsDto> GetDashboardStatsAsync(
+        DateTime? fromDate,
+        DateTime? toDate,
+        CancellationToken cancellationToken = default)
+        => Task.FromResult(new DashboardStatsDto());
 }

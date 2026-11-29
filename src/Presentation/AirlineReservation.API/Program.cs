@@ -6,6 +6,7 @@ using AirlineReservation.API.Middlewares;
 using AirlineReservation.Application.Common.Helpers;
 using AirlineReservation.Application.Extensions;
 using AirlineReservation.Infrastructure.Context;
+using AirlineReservation.Infrastructure.Data;
 using AirlineReservation.Infrastructure.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -84,6 +85,10 @@ if (app.Environment.IsDevelopment())
 
         Console.WriteLine("Seeding identity roles and admin user...");
         await AppDbContextSeed.SeedIdentityAsync(scope.ServiceProvider, app.Configuration, app.Logger);
+
+        Console.WriteLine("Seeding demo data for dashboard charts...");
+        await DemoDataSeeder.SeedDemoBookingsAsync(dbContext, app.Logger);
+
         Console.WriteLine("Database migrated and seeded successfully!");
     }
     catch (Exception ex)
