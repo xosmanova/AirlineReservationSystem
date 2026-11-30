@@ -105,6 +105,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 IF OBJECT_ID('dbo.SeatHolds', 'U') IS NOT NULL DELETE FROM [SeatHolds];
                 IF OBJECT_ID('dbo.Tickets', 'U') IS NOT NULL DELETE FROM [Tickets];
                 IF OBJECT_ID('dbo.Bookings', 'U') IS NOT NULL DELETE FROM [Bookings];
+                IF OBJECT_ID('dbo.Reviews', 'U') IS NOT NULL DELETE FROM [Reviews];
             ");
         }
 
@@ -123,6 +124,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
         await context.Database.ExecuteSqlRawAsync(@"
             DELETE FROM [SeatHolds];
             DELETE FROM [FlightSeatBlocks];
+            DELETE FROM [Reviews];
             DELETE FROM [Tickets];
             DELETE FROM [Bookings];
             DELETE FROM [Passengers];

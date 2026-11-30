@@ -25,6 +25,7 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<SeatHold> SeatHolds => Set<SeatHold>();
     public DbSet<FlightSeatBlock> FlightSeatBlocks => Set<FlightSeatBlock>();
+    public DbSet<Review> Reviews => Set<Review>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
