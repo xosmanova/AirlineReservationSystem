@@ -474,21 +474,47 @@
 }
 
 .seat-btn.seat-occupied {
-  background-color: #e2e8f0 !important;
+  background-color: #f1f5f9 !important;
   border-color: #cbd5e1 !important;
-  color: #94a3b8 !important;
+  color: #64748b !important;
   cursor: not-allowed;
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .seat-btn.seat-occupied::after {
-  content: "✕";
-  font-size: 14px;
-  color: #94a3b8;
+  display: none;
 }
 
 .seat-btn.seat-occupied .seat-number-label {
   display: none;
+}
+
+.seat-occupant-icon {
+  font-size: 15px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.05));
+}
+
+.seat-btn.seat-occupied[data-occupant-type="Male"] {
+  background-color: #e0f2fe !important;
+  border-color: #93c5fd !important;
+}
+
+.seat-btn.seat-occupied[data-occupant-type="Female"] {
+  background-color: #fce7f3 !important;
+  border-color: #f9a8d4 !important;
+}
+
+.seat-btn.seat-occupied[data-occupant-type="Child"] {
+  background-color: #fef3c7 !important;
+  border-color: #fde68a !important;
 }
 
 .seat-btn.seat-blocked {
@@ -736,9 +762,21 @@
 }
 
 .legend-occupied {
-  background-color: #e2e8f0;
-  border-color: #cbd5e1;
-  color: #94a3b8;
+  background-color: #e0f2fe;
+  border-color: #93c5fd;
+  color: #1e40af;
+}
+
+.legend-occupied.legend-occupied-female {
+  background-color: #fce7f3;
+  border-color: #f9a8d4;
+  color: #9d174d;
+}
+
+.legend-occupied.legend-occupied-child {
+  background-color: #fef3c7;
+  border-color: #fde68a;
+  color: #92400e;
 }
 
 /* ==========================================================================
@@ -829,9 +867,42 @@
 }
 
 [data-theme="dark"] .seat-btn.seat-occupied {
-  background-color: #293548;
-  border-color: #334155;
-  color: #64748b;
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #94a3b8 !important;
+}
+
+[data-theme="dark"] .seat-btn.seat-occupied[data-occupant-type="Male"] {
+  background-color: rgba(30, 58, 138, 0.35) !important;
+  border-color: rgba(96, 165, 250, 0.45) !important;
+}
+
+[data-theme="dark"] .seat-btn.seat-occupied[data-occupant-type="Female"] {
+  background-color: rgba(190, 24, 93, 0.3) !important;
+  border-color: rgba(244, 114, 182, 0.45) !important;
+}
+
+[data-theme="dark"] .seat-btn.seat-occupied[data-occupant-type="Child"] {
+  background-color: rgba(180, 83, 9, 0.3) !important;
+  border-color: rgba(251, 191, 36, 0.45) !important;
+}
+
+[data-theme="dark"] .legend-occupied {
+  background-color: rgba(30, 58, 138, 0.35);
+  border-color: rgba(96, 165, 250, 0.45);
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .legend-occupied.legend-occupied-female {
+  background-color: rgba(190, 24, 93, 0.3);
+  border-color: rgba(244, 114, 182, 0.45);
+  color: #f472b6;
+}
+
+[data-theme="dark"] .legend-occupied.legend-occupied-child {
+  background-color: rgba(180, 83, 9, 0.3);
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #fcd34d;
 }
 
 [data-theme="dark"] .seat-summary-card,

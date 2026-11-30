@@ -16,9 +16,11 @@ public sealed record FlightSeatMapData(
     FlightStatus Status,
     IReadOnlyList<SeatMapSeatItem> Seats,
     IReadOnlySet<int> OccupiedSeatIds,
-    IReadOnlySet<int>? BlockedSeatIds = null)
+    IReadOnlySet<int>? BlockedSeatIds = null,
+    IReadOnlyDictionary<int, string>? OccupiedSeatPassengerTypes = null)
 {
     public IReadOnlySet<int> BlockedSeatIds { get; init; } = BlockedSeatIds ?? new HashSet<int>();
+    public IReadOnlyDictionary<int, string> OccupiedSeatPassengerTypes { get; init; } = OccupiedSeatPassengerTypes ?? new Dictionary<int, string>();
 }
 
 /// <summary>

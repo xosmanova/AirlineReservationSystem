@@ -222,14 +222,44 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
             return null;
         }
 
-        // SQL Command 2: Active occupied seat IDs translated directly from TicketSpecifications.IsActive Expression
-        var occupiedSeatIds = await _context.Tickets
+        // SQL Command 2: Active occupied seat tickets with passenger metadata
+        var activeOccupiedTickets = await _context.Tickets
             .AsNoTracking()
             .Where(t => t.FlightId == flightId)
             .Where(TicketSpecifications.IsActive)
-            .Select(t => t.SeatId)
-            .Distinct()
+            .Select(t => new
+            {
+                t.SeatId,
+                Gender = t.Passenger != null ? t.Passenger.Gender : "",
+                DateOfBirth = t.Passenger != null ? t.Passenger.DateOfBirth : DateTime.MinValue
+            })
             .ToListAsync(cancellationToken);
+
+        var occupiedSeatIds = activeOccupiedTickets.Select(t => t.SeatId).Distinct().ToHashSet();
+
+        var occupiedPassengerTypes = new Dictionary<int, string>();
+        var currentYear = DateTime.UtcNow.Year;
+        foreach (var ticket in activeOccupiedTickets)
+        {
+            if (!occupiedPassengerTypes.ContainsKey(ticket.SeatId))
+            {
+                string occupantType;
+                var age = ticket.DateOfBirth != DateTime.MinValue ? (currentYear - ticket.DateOfBirth.Year) : 30;
+                if (age < 12 || string.Equals(ticket.Gender, "Child", StringComparison.OrdinalIgnoreCase))
+                {
+                    occupantType = "Child";
+                }
+                else if (string.Equals(ticket.Gender, "Female", StringComparison.OrdinalIgnoreCase))
+                {
+                    occupantType = "Female";
+                }
+                else
+                {
+                    occupantType = "Male";
+                }
+                occupiedPassengerTypes[ticket.SeatId] = occupantType;
+            }
+        }
 
         // SQL Command 3: Active blocked seat IDs for this flight
         var blockedSeatIds = await _context.FlightSeatBlocks
@@ -249,8 +279,9 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
             flightData.DepartureTimeUtc,
             flightData.Status,
             flightData.Seats,
-            occupiedSeatIds.ToHashSet(),
-            blockedSeatIds.ToHashSet());
+            occupiedSeatIds,
+            blockedSeatIds.ToHashSet(),
+            occupiedPassengerTypes);
     }
 
     public async Task<IReadOnlyList<Flight>> GetUpcomingFlightsAsync(int count = 10, CancellationToken cancellationToken = default)

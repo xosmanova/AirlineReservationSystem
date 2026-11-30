@@ -8,4 +8,5 @@ namespace AirlineReservation.Application.DTOs.Seat;
 public sealed record SeatStatusItemDto(
     int SeatId,
     SeatStatus Status,
-    bool HeldByMe);
+    bool HeldByMe,
+    string? OccupantType = null);
