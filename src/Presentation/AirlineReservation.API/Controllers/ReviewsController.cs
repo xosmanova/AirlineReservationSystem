@@ -1,3 +1,6 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using AirlineReservation.Application.Common.Exceptions;
 using AirlineReservation.Application.Common.Models;
 using AirlineReservation.Application.DTOs.Review;
 using AirlineReservation.Application.Features.Reviews.Commands.CreateReview;
@@ -17,15 +20,25 @@ namespace AirlineReservation.API.Controllers;
 public class ReviewsController : BaseApiController
 {
     /// <summary>
-    /// Submits a new passenger review for flight or service experience (subject to administrator approval).
+    /// Submits a new passenger review for flight or service experience (requires authenticated user with a confirmed booking; subject to administrator approval).
     /// </summary>
     [HttpPost]
-    [AllowAnonymous]
+    [Authorize]
     [ProducesResponseType(typeof(ApiResponse<ReviewDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> CreateReview([FromBody] CreateReviewDto dto, CancellationToken cancellationToken)
     {
-        var result = await Mediator.Send(new CreateReviewCommand(dto), cancellationToken);
+        var userIdClaim = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
+                          ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (!Guid.TryParse(userIdClaim, out var userId))
+        {
+            throw new UnauthorizedException("Invalid or missing user identity in access token.");
+        }
+
+        var result = await Mediator.Send(new CreateReviewCommand(userId, dto), cancellationToken);
         return StatusCode(result.StatusCode, result);
     }
 

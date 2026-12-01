@@ -427,6 +427,7 @@
         <button type="button" class="review-modal-close" id="btn-close-review-modal" aria-label="Bağla">✕</button>
       </div>
       <form id="review-submit-form" style="padding: 20px;">
+        <div id="review-form-error" class="hidden" role="alert" style="margin-bottom: 14px; padding: 10px 14px; border-radius: 8px; background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; font-size: 13px; font-weight: 500;"></div>
         <div class="form-group mb-3">
           <label class="form-label" for="review-passenger-name">Adınız və Soyadınız *</label>
           <input type="text" id="review-passenger-name" class="form-input" placeholder="Məsələn: Rəşad Quliyev" required maxlength="100" />
@@ -592,6 +593,7 @@
     import { parseVoiceSearchQuery } from './js/utils/voiceQueryParser.js';
     import { http } from './js/api/http.js';
     import { API_CONFIG } from './js/api/config.js';
+    import { auth } from './js/auth.js';
 
     // Initialize Navbar
     initNavbar('#navbar-container');
@@ -895,7 +897,7 @@
         card.className = 'review-card';
         const initials = (r.passengerName || 'S').substring(0, 1).toUpperCase();
         const stars = '★'.repeat(r.rating || 5) + '☆'.repeat(5 - (r.rating || 5));
-        const badgeText = r.isSample ? '✦ Nümunə Rəy' : '✓ Təsdiqlənmiş Sərnişin';
+        const badgeText = r.isSample ? '✦ Nümunə Rəy' : '✓ Bilet Sahibi';
         card.innerHTML = `
           <div class="review-card-top">
             <div class="review-author">
@@ -914,10 +916,42 @@
       });
     }
 
+    const reviewFormError = document.getElementById('review-form-error');
+
+    function updateReviewButtonState() {
+      if (!btnOpenReview) return;
+      if (auth.isAuthenticated()) {
+        btnOpenReview.innerHTML = '<span>✍️</span><span>Rəy Bildir</span>';
+      } else {
+        btnOpenReview.innerHTML = '<span>🔒</span><span>Rəy yazmaq üçün daxil olun</span>';
+      }
+    }
+
+    updateReviewButtonState();
+    window.addEventListener('auth:login', updateReviewButtonState);
+    window.addEventListener('auth:logout', updateReviewButtonState);
+
     loadReviews();
 
     if (btnOpenReview && reviewModal) {
-      btnOpenReview.addEventListener('click', () => reviewModal.classList.remove('hidden'));
+      btnOpenReview.addEventListener('click', () => {
+        if (!auth.isAuthenticated()) {
+          toast.warning('Rəy yazmaq üçün zəhmət olmasa daxil olun.', 'Giriş tələb olunur');
+          setTimeout(() => auth.requireAuth(), 900);
+          return;
+        }
+        if (reviewFormError) {
+          reviewFormError.textContent = '';
+          reviewFormError.classList.add('hidden');
+        }
+        const user = auth.getUser();
+        const nameInput = document.getElementById('review-passenger-name');
+        if (nameInput && !nameInput.value && user) {
+          const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim();
+          if (fullName) nameInput.value = fullName;
+        }
+        reviewModal.classList.remove('hidden');
+      });
     }
     if (btnCloseReview && reviewModal) {
       btnCloseReview.addEventListener('click', () => reviewModal.classList.add('hidden'));
@@ -942,6 +976,15 @@
     if (reviewForm) {
       reviewForm.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (!auth.isAuthenticated()) {
+          toast.warning('Rəy yazmaq üçün daxil olun.', 'Giriş tələb olunur');
+          auth.requireAuth();
+          return;
+        }
+        if (reviewFormError) {
+          reviewFormError.textContent = '';
+          reviewFormError.classList.add('hidden');
+        }
         const name = document.getElementById('review-passenger-name')?.value.trim();
         const flight = document.getElementById('review-flight-number')?.value.trim();
         const rating = parseInt(ratingInput?.value || '5', 10);
@@ -965,7 +1008,12 @@
           if (ratingInput) ratingInput.value = '5';
           toast.success(res?.message || 'Rəyiniz uğurla göndərildi və administrator təsdiqindən sonra dərc olunacaq!', 'SkyReserve');
         } catch (err) {
-          toast.error(err.message || 'Rəy göndərilərkən xəta baş verdi.', 'Xəta');
+          const serverMsg = err.message || 'Rəy göndərilərkən xəta baş verdi.';
+          if (reviewFormError) {
+            reviewFormError.textContent = serverMsg;
+            reviewFormError.classList.remove('hidden');
+          }
+          toast.error(serverMsg, 'Xəta');
         }
       });
     }
