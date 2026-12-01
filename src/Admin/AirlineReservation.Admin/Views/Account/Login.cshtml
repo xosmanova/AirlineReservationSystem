@@ -1,3 +1,8 @@
+@using System.Text.Json
+@using Microsoft.AspNetCore.Hosting
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject IWebHostEnvironment HostEnvironment
 @model LoginViewModel
 @{
     ViewData["Title"] = "Admin Giriş | SkyReserve";
@@ -138,21 +143,46 @@
             </button>
         </form>
 
-        <div class="demo-credential-box">
-            <div class="d-flex justify-content-between align-items-center mb-1">
-                <span class="fw-bold">🔐 Demo Admin Girişi:</span>
-                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 11px;" onclick="fillDemoCredentials()">⚡ Avtomatik Doldur</button>
+        @{
+            var isDev = HostEnvironment.IsDevelopment();
+            var demoEmail = isDev ? (Configuration["Seed:AdminEmail"] ?? string.Empty).Trim() : string.Empty;
+            if (isDev && string.IsNullOrWhiteSpace(demoEmail))
+            {
+                demoEmail = "admin@airline.test";
+            }
+            var demoPassword = isDev ? Configuration["Seed:AdminPassword"] : null;
+            var hasDemoCredentials = isDev && !string.IsNullOrWhiteSpace(demoPassword);
+        }
+
+        @if (isDev)
+        {
+            <div class="demo-credential-box">
+                @if (hasDemoCredentials)
+                {
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="fw-bold">🔐 Demo Admin Girişi:</span>
+                        <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 11px;" onclick="fillDemoCredentials()">⚡ Avtomatik Doldur</button>
+                    </div>
+                    <div><strong>E-poçt:</strong> <span id="demo-email">@demoEmail</span></div>
+                    <div><strong>Şifrə:</strong> <span id="demo-password" class="text-muted">user-secrets (Seed:AdminPassword)</span></div>
+                }
+                else
+                {
+                    <div class="fw-bold mb-1">🔐 Demo Admin Girişi (Development):</div>
+                    <div class="text-muted">Avtomatik doldurma üçün Admin layihəsində <code>Seed:AdminPassword</code> user-secret təyin edin.</div>
+                }
             </div>
-            <div><strong>E-poçt:</strong> <span id="demo-email">admin@airline.test</span></div>
-            <div><strong>Şifrə:</strong> <span id="demo-password">Admin@Sky2026!</span></div>
-        </div>
+        }
     </div>
 
-    <script>
-        function fillDemoCredentials() {
-            document.getElementById('Email').value = 'admin@airline.test';
-            document.getElementById('Password').value = 'Admin@Sky2026!';
-        }
-    </script>
+    @if (hasDemoCredentials)
+    {
+        <script>
+            function fillDemoCredentials() {
+                document.getElementById('Email').value = @Html.Raw(JsonSerializer.Serialize(demoEmail));
+                document.getElementById('Password').value = @Html.Raw(JsonSerializer.Serialize(demoPassword));
+            }
+        </script>
+    }
 </body>
 </html>
