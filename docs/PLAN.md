@@ -294,20 +294,20 @@ Format: **Branch**, **Tapşırıqlar**, **Commit-lər**, **Bitmə meyarı**. Hə
 
 ### MƏRHƏLƏ C: Admin panel (Gün 28-33)
 
-### Gün 28: Admin MVC skeleti
+### Gün 28: Admin MVC skeleti (TAMAMLANDI)
 **Branch:** `feat/admin-foundation`
-- [ ] Cookie autentifikasiyası, JWT cookie claim-ində; `JwtDelegatingHandler` hər `HttpClient` sorğusuna token əlavə edir; `AddHttpClient<T>()`
-- [ ] `AdminOnly` siyasəti, login/logout, layout (Bootstrap 5), `TempData` bildirişləri, səhifələmə partial-ı, `ValidateAntiForgeryToken`, API xətalarını `ModelState`-ə çevirmə
-- [ ] API-də `/api/v1/admin/*` üçün `[Authorize(Roles = "Admin")]`
-- [ ] Admin `HttpClient`-inin JSON seçimləri API ilə **eyni** olmalıdır (`JsonStringEnumConverter`, camelCase). Enum-lar API-də mətn kimi gedir, əks halda `status`, `seatClass` oxunmur. Test: enum sahəli bir cavabı Admin client-i ilə oxu
-- [ ] **Admin heç bir daxili layihəyə istinad etmir** (`.csproj` yoxlanır)
+- [x] Cookie autentifikasiyası, JWT cookie claim-ində; `JwtDelegatingHandler` hər `HttpClient` sorğusuna token əlavə edir; `AddHttpClient<T>()`
+- [x] `AdminOnly` siyasəti, login/logout, layout (Bootstrap 5), `TempData` bildirişləri, səhifələmə partial-ı, `ValidateAntiForgeryToken`, API xətalarını `ModelState`-ə çevirmə
+- [x] API-də `/api/v1/admin/*` üçün `[Authorize(Roles = "Admin")]`
+- [x] Admin `HttpClient`-inin JSON seçimləri API ilə **eyni** olmalıdır (`JsonStringEnumConverter`, camelCase). Enum-lar API-də mətn kimi gedir, əks halda `status`, `seatClass` oxunmur. Test: enum sahəli bir cavabı Admin client-i ilə oxu
+- [x] **Admin heç bir daxili layihəyə istinad etmir** (`.csproj` yoxlanır)
 **Commit-lər:** `feat(admin): add cookie auth with jwt handler`, `feat(admin): add layout and shared partials`, `feat(api): add admin controller base with role policy`
 **Bitmə meyarı:** admin giriş edir, `Customer` admin panelə girə bilmir.
 
-### Gün 29: Aviaşirkət, aeroport, təyyarə idarəsi
+### Gün 29: Aviaşirkət, aeroport, təyyarə idarəsi (TAMAMLANDI)
 **Branch:** `feat/admin-reference-data`
-- [ ] API handler-ləri, validatorlar və MVC səhifələri (siyahı, axtarış, səhifələmə, yaratma, redaktə, silmə): Airlines, Airports (koordinat və alias validasiyası), Aircraft
-- [ ] İstifadə olunan aeroport/aviaşirkət/təyyarə silinmir (soft delete və ya "deaktiv" mesajı)
+- [x] API handler-ləri, validatorlar və MVC səhifələri (siyahı, axtarış, səhifələmə, yaratma, redaktə, silmə): Airlines, Airports (koordinat və alias validasiyası), Aircraft
+- [x] İstifadə olunan aeroport/aviaşirkət/təyyarə silinmir (soft delete və ya "deaktiv" mesajı)
 **Commit-lər:** hər entity üçün ayrıca `feat(admin): add <entity> management`
 **Bitmə meyarı:** üç referans məlumat CRUD-u işləyir.
 
@@ -375,6 +375,8 @@ Format: **Branch**, **Tapşırıqlar**, **Commit-lər**, **Bitmə meyarı**. Hə
 
 ### Gün 36: Test və təhlükəsizlik günü
 **Branch:** `chore/quality-security`
+- [x] Admin panel review düzəlişləri: `Login.cshtml` açıq parolunun silinməsi (yalnız Development + `user-secrets`), `ExportCsv` 100-lük səhifələmə + formula injection qorunması, `SeatInventoryController.Index` (`/api/v1/flights/all`), `TempData["Success"]`/`["Error"]` eyniləşdirilməsi, təkrar `_AlertsPartial` çağırışlarının silinməsi, 401 halında logout (`JwtDelegatingHandler`) + 60 dəq cookie, toplu/tək reys formasında `UTC` qeydləri, `RoutesController` `AdminOnly` siyasəti
+- [x] Backend & Client review düzəlişləri: CORS `127.0.0.1` dəstəyi, `README.md`-də `Jwt:Key` user-secrets addımı, `GlobalExceptionHandlerMiddleware`-də `UniqueConstraintViolationException` → 409 Conflict, `CheckoutCommandHandler` gözlənilməz xətalarda rollback, fallback rəylərdə `"Nümunə Rəy"` etiketi
 - [ ] Test əhatəsinə baxış: qiymət, ləğv, doluluq, booking, payment, validatorlar, `IBusinessTime`, paralel rezervasiya
 - [ ] Əl ilə tam ssenari: səslə axtarış → xəritə → ödəniş → PNR → PDF → admin-də görünmə → ləğv
 - [ ] Təhlükəsizlik: secret-lər gitdə yoxdur (`git log -p` axtarışı), CORS, sahiblik yoxlamaları, anti-forgery, login limiteri, `innerHTML` istifadəsi yoxdur
