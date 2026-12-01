@@ -373,5 +373,30 @@ public class FlightSeatBlockIntegrationTests : IClassFixture<CustomWebApplicatio
         var seat1A = inventory.Data.Rows.SelectMany(r => r.Seats).First(s => s.Id == seatToBlock.Id);
         Assert.Equal(SeatStatus.Blocked, seat1A.Status);
         Assert.Equal("VIP Protocol", seat1A.BlockReason);
+        Assert.Equal(CustomWebApplicationFactory.TestAdminEmail, seat1A.BlockedBy);
+    }
+
+    [Fact]
+    public async Task BlockFlightSeat_Records_Admin_Jwt_Email_Claim_As_BlockedBy()
+    {
+        // Arrange
+        using var adminClient = await CreateAdminClientAsync();
+        var seat = _testSeats.First(s => s.SeatNumber == "1B");
+
+        // Act
+        var blockResp = await adminClient.PostAsJsonAsync(
+            $"/api/v1/flights/{_testFlightId}/seats/{seat.Id}/block",
+            new BlockSeatRequestDto { Reason = "Crew Reserve" });
+        Assert.Equal(HttpStatusCode.OK, blockResp.StatusCode);
+
+        var blocksResp = await adminClient.GetAsync($"/api/v1/flights/{_testFlightId}/seats/blocks");
+        Assert.Equal(HttpStatusCode.OK, blocksResp.StatusCode);
+        var blocks = await blocksResp.Content.ReadFromJsonAsync<ApiResponse<IReadOnlyList<FlightSeatBlockDto>>>(JsonOptions);
+
+        // Assert
+        Assert.NotNull(blocks?.Data);
+        var createdBlock = Assert.Single(blocks.Data, b => b.SeatId == seat.Id);
+        Assert.Equal(CustomWebApplicationFactory.TestAdminEmail, createdBlock.BlockedBy);
+        Assert.Equal("Crew Reserve", createdBlock.Reason);
     }
 }

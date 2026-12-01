@@ -366,7 +366,9 @@ public class FlightsController : BaseApiController
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> BlockFlightSeat(int id, int seatId, [FromBody] BlockSeatRequestDto? dto)
     {
-        var blockedBy = User.FindFirstValue(ClaimTypes.Name) ?? User.FindFirstValue(ClaimTypes.Email) ?? "Admin";
+        var blockedBy = User.FindFirstValue(JwtRegisteredClaimNames.Email)
+                        ?? User.FindFirstValue(ClaimTypes.Email)
+                        ?? "Admin";
         var command = new BlockFlightSeatCommand(id, seatId, dto?.Reason, blockedBy);
         var result = await Mediator.Send(command);
         return StatusCode(result.StatusCode, result);
