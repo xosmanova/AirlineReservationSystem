@@ -137,3 +137,11 @@ FinalProject/
 ├── AGENT_RULES.md                             # AI Agent və developer əməkdaşlıq qaydaları
 └── AirlineReservationSystem.slnx              # .NET 10 Solution faylı
 ```
+
+---
+
+### Məhdudiyyətlər və Memarlıq Qeydləri
+* **Demo Ödəniş və Məlumatlar:** Real bank şlüzü (`MockPaymentGateway` ilə simulyasiya olunur), SMTP e-poçt göndərişi və real aviasiya GDS bağlantısı yoxdur; uçuş və oturacaq dataları tədris/demo məqsədlidir.
+* **Müştəri Rəyləri (`Review`):** Rəy yazmaq üçün istifadəçi daxil olmalı və ən azı bir `Confirmed` və ya `Completed` rezervasiyaya malik olmalıdır. Bununla belə, `Review` cədvəlində `UserId` xarici açarı saxlanılmadığı üçün eyni bilet sahibi birdən çox rəy göndərə bilər və sərnişin adı (`PassengerName`) formdan sərbəst daxil edilir; bütün rəylər dərc edilməzdən əvvəl admin moderasiyasından (`Pending` → `Approved`) keçir.
+* **`Booking.ExpiresAtUtc` və `BookingStatus.Pending`/`Expired`:** Tək-addımlı checkout axınında müvəqqəti 10 dəqiqəlik kilidlər ayrıca `SeatHold` cədvəlində idarə olunduğu üçün `Booking.ExpiresAtUtc` sahəsinə `null` yazılır (`BookingStatus.Expired` isə mövcud aktiv bilet sorğuları və ilkin miqrasiya uyğunluğu üçün saxlanılıb).
+* **CORS (Development vs Production):** `Development` mühitində lokal client portları üçün (`localhost` və `127.0.0.1`) çevik origin icazəsi verilir; `Production` mühitində isə yalnız `appsettings.json` (`Cors:AllowedOrigins`) siyahısındakı domenlər qəbul olunur.
