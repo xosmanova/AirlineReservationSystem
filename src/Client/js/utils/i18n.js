@@ -204,6 +204,12 @@ export const translations = {
     'seatmap.legendSelected': 'Sizin seçdiyiniz yer',
     'seatmap.legendHeld': 'Başqası tərəfindən tutulan',
     'seatmap.legendOccupied': 'Məşğul yer (Satılıb)',
+    'seatmap.legendOccupiedMale': '👨 Kişi sərnişin',
+    'seatmap.legendOccupiedFemale': '👩 Qadın sərnişin',
+    'seatmap.legendOccupiedChild': '🧒 Uşaq sərnişin',
+    'seatmap.occupantMale': 'Kişi sərnişin',
+    'seatmap.occupantFemale': 'Qadın sərnişin',
+    'seatmap.occupantChild': 'Uşaq sərnişin',
     'seatmap.exitRow': '◀ Təcili Çıxış',
     'seatmap.exitRowRight': 'Təcili Çıxış ▶',
 
@@ -361,6 +367,8 @@ export const translations = {
     'checkout.cardExpiryLabel': 'Bitmə tarixi (MM/YY) *',
     'checkout.cardCvvLabel': 'CVV / CVC kodu *',
     'checkout.summaryTitle': 'Sifariş Xülasəsi',
+    'checkout.promoLabel': '🏷️ Promo kod (Black Friday):',
+    'checkout.promoApply': 'Tətbiq et',
     'checkout.totalLabel': 'Cəmi məbləğ:',
     'checkout.btnPay': 'Ödənişi Tamamla',
 
@@ -573,6 +581,12 @@ export const translations = {
     'seatmap.legendSelected': 'Your selected seat',
     'seatmap.legendHeld': 'Held by another passenger',
     'seatmap.legendOccupied': 'Occupied (Sold)',
+    'seatmap.legendOccupiedMale': '👨 Male passenger',
+    'seatmap.legendOccupiedFemale': '👩 Female passenger',
+    'seatmap.legendOccupiedChild': '🧒 Child passenger',
+    'seatmap.occupantMale': 'Male passenger',
+    'seatmap.occupantFemale': 'Female passenger',
+    'seatmap.occupantChild': 'Child passenger',
     'seatmap.exitRow': '◀ Exit Row',
     'seatmap.exitRowRight': 'Exit Row ▶',
 
@@ -730,6 +744,8 @@ export const translations = {
     'checkout.cardExpiryLabel': 'Expiry Date (MM/YY) *',
     'checkout.cardCvvLabel': 'CVV / CVC Code *',
     'checkout.summaryTitle': 'Order Summary',
+    'checkout.promoLabel': '🏷️ Promo code (Black Friday):',
+    'checkout.promoApply': 'Apply',
     'checkout.totalLabel': 'Total Amount:',
     'checkout.btnPay': 'Pay & Confirm Booking',
 

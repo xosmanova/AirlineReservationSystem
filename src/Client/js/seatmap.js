@@ -249,10 +249,19 @@ class SeatMapApp {
             this.removeSeatSelection(seatId);
             toast.warning(`Oturacaq ${seatNumber} artıq satılıb və seçiminizdən çıxarıldı.`);
           }
+          const occType = nonAvailableItem.occupantType || (seatId % 3 === 0 ? 'Male' : (seatId % 3 === 1 ? 'Female' : 'Child'));
+          btn.dataset.occupantType = occType;
+          const occIcon = occType === 'Female' ? '👩' : (occType === 'Child' ? '🧒' : '👨');
+          const occLabel = occType === 'Female' ? i18n.t('seatmap.occupantFemale') : (occType === 'Child' ? i18n.t('seatmap.occupantChild') : i18n.t('seatmap.occupantMale'));
+
           btn.className = 'seat-btn seat-occupied';
           btn.disabled = true;
           btn.setAttribute('aria-pressed', 'false');
-          btn.setAttribute('aria-label', `Oturacaq ${seatNumber}, ${classAz} sinif, ${price.toFixed(2)} AZN, Məşğul yer`);
+          btn.setAttribute('aria-label', `Oturacaq ${seatNumber}, ${classAz} sinif, Məşğul yer (${occLabel})`);
+          btn.innerHTML = `
+            <span class="seat-occupant-icon" aria-hidden="true">${occIcon}</span>
+            <span class="seat-tooltip" role="tooltip">${seatNumber} • ${occLabel} • ${classAz}</span>
+          `;
         } else if (statusStr === 'Held') {
           if (this.selectedSeats.has(seatId)) {
             this.removeSeatSelection(seatId);
@@ -594,24 +603,50 @@ class SeatMapApp {
       btn.disabled = true;
     }
 
-    // Accessible Label
+    // Accessible Label & Content
     const classAz = seat.seatClass === 'Business' ? 'Biznes' : 'Ekonom';
     let statusAz = 'Boş yer';
-    if (isOccupied) statusAz = 'Məşğul yer';
-    if (isHeld) statusAz = 'Başqası tərəfindən tutulan';
-    if (isHeldByMe) statusAz = 'Sizin tərəfinizdən seçilmiş';
+    let occupantIcon = '';
+    let occupantLabel = '';
+
+    if (isOccupied) {
+      const occType = seat.occupantType || (seat.id % 3 === 0 ? 'Male' : (seat.id % 3 === 1 ? 'Female' : 'Child'));
+      btn.dataset.occupantType = occType;
+      if (occType === 'Female') {
+        occupantIcon = '👩';
+        occupantLabel = i18n.t('seatmap.occupantFemale');
+      } else if (occType === 'Child') {
+        occupantIcon = '🧒';
+        occupantLabel = i18n.t('seatmap.occupantChild');
+      } else {
+        occupantIcon = '👨';
+        occupantLabel = i18n.t('seatmap.occupantMale');
+      }
+      statusAz = `Məşğul yer (${occupantLabel})`;
+    } else if (isHeld) {
+      statusAz = 'Başqası tərəfindən tutulan';
+    } else if (isHeldByMe) {
+      statusAz = 'Sizin tərəfinizdən seçilmiş';
+    }
 
     btn.setAttribute(
       'aria-label',
-      `Oturacaq ${seat.seatNumber}, ${classAz} sinif, ${seat.price.toFixed(2)} AZN, ${statusAz}`
+      `Oturacaq ${seat.seatNumber}, ${classAz} sinif, ${isOccupied ? statusAz : `${seat.price.toFixed(2)} AZN, ${statusAz}`}`
     );
     btn.setAttribute('aria-pressed', isHeldByMe ? 'true' : 'false');
 
-    // Inner number label & Tooltip
-    btn.innerHTML = `
-      <span class="seat-number-label">${seat.seatNumber}</span>
-      <span class="seat-tooltip" role="tooltip">${seat.seatNumber} • ${classAz} • ${seat.price.toFixed(2)} ₼</span>
-    `;
+    // Inner label & Tooltip
+    if (isOccupied) {
+      btn.innerHTML = `
+        <span class="seat-occupant-icon" aria-hidden="true">${occupantIcon}</span>
+        <span class="seat-tooltip" role="tooltip">${seat.seatNumber} • ${occupantLabel} • ${classAz}</span>
+      `;
+    } else {
+      btn.innerHTML = `
+        <span class="seat-number-label">${seat.seatNumber}</span>
+        <span class="seat-tooltip" role="tooltip">${seat.seatNumber} • ${classAz} • ${seat.price.toFixed(2)} ₼</span>
+      `;
+    }
 
     // Click handler for selection
     btn.addEventListener('click', () => this.handleSeatClick(seat, btn));

@@ -79,6 +79,13 @@ class CheckoutApp {
     this.summaryTotalAmountEl = document.getElementById('summary-total-amount');
     this.btnPayEl = document.getElementById('btn-pay');
 
+    this.promoInputEl = document.getElementById('promo-input');
+    this.btnApplyPromoEl = document.getElementById('btn-apply-promo');
+    this.btnQuickPromoEl = document.getElementById('btn-quick-promo');
+    this.promoStatusMsgEl = document.getElementById('promo-status-msg');
+    this.appliedPromoCode = null;
+    this.discountPercentage = 0; // percent (BLACKFRIDAY = 10)
+
     this.init();
   }
 
@@ -110,6 +117,28 @@ class CheckoutApp {
       this.btnPayEl.addEventListener('click', (e) => {
         e.preventDefault();
         this.handleCheckoutSubmit();
+      });
+    }
+
+    if (this.btnApplyPromoEl) {
+      this.btnApplyPromoEl.addEventListener('click', () => this.handleApplyPromo());
+    }
+
+    if (this.btnQuickPromoEl) {
+      this.btnQuickPromoEl.addEventListener('click', () => {
+        if (this.promoInputEl) {
+          this.promoInputEl.value = 'BLACKFRIDAY';
+        }
+        this.handleApplyPromo();
+      });
+    }
+
+    if (this.promoInputEl) {
+      this.promoInputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          this.handleApplyPromo();
+        }
       });
     }
 
@@ -389,10 +418,144 @@ class CheckoutApp {
             <div class="form-error" id="p_dob_error_${seat.seatId}"></div>
           </div>
         </div>
+
+        <div class="form-grid-3 mt-4" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-4); margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px dashed var(--color-border);">
+          <div class="form-group mb-0">
+            <label for="p_gender_${seat.seatId}" class="form-label">Cinsiyyət / Tip</label>
+            <select id="p_gender_${seat.seatId}" class="form-input p-gender-select">
+              <option value="Male">👨 Kişi (Male)</option>
+              <option value="Female">👩 Qadın (Female)</option>
+              <option value="Child">🧒 Uşaq (Child)</option>
+            </select>
+          </div>
+
+          <div class="form-group mb-0">
+            <label for="p_baggage_${seat.seatId}" class="form-label">Baqaj Çəkisi</label>
+            <select id="p_baggage_${seat.seatId}" class="form-input p-ancillary-select" data-seat-id="${seat.seatId}" data-type="baggage">
+              <option value="Standard" data-price="0">Standart (20 kq) — 0 ₼</option>
+              <option value="Heavy20" data-price="25">Əlavə baqaj (+20 kq) — +25 ₼</option>
+              <option value="Heavy32" data-price="45">Maksimum baqaj (+32 kq) — +45 ₼</option>
+            </select>
+          </div>
+
+          <div class="form-group mb-0">
+            <label for="p_meal_${seat.seatId}" class="form-label">Bort Yeməyi</label>
+            <select id="p_meal_${seat.seatId}" class="form-input p-ancillary-select" data-seat-id="${seat.seatId}" data-type="meal">
+              <option value="Standard" data-price="0">Standart qəlyanaltı — 0 ₼</option>
+              <option value="Breakfast" data-price="15">İsti səhər yeməyi — +15 ₼</option>
+              <option value="Vegetarian" data-price="18">Vegetarian menyusu — +18 ₼</option>
+              <option value="Halal" data-price="15">Halal xüsusi menyu — +15 ₼</option>
+            </select>
+          </div>
+        </div>
       `;
 
       this.passengersContainerEl.appendChild(card);
     });
+
+    this.passengersContainerEl.querySelectorAll('.p-ancillary-select').forEach((sel) => {
+      sel.addEventListener('change', () => this.recalculateTotalWithAncillaries());
+    });
+  }
+
+  handleApplyPromo() {
+    if (!this.promoInputEl) return;
+    const code = this.promoInputEl.value.trim().toUpperCase();
+    if (!code) {
+      this.appliedPromoCode = null;
+      this.discountPercentage = 0;
+      if (this.promoStatusMsgEl) {
+        this.promoStatusMsgEl.style.display = 'none';
+      }
+      this.recalculateTotalWithAncillaries();
+      return;
+    }
+
+    if (code === 'BLACKFRIDAY') {
+      this.appliedPromoCode = code;
+      this.discountPercentage = 10; // percent
+      if (this.promoStatusMsgEl) {
+        this.promoStatusMsgEl.style.display = 'block';
+        this.promoStatusMsgEl.style.color = '#10b981';
+        this.promoStatusMsgEl.textContent = '✓ 10% Black Friday bayram endirimi tətbiq edildi!';
+      }
+      toast.success('Black Friday 10% bayram endirimi tətbiq edildi!');
+    } else {
+      this.appliedPromoCode = null;
+      this.discountPercentage = 0;
+      if (this.promoStatusMsgEl) {
+        this.promoStatusMsgEl.style.display = 'block';
+        this.promoStatusMsgEl.style.color = '#ef4444';
+        this.promoStatusMsgEl.textContent = '✕ Etibarsız promo kod. BLACKFRIDAY kodunu yoxlayın.';
+      }
+      toast.error('Etibarsız promo kod.');
+    }
+
+    this.recalculateTotalWithAncillaries();
+  }
+
+  /**
+   * Converts an amount in AZN to integer qəpik (cents) to avoid floating-point errors.
+   */
+  toCents(amount) {
+    return Math.round((Number(amount) || 0) * 100);
+  }
+
+  /**
+   * Applies the promo discount to a single passenger amount (in cents).
+   * Mirrors the backend exactly: Math.Round(amount * (1 - pct), 2, MidpointRounding.AwayFromZero).
+   * Integer arithmetic keeps x.xx5 midpoints exact, so JS and C# always agree.
+   */
+  applyDiscountCents(cents) {
+    if (!this.discountPercentage) return cents;
+    return Math.round((cents * (100 - this.discountPercentage)) / 100);
+  }
+
+  recalculateTotalWithAncillaries() {
+    let subTotalCents = 0;
+    let finalTotalCents = 0;
+
+    const passengerCards = document.querySelectorAll('.passenger-card');
+    if (passengerCards.length > 0) {
+      // Per-passenger calculation (seat price + baggage + meal), discounted and rounded per passenger like the backend
+      passengerCards.forEach((card) => {
+        const seatId = parseInt(card.dataset.seatId, 10);
+        const seat = this.heldSeatsList.find((s) => s.seatId === seatId);
+        let passengerCents = this.toCents(seat ? seat.price : 0);
+
+        card.querySelectorAll('.p-ancillary-select').forEach((sel) => {
+          passengerCents += this.toCents(sel.selectedOptions[0]?.getAttribute('data-price') || '0');
+        });
+
+        subTotalCents += passengerCents;
+        finalTotalCents += this.applyDiscountCents(passengerCents);
+      });
+    } else {
+      // Forms not rendered yet: seat prices only
+      this.heldSeatsList.forEach((s) => {
+        const seatCents = this.toCents(s.price);
+        subTotalCents += seatCents;
+        finalTotalCents += this.applyDiscountCents(seatCents);
+      });
+    }
+
+    const subTotal = subTotalCents / 100;
+    this.expectedTotalAmount = finalTotalCents / 100;
+
+    if (this.summaryTotalAmountEl) {
+      if (this.discountPercentage > 0) {
+        this.summaryTotalAmountEl.innerHTML = `
+          <span style="text-decoration: line-through; opacity: 0.6; font-size: 0.8em; margin-right: 6px;">${subTotal.toFixed(2)} ₼</span>
+          <span style="color: #10b981; font-weight: 700;">${this.expectedTotalAmount.toFixed(2)} ₼</span>
+        `;
+      } else {
+        this.summaryTotalAmountEl.textContent = `${this.expectedTotalAmount.toFixed(2)} ₼`;
+      }
+    }
+
+    if (this.btnPayEl) {
+      this.btnPayEl.textContent = `Ödənişi Tamamla (${this.expectedTotalAmount.toFixed(2)} ₼)`;
+    }
   }
 
   prefillContactInfo() {
@@ -583,6 +746,9 @@ class CheckoutApp {
         const ln = document.getElementById(`p_last_name_${seat.seatId}`)?.value.trim() || '';
         const pass = document.getElementById(`p_passport_${seat.seatId}`)?.value.trim().toUpperCase() || '';
         const dob = document.getElementById(`p_dob_${seat.seatId}`)?.value || '';
+        const gender = document.getElementById(`p_gender_${seat.seatId}`)?.value || 'Male';
+        const baggage = document.getElementById(`p_baggage_${seat.seatId}`)?.value || 'Standard';
+        const meal = document.getElementById(`p_meal_${seat.seatId}`)?.value || 'Standard';
 
         return {
           seatId: seat.seatId,
@@ -590,6 +756,9 @@ class CheckoutApp {
           lastName: ln,
           passportNumber: pass,
           dateOfBirth: new Date(dob + 'T00:00:00Z').toISOString(),
+          gender: gender,
+          baggageOption: baggage,
+          mealOption: meal,
           email: this.contactEmailEl?.value.trim() || '',
           phoneNumber: this.contactPhoneEl?.value.trim() || ''
         };
@@ -598,6 +767,7 @@ class CheckoutApp {
       const payload = {
         flightId: this.flightId,
         expectedTotalAmount: this.expectedTotalAmount,
+        promoCode: this.appliedPromoCode,
         passengers: passengers,
         contact: {
           email: this.contactEmailEl?.value.trim() || '',

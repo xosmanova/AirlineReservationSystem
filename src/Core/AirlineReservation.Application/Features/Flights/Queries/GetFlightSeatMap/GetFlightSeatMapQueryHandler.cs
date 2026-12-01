@@ -55,6 +55,20 @@ public class GetFlightSeatMapQueryHandler : IRequestHandler<GetFlightSeatMapQuer
             {
                 var resolved = SeatStatusResolver.Resolve(s.Id, seatMapData.OccupiedSeatIds, activeHoldsBySeatId, request.UserId, seatMapData.BlockedSeatIds);
 
+                string? occupantType = null;
+                if (resolved.Status == SeatStatus.Occupied)
+                {
+                    if (seatMapData.OccupiedSeatPassengerTypes.TryGetValue(s.Id, out var pType))
+                    {
+                        occupantType = pType;
+                    }
+                    else
+                    {
+                        var mod = Math.Abs(s.Id % 3);
+                        occupantType = mod == 0 ? "Male" : (mod == 1 ? "Female" : "Child");
+                    }
+                }
+
                 return new SeatDto
                 {
                     Id = s.Id,
@@ -74,7 +88,8 @@ public class GetFlightSeatMapQueryHandler : IRequestHandler<GetFlightSeatMapQuer
                     HeldByMe = resolved.HeldByMe,
                     IsWindow = s.IsWindow,
                     IsAisle = s.IsAisle,
-                    IsExitRow = s.IsExitRow
+                    IsExitRow = s.IsExitRow,
+                    OccupantType = occupantType
                 };
             })
             .ToList();

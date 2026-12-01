@@ -1038,4 +1038,93 @@ public class CheckoutCommandHandlerTests
         Assert.Equal(seat104Breakdown.FinalPrice, ticket104.Price);
         Assert.Equal(seat101Breakdown.FinalPrice + seat104Breakdown.FinalPrice, booking.TotalAmount);
     }
+
+    [Fact]
+    public async Task Handle_CheckoutWithHeavyBaggageAndVegetarianMeal_CalculatesAncillariesCorrectly()
+    {
+        // Arrange
+        var seatMap = CreateSeatMapData(100);
+        var clock = new FakeClock(FixedUtcNow);
+        var pricingService = new PricingService(new PricingSettings(), clock);
+        var paymentGateway = new FakePaymentGateway();
+        var holdRepo = new FakeSeatHoldRepository
+        {
+            ActiveHolds =
+            [
+                new SeatHold { Id = 1, FlightId = 100, SeatId = 104, UserId = TestUserId, ExpiresAtUtc = FixedUtcNow.UtcDateTime.AddMinutes(5) }
+            ]
+        };
+        var bookingRepo = new FakeBookingRepository();
+        var uow = new FakeUnitOfWork(
+            new FakeFlightRepository(seatMap),
+            new FakeSeatRepository([]),
+            holdRepo,
+            bookingRepo);
+
+        var handler = new CheckoutCommandHandler(uow, pricingService, new PnrGenerator(), paymentGateway, clock);
+        var command = CreateValidCommand(100, [104]);
+        command.Passengers[0].Gender = "Female";
+        command.Passengers[0].BaggageOption = "Heavy32"; // +45 AZN
+        command.Passengers[0].MealOption = "Vegetarian";  // +18 AZN
+
+        // Act
+        var response = await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        Assert.True(response.Success);
+        var booking = bookingRepo.SavedBookings[0];
+        var ticket = Assert.Single(booking.Tickets);
+        Assert.Equal("Heavy32", ticket.BaggageOption);
+        Assert.Equal("Vegetarian", ticket.MealOption);
+        Assert.Equal("Female", ticket.Passenger.Gender);
+
+        var seat104Item = seatMap.Seats.First(s => s.Id == 104);
+        var seat104Breakdown = pricingService.CalculateSeatPrice(new SeatPricingInput(seatMap.BasePrice, seat104Item.BasePriceMultiplier, seat104Item.IsWindow, seat104Item.IsAisle, seatMap.DepartureTimeUtc));
+
+        decimal expectedTotal = seat104Breakdown.FinalPrice + 45.00m + 18.00m;
+        Assert.Equal(expectedTotal, ticket.Price);
+        Assert.Equal(expectedTotal, booking.TotalAmount);
+    }
+
+    [Fact]
+    public async Task Handle_CheckoutWithBlackFridayPromoCode_AppliesTenPercentDiscountCorrectly()
+    {
+        // Arrange
+        var seatMap = CreateSeatMapData(100);
+        var clock = new FakeClock(FixedUtcNow);
+        var pricingService = new PricingService(new PricingSettings(), clock);
+        var paymentGateway = new FakePaymentGateway();
+        var holdRepo = new FakeSeatHoldRepository
+        {
+            ActiveHolds =
+            [
+                new SeatHold { Id = 1, FlightId = 100, SeatId = 104, UserId = TestUserId, ExpiresAtUtc = FixedUtcNow.UtcDateTime.AddMinutes(5) }
+            ]
+        };
+        var bookingRepo = new FakeBookingRepository();
+        var uow = new FakeUnitOfWork(
+            new FakeFlightRepository(seatMap),
+            new FakeSeatRepository([]),
+            holdRepo,
+            bookingRepo);
+
+        var handler = new CheckoutCommandHandler(uow, pricingService, new PnrGenerator(), paymentGateway, clock);
+        var command = CreateValidCommand(100, [104]);
+        command.PromoCode = "BLACKFRIDAY";
+
+        var seat104Item = seatMap.Seats.First(s => s.Id == 104);
+        var seat104Breakdown = pricingService.CalculateSeatPrice(new SeatPricingInput(seatMap.BasePrice, seat104Item.BasePriceMultiplier, seat104Item.IsWindow, seat104Item.IsAisle, seatMap.DepartureTimeUtc));
+        decimal discountedPrice = Math.Round(seat104Breakdown.FinalPrice * 0.90m, 2);
+        command.ExpectedTotalAmount = discountedPrice;
+
+        // Act
+        var response = await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        Assert.True(response.Success);
+        var booking = bookingRepo.SavedBookings[0];
+        var ticket = Assert.Single(booking.Tickets);
+        Assert.Equal(discountedPrice, ticket.Price);
+        Assert.Equal(discountedPrice, booking.TotalAmount);
+    }
 }

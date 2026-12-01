@@ -53,7 +53,10 @@ public static class BookingMappingExtensions
                 PassengerFirstName = t.Passenger?.FirstName ?? string.Empty,
                 PassengerLastName = t.Passenger?.LastName ?? string.Empty,
                 PassportNumber = t.Passenger?.PassportNumber ?? string.Empty,
-                DateOfBirth = t.Passenger?.DateOfBirth ?? DateTime.MinValue
+                DateOfBirth = t.Passenger?.DateOfBirth ?? DateTime.MinValue,
+                PassengerGender = t.Passenger?.Gender ?? string.Empty,
+                BaggageOption = t.BaggageOption ?? "Standard",
+                MealOption = t.MealOption ?? "Standard"
             }).ToList(),
 
             Payment = booking.Payment != null

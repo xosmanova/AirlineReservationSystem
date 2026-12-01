@@ -50,6 +50,9 @@ public class BookingTicketDto
     public string PassengerLastName { get; set; } = string.Empty;
     public string PassportNumber { get; set; } = string.Empty;
     public DateTime DateOfBirth { get; set; }
+    public string PassengerGender { get; set; } = string.Empty;
+    public string BaggageOption { get; set; } = "Standard";
+    public string MealOption { get; set; } = "Standard";
 }
 
 public class BookingPaymentDto

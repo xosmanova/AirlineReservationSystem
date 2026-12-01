@@ -40,6 +40,9 @@ public static class ApplicationServiceRegistration
         // Register ITrackingService for real-time flight position and great-circle telemetry calculations
         services.AddSingleton<ITrackingService, TrackingService>();
 
+        // Register IAiAssistantService for bilingual intelligent FAQ and concierge assistant
+        services.AddSingleton<IAiAssistantService, AiAssistantService>();
+
         // Register IPaymentGateway (Simulated mock gateway with Luhn and decline test cards)
         services.TryAddSingleton<IPaymentGateway, MockPaymentGateway>();
 

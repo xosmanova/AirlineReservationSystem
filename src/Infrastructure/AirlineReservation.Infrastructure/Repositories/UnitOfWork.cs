@@ -25,6 +25,7 @@ public class UnitOfWork : IUnitOfWork
     private IAirlineRepository? _airlines;
     private IAircraftRepository? _aircrafts;
     private ISeatHoldRepository? _seatHolds;
+    private IReviewRepository? _reviews;
     private IDbContextTransaction? _transaction;
     private bool _disposed;
 
@@ -40,6 +41,7 @@ public class UnitOfWork : IUnitOfWork
     public IAirlineRepository Airlines => _airlines ??= new AirlineRepository(_context);
     public IAircraftRepository Aircrafts => _aircrafts ??= new AircraftRepository(_context);
     public ISeatHoldRepository SeatHolds => _seatHolds ??= new SeatHoldRepository(_context);
+    public IReviewRepository Reviews => _reviews ??= new ReviewRepository(_context);
 
     public IGenericRepository<T> Repository<T>() where T : BaseEntity
     {

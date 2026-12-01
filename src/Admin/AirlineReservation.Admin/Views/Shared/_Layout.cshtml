@@ -44,6 +44,10 @@
                 <span class="sidebar-link-icon">📑</span>
                 <span>Biletlər (PNR)</span>
             </a>
+            <a asp-controller="Reviews" asp-action="Index" class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reviews" ? "active" : "")">
+                <span class="sidebar-link-icon">⭐</span>
+                <span>Müştəri Rəyləri</span>
+            </a>
 
             <div class="sidebar-section-title">Referans Məlumatlar</div>
             <a asp-controller="Airlines" asp-action="Index" class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Airlines" ? "active" : "")">

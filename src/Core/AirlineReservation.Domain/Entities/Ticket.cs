@@ -20,6 +20,9 @@ public class Ticket : BaseEntity
 
     public decimal Price { get; set; }
 
+    public string BaggageOption { get; set; } = "Standard"; // Standard, Heavy20, Heavy32
+    public string MealOption { get; set; } = "Standard"; // Standard, Breakfast, Vegetarian, Halal
+
     public bool IsCancelled { get; set; } = false;
     public DateTime? CancelledAtUtc { get; set; }
 }
