@@ -78,7 +78,7 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
         if (passengersCount > 0)
         {
             baseQuery = baseQuery.Where(f =>
-                (f.Aircraft.TotalSeats - 
+                (f.Aircraft.TotalSeats -
                  f.Tickets.AsQueryable().Count(TicketSpecifications.IsActive) -
                  f.SeatBlocks.AsQueryable().Count(b => !b.IsDeleted)) >= passengersCount);
         }

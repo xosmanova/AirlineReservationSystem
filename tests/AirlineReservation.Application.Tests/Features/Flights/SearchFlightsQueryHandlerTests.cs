@@ -330,8 +330,8 @@ public class SearchFlightsQueryHandlerTests
             return Task.FromResult(entity);
         }
 
-                public Task<int> CountAsync(Expression<Func<Flight, bool>>? predicate = null, CancellationToken cancellationToken = default)
-            => Task.FromResult(predicate == null ? _flights.Count : _flights.AsQueryable().Count(predicate));
+        public Task<int> CountAsync(Expression<Func<Flight, bool>>? predicate = null, CancellationToken cancellationToken = default)
+    => Task.FromResult(predicate == null ? _flights.Count : _flights.AsQueryable().Count(predicate));
 
         public Task AddRangeAsync(IEnumerable<Flight> entities, CancellationToken cancellationToken = default)
         {
