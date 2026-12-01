@@ -18,6 +18,12 @@ namespace AirlineReservation.Application.Features.Bookings.Commands.Checkout;
 /// </summary>
 public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, ApiResponse<CheckoutResultDto>>
 {
+    /// <summary>Black Friday promo code accepted at checkout.</summary>
+    public const string BlackFridayPromoCode = "BLACKFRIDAY";
+
+    /// <summary>Black Friday discount rate (10%), applied per passenger after baggage and meal fees.</summary>
+    public const decimal BlackFridayDiscountPercentage = 0.10m;
+
     private readonly IUnitOfWork _unitOfWork;
     private readonly IPricingService _pricingService;
     private readonly IPnrGenerator _pnrGenerator;
@@ -190,10 +196,23 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, ApiRespon
                     $"The following seat(s) are already occupied: {string.Join(", ", occupiedSeatNumbers)}.");
             }
 
-            // Step 6: Price from PricingService with optional baggage and meal ancillaries.
+            // Step 6: Price from PricingService with optional baggage and meal ancillaries, plus seasonal promo discount.
             // If ExpectedTotalAmount is present and differs -> 409 PriceChanged
             var seatPrices = new Dictionary<int, decimal>();
             decimal totalAmount = 0m;
+
+            decimal discountPercentage = 0m;
+            if (!string.IsNullOrWhiteSpace(request.PromoCode))
+            {
+                var normalizedCode = request.PromoCode.Trim().ToUpperInvariant();
+                if (normalizedCode != BlackFridayPromoCode)
+                {
+                    await _unitOfWork.RollbackTransactionAsync(cancellationToken);
+                    throw new BadRequestException($"Promo code '{request.PromoCode.Trim()}' is not valid.");
+                }
+
+                discountPercentage = BlackFridayDiscountPercentage;
+            }
 
             foreach (var passenger in request.Passengers)
             {
@@ -207,6 +226,10 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, ApiRespon
 
                 decimal ancillaryFee = CalculateAncillaryFee(passenger.BaggageOption, passenger.MealOption);
                 decimal seatFinal = breakdown.FinalPrice + ancillaryFee;
+                if (discountPercentage > 0m)
+                {
+                    seatFinal = Math.Round(seatFinal * (1m - discountPercentage), 2, MidpointRounding.AwayFromZero);
+                }
 
                 seatPrices[seat.Id] = seatFinal;
                 totalAmount += seatFinal;

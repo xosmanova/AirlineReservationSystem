@@ -366,10 +366,10 @@ Format: **Branch**, **Tapşırıqlar**, **Commit-lər**, **Bitmə meyarı**. Hə
 
 ### Gün 35+ (Bonus): Premium Biznes və AI Əlavələri
 **Branch:** `feat/premium-features`
-- [ ] **AI Sual-Cavab Köməkçisi (SkyAssistant Chatbot):** Müştəri üçün interaktiv çat vidceti (aviasiya qaydaları, baqaj, biletin ləğvi və qeydiyyat suallarına dərhal cavab).
-- [ ] **Baqaj və Yemək Seçimi (Ancillary Services):** Sərnişin üçün baqaj çəkisi (Standart 20 kq, Premium 32 kq) və yemək menyusu (Standart, Səhər, Vegetarian).
-- [ ] **Müştəri Rəyləri və Admin Moderasiyası:** Müştəri saytda rəy yazır -> Admin paneldə təsdiqlənir -> Ana səhifədə rəylər bölməsində dərc olunur.
-- [ ] **Seat Map-də Sərnişin Tipi İkonları:** Tutulmuş yerlərdə cinsiyyət / uşaq işarəsi (Kişi / Qadın / Uşaq).
+- [x] **AI Sual-Cavab Köməkçisi (SkyAssistant Chatbot):** Müştəri üçün interaktiv çat vidceti (aviasiya qaydaları, baqaj, biletin ləğvi və qeydiyyat suallarına dərhal cavab).
+- [x] **Baqaj və Yemək Seçimi (Ancillary Services):** Sərnişin üçün baqaj çəkisi (Standart 20 kq, Premium 32 kq) və yemək menyusu (Standart, Səhər, Vegetarian).
+- [x] **Müştəri Rəyləri və Admin Moderasiyası:** Müştəri saytda rəy yazır -> Admin paneldə təsdiqlənir -> Ana səhifədə rəylər bölməsində dərc olunur.
+- [x] **Seat Map-də Sərnişin Tipi İkonları:** Tutulmuş yerlərdə cinsiyyət / uşaq işarəsi (Kişi / Qadın / Uşaq).
 **Commit-lər:** `feat(ai): add skyassistant intelligent faq chatbot`, `feat(booking): add baggage allowance and meal selection`, `feat(reviews): add customer review submission and admin moderation`, `feat(seatmap): show passenger gender indicators on occupied seats`
 **Bitmə meyarı:** AI çat işləyir, baqaj/yemək seçilir, rəylər admindən təsdiqlənib sayta düşür.
 

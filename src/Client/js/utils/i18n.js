@@ -367,6 +367,8 @@ export const translations = {
     'checkout.cardExpiryLabel': 'Bitmə tarixi (MM/YY) *',
     'checkout.cardCvvLabel': 'CVV / CVC kodu *',
     'checkout.summaryTitle': 'Sifariş Xülasəsi',
+    'checkout.promoLabel': '🏷️ Promo kod (Black Friday):',
+    'checkout.promoApply': 'Tətbiq et',
     'checkout.totalLabel': 'Cəmi məbləğ:',
     'checkout.btnPay': 'Ödənişi Tamamla',
 
@@ -742,6 +744,8 @@ export const translations = {
     'checkout.cardExpiryLabel': 'Expiry Date (MM/YY) *',
     'checkout.cardCvvLabel': 'CVV / CVC Code *',
     'checkout.summaryTitle': 'Order Summary',
+    'checkout.promoLabel': '🏷️ Promo code (Black Friday):',
+    'checkout.promoApply': 'Apply',
     'checkout.totalLabel': 'Total Amount:',
     'checkout.btnPay': 'Pay & Confirm Booking',
 
