@@ -60,13 +60,13 @@ public class ReviewsController : Controller
 
         if (response != null && response.Success)
         {
-            TempData["SuccessMessage"] = isApprove
+            TempData["Success"] = isApprove
                 ? $"Rəy #{id} təsdiqləndi və saytda dərc olundu."
                 : $"Rəy #{id} rədd edildi.";
         }
         else
         {
-            TempData["ErrorMessage"] = response?.Message ?? "Moderasiya zamanı xəta baş verdi.";
+            TempData["Error"] = response?.Message ?? "Moderasiya zamanı xəta baş verdi.";
         }
 
         return RedirectToAction(nameof(Index), new { status = returnStatus });

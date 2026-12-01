@@ -189,6 +189,6 @@ public class HomeControllerTests
 
         Assert.NotNull(model);
         Assert.Equal(0, model.TotalSoldTickets);
-        Assert.Equal("API error fetching stats", controller.TempData["ErrorMessage"]);
+        Assert.Equal("API error fetching stats", controller.TempData["Error"]);
     }
 }

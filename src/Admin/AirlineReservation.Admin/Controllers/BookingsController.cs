@@ -67,7 +67,7 @@ public class BookingsController : Controller
 
         if (response != null && !response.Success)
         {
-            TempData["ErrorMessage"] = response.Message ?? "Rezervasiyaları yükləyərkən xəta baş verdi.";
+            TempData["Error"] = response.Message ?? "Rezervasiyaları yükləyərkən xəta baş verdi.";
         }
 
         var routeParams = new Dictionary<string, string>();
@@ -123,35 +123,58 @@ public class BookingsController : Controller
         DateTime? fromDate,
         DateTime? toDate)
     {
-        var queryParams = new List<string>
-        {
-            "pageNumber=1",
-            "pageSize=5000"
-        };
+        const int exportPageSize = 100;
+        var baseParams = new List<string>();
 
         if (!string.IsNullOrWhiteSpace(search))
         {
-            queryParams.Add($"search={HttpUtility.UrlEncode(search.Trim())}");
+            baseParams.Add($"search={HttpUtility.UrlEncode(search.Trim())}");
         }
 
         if (!string.IsNullOrWhiteSpace(status))
         {
-            queryParams.Add($"status={HttpUtility.UrlEncode(status.Trim())}");
+            baseParams.Add($"status={HttpUtility.UrlEncode(status.Trim())}");
         }
 
         if (fromDate.HasValue)
         {
-            queryParams.Add($"fromDate={fromDate.Value:yyyy-MM-dd}");
+            baseParams.Add($"fromDate={fromDate.Value:yyyy-MM-dd}");
         }
 
         if (toDate.HasValue)
         {
-            queryParams.Add($"toDate={toDate.Value:yyyy-MM-dd}");
+            baseParams.Add($"toDate={toDate.Value:yyyy-MM-dd}");
         }
 
-        var url = $"/api/v1/bookings?{string.Join("&", queryParams)}";
-        var response = await _apiClient.GetAsync<PagedBookingsViewModel>(url);
-        var items = response?.Data?.Items ?? [];
+        var items = new List<AdminBookingItemViewModel>();
+        int pageNumber = 1;
+        int totalPages = 1;
+
+        while (pageNumber <= totalPages)
+        {
+            var queryParams = new List<string>(baseParams.Count + 2)
+            {
+                $"pageNumber={pageNumber}",
+                $"pageSize={exportPageSize}"
+            };
+            queryParams.AddRange(baseParams);
+
+            var url = $"/api/v1/bookings?{string.Join("&", queryParams)}";
+            var response = await _apiClient.GetAsync<PagedBookingsViewModel>(url);
+            if (response == null || !response.Success || response.Data == null)
+            {
+                break;
+            }
+
+            items.AddRange(response.Data.Items);
+            totalPages = Math.Max(1, response.Data.TotalPages);
+            if (response.Data.Items.Count < exportPageSize)
+            {
+                break;
+            }
+
+            pageNumber++;
+        }
 
         var sb = new System.Text.StringBuilder();
         sb.AppendLine("PNR,Reys,Hava Yolu,Cixis,Gelis,Ucus Tarixi,Sernisin Sayi,Sernisinler,Email,Telefon,Mebleg (AZN),Qaytarilma (AZN),Status,Yaranma Tarixi");
@@ -183,7 +206,11 @@ public class BookingsController : Controller
     private static string EscapeCsv(string value)
     {
         if (string.IsNullOrEmpty(value)) return "\"\"";
-        return $"\"{value.Replace("\"", "\"\"")}\"";
+        // Neutralize spreadsheet formula injection (=, +, -, @, tab, CR)
+        var safeValue = value[0] is '=' or '+' or '-' or '@' or '\t' or '\r'
+            ? $"'{value}"
+            : value;
+        return $"\"{safeValue.Replace("\"", "\"\"")}\"";
     }
 
     [HttpGet]
@@ -192,7 +219,7 @@ public class BookingsController : Controller
         var response = await _apiClient.GetAsync<BookingDetailsViewModel>($"/api/v1/bookings/{id}");
         if (response == null || !response.Success || response.Data == null)
         {
-            TempData["ErrorMessage"] = response?.Message ?? $"ID-si {id} olan rezervasiya tapılmadı.";
+            TempData["Error"] = response?.Message ?? $"ID-si {id} olan rezervasiya tapılmadı.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -225,7 +252,7 @@ public class BookingsController : Controller
         var response = await _apiClient.PostAsync<BookingDetailsViewModel>($"/api/v1/bookings/{id}/cancel", null);
         if (response == null || !response.Success)
         {
-            TempData["ErrorMessage"] = response?.Message ?? "Rezervasiyanı ləğv edərkən xəta baş verdi.";
+            TempData["Error"] = response?.Message ?? "Rezervasiyanı ləğv edərkən xəta baş verdi.";
             return RedirectToAction(nameof(Details), new { id });
         }
 
@@ -233,11 +260,11 @@ public class BookingsController : Controller
         var refund = response.Data?.RefundAmount;
         if (refund.HasValue && refund.Value > 0)
         {
-            TempData["SuccessMessage"] = $"Rezervasiya ({pnr}) uğurla ləğv edildi. Geri qaytarılan məbləğ: {refund.Value:N2} ₼.";
+            TempData["Success"] = $"Rezervasiya ({pnr}) uğurla ləğv edildi. Geri qaytarılan məbləğ: {refund.Value:N2} ₼.";
         }
         else
         {
-            TempData["SuccessMessage"] = $"Rezervasiya ({pnr}) uğurla ləğv edildi.";
+            TempData["Success"] = $"Rezervasiya ({pnr}) uğurla ləğv edildi.";
         }
 
         return RedirectToAction(nameof(Details), new { id });
@@ -252,7 +279,7 @@ public class BookingsController : Controller
             var response = await _apiClient.GetRawAsync(endpoint);
             if (!response.IsSuccessStatusCode)
             {
-                TempData["ErrorMessage"] = "Boarding pass əldə edilə bilmədi (rezervasiya təsdiqlənməyib və ya tapılmadı).";
+                TempData["Error"] = "Boarding pass əldə edilə bilmədi (rezervasiya təsdiqlənməyib və ya tapılmadı).";
                 return RedirectToAction(nameof(Details), new { id });
             }
 
@@ -267,7 +294,7 @@ public class BookingsController : Controller
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to download boarding pass for booking {BookingId}", id);
-            TempData["ErrorMessage"] = $"Boarding pass yüklənərkən xəta baş verdi: {ex.Message}";
+            TempData["Error"] = "Boarding pass yüklənərkən sistem xətası baş verdi. Zəhmət olmasa bir az sonra yenidən cəhd edin.";
             return RedirectToAction(nameof(Details), new { id });
         }
     }

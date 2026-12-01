@@ -16,6 +16,7 @@ public class SeatInventoryControllerTests
 {
     private class FakeApiClient : IApiClient
     {
+        public string? LastEndpoint { get; private set; }
         public object? GetResponse { get; set; }
         public object? PostResponse { get; set; }
         public object? PutResponse { get; set; }
@@ -23,6 +24,7 @@ public class SeatInventoryControllerTests
 
         public Task<ApiResponse<T>?> GetAsync<T>(string endpoint, CancellationToken cancellationToken = default)
         {
+            LastEndpoint = endpoint;
             if (GetResponse is ApiResponse<T> typedResponse)
             {
                 return Task.FromResult<ApiResponse<T>?>(typedResponse);
@@ -105,6 +107,7 @@ public class SeatInventoryControllerTests
 
         // Assert
         Assert.NotNull(result);
+        Assert.Equal("/api/v1/flights/all", fakeClient.LastEndpoint);
         var model = Assert.IsType<FlightsIndexViewModel>(result.Model);
         Assert.Single(model.Flights);
         Assert.Equal("J2-101", model.Flights[0].FlightNumber);

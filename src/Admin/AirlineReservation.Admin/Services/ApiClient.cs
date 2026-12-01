@@ -11,6 +11,9 @@ namespace AirlineReservation.Admin.Services;
 /// </summary>
 public class ApiClient : IApiClient
 {
+    private const string ConnectionErrorMessage = "API servisi ilə əlaqə qurularkən xəta baş verdi. Zəhmət olmasa bir az sonra yenidən cəhd edin.";
+    private const string SessionExpiredMessage = "Sessiya müddətiniz bitib. Zəhmət olmasa yenidən daxil olun.";
+
     private readonly HttpClient _httpClient;
     private readonly JsonSerializerOptions _jsonOptions;
 
@@ -32,9 +35,9 @@ public class ApiClient : IApiClient
             var response = await _httpClient.GetAsync(endpoint, cancellationToken);
             return await DeserializeApiResponse<T>(response, cancellationToken);
         }
-        catch (Exception ex)
+        catch
         {
-            return new ApiResponse<T>(false, $"API ilə əlaqə xətası: {ex.Message}", default, 500);
+            return new ApiResponse<T>(false, ConnectionErrorMessage, default, 500);
         }
     }
 
@@ -45,9 +48,9 @@ public class ApiClient : IApiClient
             var response = await _httpClient.PostAsJsonAsync(endpoint, data, _jsonOptions, cancellationToken);
             return await DeserializeApiResponse<T>(response, cancellationToken);
         }
-        catch (Exception ex)
+        catch
         {
-            return new ApiResponse<T>(false, $"API ilə əlaqə xətası: {ex.Message}", default, 500);
+            return new ApiResponse<T>(false, ConnectionErrorMessage, default, 500);
         }
     }
 
@@ -58,9 +61,9 @@ public class ApiClient : IApiClient
             var response = await _httpClient.PutAsJsonAsync(endpoint, data, _jsonOptions, cancellationToken);
             return await DeserializeApiResponse<T>(response, cancellationToken);
         }
-        catch (Exception ex)
+        catch
         {
-            return new ApiResponse<T>(false, $"API ilə əlaqə xətası: {ex.Message}", default, 500);
+            return new ApiResponse<T>(false, ConnectionErrorMessage, default, 500);
         }
     }
 
@@ -76,9 +79,9 @@ public class ApiClient : IApiClient
             var response = await _httpClient.DeleteAsync(endpoint, cancellationToken);
             return await DeserializeApiResponse<T>(response, cancellationToken);
         }
-        catch (Exception ex)
+        catch
         {
-            return new ApiResponse<T>(false, $"API ilə əlaqə xətası: {ex.Message}", default, 500);
+            return new ApiResponse<T>(false, ConnectionErrorMessage, default, 500);
         }
     }
 
@@ -87,6 +90,16 @@ public class ApiClient : IApiClient
         try
         {
             var response = await _httpClient.DeleteAsync(endpoint, cancellationToken);
+            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                return new ApiResponse
+                {
+                    Success = false,
+                    StatusCode = 401,
+                    Message = SessionExpiredMessage
+                };
+            }
+
             var content = await response.Content.ReadAsStringAsync(cancellationToken);
             if (!string.IsNullOrWhiteSpace(content))
             {
@@ -100,19 +113,24 @@ public class ApiClient : IApiClient
                 Message = response.IsSuccessStatusCode ? "Əməliyyat uğurla tamamlandı." : "Xəta baş verdi."
             };
         }
-        catch (Exception ex)
+        catch
         {
             return new ApiResponse
             {
                 Success = false,
                 StatusCode = 500,
-                Message = $"API ilə əlaqə xətası: {ex.Message}"
+                Message = ConnectionErrorMessage
             };
         }
     }
 
     private async Task<ApiResponse<T>?> DeserializeApiResponse<T>(HttpResponseMessage response, CancellationToken cancellationToken)
     {
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            return new ApiResponse<T>(false, SessionExpiredMessage, default, 401);
+        }
+
         var content = await response.Content.ReadAsStringAsync(cancellationToken);
 
         if (string.IsNullOrWhiteSpace(content))

@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace AirlineReservation.Admin.Controllers;
 
-[Authorize(Roles = "Admin")]
+[Authorize(Policy = "AdminOnly")]
 public class RoutesController : Controller
 {
     private readonly IApiClient _apiClient;

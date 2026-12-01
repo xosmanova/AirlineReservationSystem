@@ -38,7 +38,7 @@ public class HomeController : Controller
 
         if (response != null && !response.Success)
         {
-            TempData["ErrorMessage"] = response.Message ?? "Statistika məlumatlarını yükləmək mümkün olmadı.";
+            TempData["Error"] = response.Message ?? "Statistika məlumatlarını yükləmək mümkün olmadı.";
         }
 
         return View(model);
