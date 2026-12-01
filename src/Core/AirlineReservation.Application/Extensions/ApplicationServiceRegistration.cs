@@ -41,7 +41,7 @@ public static class ApplicationServiceRegistration
         services.AddSingleton<ITrackingService, TrackingService>();
 
         // Register IAiAssistantService for bilingual intelligent FAQ and concierge assistant
-        services.AddSingleton<IAiAssistantService, AiAssistantService>();
+        services.AddScoped<IAiAssistantService, AiAssistantService>();
 
         // Register IPaymentGateway (Simulated mock gateway with Luhn and decline test cards)
         services.TryAddSingleton<IPaymentGateway, MockPaymentGateway>();

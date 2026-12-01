@@ -368,4 +368,43 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
             .OrderByDescending(r => r.FlightCount)
             .ToList();
     }
+
+    public async Task<Flight?> GetCheapestUpcomingFlightAsync(
+        DateTime nowUtc,
+        DateTime untilUtc,
+        IReadOnlyCollection<int>? departureAirportIds = null,
+        IReadOnlyCollection<int>? arrivalAirportIds = null,
+        CancellationToken cancellationToken = default)
+    {
+        var query = _dbSet
+            .AsNoTracking()
+            .Include(f => f.DepartureAirport)
+            .Include(f => f.ArrivalAirport)
+            .Include(f => f.Airline)
+            .Include(f => f.Aircraft)
+            .Where(f => !f.IsDeleted
+                        && f.Status == FlightStatus.Scheduled
+                        && f.DepartureTimeUtc > nowUtc
+                        && f.DepartureTimeUtc <= untilUtc
+                        && (f.Aircraft.TotalSeats
+                            - f.Tickets.AsQueryable().Count(TicketSpecifications.IsActive)
+                            - f.SeatBlocks.AsQueryable().Count(b => !b.IsDeleted)
+                            - _context.SeatHolds.Count(h => h.FlightId == f.Id && h.ExpiresAtUtc > nowUtc)) >= 1);
+
+        if (departureAirportIds is { Count: > 0 })
+        {
+            query = query.Where(f => departureAirportIds.Contains(f.DepartureAirportId));
+        }
+
+        if (arrivalAirportIds is { Count: > 0 })
+        {
+            query = query.Where(f => arrivalAirportIds.Contains(f.ArrivalAirportId));
+        }
+
+        return await query
+            .OrderBy(f => f.BasePrice)
+            .ThenBy(f => f.DepartureTimeUtc)
+            .ThenBy(f => f.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
 }
