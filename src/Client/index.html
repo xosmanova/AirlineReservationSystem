@@ -855,21 +855,24 @@
         flightNumber: "J2-101",
         rating: 5,
         comment: "Bakıdan İstanbula ilk dəfə SkyReserve ilə uçdum. 10 dəqiqəlik yer kilidi və səsli axtarış inanılmaz rahatdır. Xidmət və kabin komfortu əla səviyyədə idi!",
-        createdAt: "2026-11-20"
+        createdAt: "2026-11-20",
+        isSample: true
       },
       {
         passengerName: "Nigar Məmmədova",
         flightNumber: "TK-332",
         rating: 5,
-        comment: "Canlı izləmə xəritəsindən ailəmin uçuşunu dəqiqəbəbədəqiqə izlədim. Uşaqla səyahət zamanı oturacaq və baqaj seçimi çox sadə və aydın təşkil olunub.",
-        createdAt: "2026-11-22"
+        comment: "Canlı izləmə xəritəsindən ailəmin uçuşunu dəqiqəbədəqiqə izlədim. Uşaqla səyahət zamanı oturacaq və baqaj seçimi çox sadə və aydın təşkil olunub.",
+        createdAt: "2026-11-22",
+        isSample: true
       },
       {
         passengerName: "Kamran Əliyev",
         flightNumber: "LH-612",
         rating: 5,
         comment: "Biletin geri qaytarılmasında pilləli cərimə qaydası çox şəffafdır. Digər saytlardakı kimi gizli xərclər yoxdur. Hər kəsə tövsiyə edirəm!",
-        createdAt: "2026-11-25"
+        createdAt: "2026-11-25",
+        isSample: true
       }
     ];
 
@@ -892,6 +895,7 @@
         card.className = 'review-card';
         const initials = (r.passengerName || 'S').substring(0, 1).toUpperCase();
         const stars = '★'.repeat(r.rating || 5) + '☆'.repeat(5 - (r.rating || 5));
+        const badgeText = r.isSample ? '✦ Nümunə Rəy' : '✓ Təsdiqlənmiş Sərnişin';
         card.innerHTML = `
           <div class="review-card-top">
             <div class="review-author">
@@ -904,7 +908,7 @@
             <div class="review-stars">${stars}</div>
           </div>
           <div class="review-card-body">"${escapeHtml(r.comment)}"</div>
-          <div class="review-verified-badge">✓ Təsdiqlənmiş Sərnişin</div>
+          <div class="review-verified-badge">${badgeText}</div>
         `;
         reviewsContainer.appendChild(card);
       });
