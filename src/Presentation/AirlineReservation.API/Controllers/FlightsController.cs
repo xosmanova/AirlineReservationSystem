@@ -13,6 +13,7 @@ using AirlineReservation.Application.Features.Flights.Commands.UpdateFlightStatu
 using AirlineReservation.Application.Features.Flights.Queries.GetAllFlights;
 using AirlineReservation.Application.Features.Flights.Queries.GetFlightRoutes;
 using AirlineReservation.Application.Features.Flights.Queries.GetFlightById;
+using AirlineReservation.Application.Features.Flights.Queries.GetFlightCateringReport;
 using AirlineReservation.Application.Features.Flights.Queries.GetFlightSeatMap;
 using AirlineReservation.Application.Features.Flights.Queries.SearchFlights;
 using AirlineReservation.Application.Features.Seats.Commands.BlockFlightSeat;
@@ -341,6 +342,21 @@ public class FlightsController : BaseApiController
     public async Task<IActionResult> GetFlightSeatInventory(int id)
     {
         var result = await Mediator.Send(new GetFlightSeatInventoryQuery(id));
+        return StatusCode(result.StatusCode, result);
+    }
+
+    /// <summary>
+    /// Retrieves aggregated in-flight meal catering counts, extra meal revenue, and baggage summary for a flight (Admin only).
+    /// </summary>
+    [HttpGet("{id:int}/catering")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(ApiResponse<FlightCateringReportDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetFlightCateringReport(int id, CancellationToken cancellationToken)
+    {
+        var result = await Mediator.Send(new GetFlightCateringReportQuery(id), cancellationToken);
         return StatusCode(result.StatusCode, result);
     }
 

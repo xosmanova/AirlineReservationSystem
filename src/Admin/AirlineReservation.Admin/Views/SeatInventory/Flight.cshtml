@@ -1,3 +1,4 @@
+@using AirlineReservation.Admin.Helpers
 @model FlightSeatInventoryViewModel
 @{
     ViewData["Title"] = $"{Model.FlightNumber} - Oturacaq İnventarı";
@@ -67,6 +68,66 @@
                 </div>
             </div>
         </div>
+    </div>
+</div>
+
+<!-- Flight Catering & Baggage Report Card -->
+<div id="catering-report-card" class="card border-0 shadow-sm rounded-4 mb-4 bg-white">
+    <div class="card-header bg-transparent border-0 pt-3 px-4 pb-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <h5 class="fw-bold text-dark mb-1">🍽 Bort yeməyi hesabatı</h5>
+            <p class="text-secondary small mb-0">@Model.FlightNumber (@Model.OriginAirport → @Model.DestinationAirport) · Aktiv biletlər üzrə cədvəl</p>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary d-print-none" onclick="window.print()">
+            🖨 Çap et
+        </button>
+    </div>
+
+    <div class="card-body p-4">
+        @if (Model.CateringLoadFailed || Model.CateringReport is null)
+        {
+            <div class="text-secondary small mb-0">Yemək hesabatı yüklənmədi</div>
+        }
+        else if (Model.CateringReport.TotalActivePassengers == 0)
+        {
+            <div class="text-secondary small mb-0">Bu reys üçün hələ bilet satılmayıb.</div>
+        }
+        else
+        {
+            <div class="row g-2 mb-3">
+                @foreach (var meal in Model.CateringReport.Meals)
+                {
+                    <div class="col-6 col-md-3">
+                        <div class="p-3 rounded-3 bg-light border d-flex justify-content-between align-items-center">
+                            <span class="small fw-semibold text-dark">@TicketOptionDisplayHelper.GetMealDisplayName(meal.MealOption)</span>
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">@meal.Count</span>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <hr class="my-3" />
+
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <div class="fw-semibold text-dark">
+                    Cəmi: <span class="badge bg-dark">@Model.CateringReport.TotalActivePassengers sərnişin</span>
+                </div>
+                <div class="fw-bold text-success">
+                    Əlavə yemək gəliri: @Model.CateringReport.ExtraMealRevenue.ToString("N2") ₼
+                </div>
+            </div>
+
+            @if (Model.CateringReport.Baggage.Count > 0)
+            {
+                <div class="pt-2 border-top d-flex align-items-center flex-wrap gap-2 small text-secondary">
+                    <span class="fw-semibold">🧳 Baqaj yükləmə planı:</span>
+                    @foreach (var bag in Model.CateringReport.Baggage)
+                    {
+                        <span class="badge bg-light text-dark border">@TicketOptionDisplayHelper.GetBaggageDisplayName(bag.BaggageOption): @bag.Count</span>
+                    }
+                </div>
+            }
+        }
     </div>
 </div>
 
@@ -289,6 +350,33 @@
 </div>
 
 @section Scripts {
+    <style>
+        @@media print {
+            .admin-sidebar,
+            .admin-topbar {
+                display: none !important;
+            }
+            .admin-main-wrapper {
+                margin-left: 0 !important;
+                padding: 0 !important;
+            }
+            body * {
+                visibility: hidden;
+            }
+            #catering-report-card,
+            #catering-report-card * {
+                visibility: visible;
+            }
+            #catering-report-card {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none !important;
+                border: 1px solid #dee2e6 !important;
+            }
+        }
+    </style>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             // Block Seat Modal Handler

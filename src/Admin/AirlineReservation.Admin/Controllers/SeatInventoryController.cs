@@ -82,7 +82,27 @@ public class SeatInventoryController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        return View(response.Data);
+        var inventory = response.Data;
+
+        try
+        {
+            var cateringResponse = await _apiClient.GetAsync<FlightCateringReportViewModel>($"/api/v1/flights/{id}/catering");
+            if (cateringResponse is { Success: true, Data: not null })
+            {
+                inventory.CateringReport = cateringResponse.Data;
+            }
+            else
+            {
+                inventory.CateringLoadFailed = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to load catering report for flight {FlightId}", id);
+            inventory.CateringLoadFailed = true;
+        }
+
+        return View(inventory);
     }
 
     [HttpPost]

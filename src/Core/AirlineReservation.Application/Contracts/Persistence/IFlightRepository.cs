@@ -50,4 +50,8 @@ public interface IFlightRepository : IGenericRepository<Flight>
         IReadOnlyCollection<int>? departureAirportIds = null,
         IReadOnlyCollection<int>? arrivalAirportIds = null,
         CancellationToken cancellationToken = default) => Task.FromResult<Flight?>(null);
+
+    Task<FlightCateringSummaryData?> GetFlightCateringSummaryAsync(
+        int flightId,
+        CancellationToken cancellationToken = default) => Task.FromResult<FlightCateringSummaryData?>(null);
 }
