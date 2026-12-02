@@ -589,7 +589,7 @@
     import { i18n } from './js/utils/i18n.js';
     import { initNavbar } from './js/components/navbar.js';
     import { toast } from './js/components/toast.js';
-    import { speechRecognition } from './js/utils/speechRecognition.js';
+    import { speechRecognition, SpeechRecognitionService } from './js/utils/speechRecognition.js';
     import { parseVoiceSearchQuery } from './js/utils/voiceQueryParser.js';
     import { http } from './js/api/http.js';
     import { API_CONFIG } from './js/api/config.js';
@@ -711,25 +711,33 @@
     // Voice recognition trigger
     if (heroMicBtn) {
       heroMicBtn.addEventListener('click', () => {
-        if (!speechRecognition.isSupported) {
+        const lang = i18n.getLanguage() || 'az';
+
+        if (!SpeechRecognitionService.isSupported()) {
           toast.warning('Brauzeriniz Web Speech API dəstəkləmir. Chrome və ya Edge tövsiyə olunur.', 'Səs Dəstəyi');
+          return;
+        }
+
+        if (speechRecognition.isListening) {
+          speechRecognition.stop();
+          heroMicBtn.classList.remove('is-listening');
+          if (voiceOverlay) voiceOverlay.classList.remove('is-visible');
           return;
         }
 
         heroMicBtn.classList.add('is-listening');
         if (voiceOverlay) voiceOverlay.classList.add('is-visible');
-        if (voiceStatus) voiceStatus.textContent = 'Dinləyirəm...';
-        if (voiceTranscript) voiceTranscript.textContent = 'Danışın...';
+        if (voiceStatus) voiceStatus.textContent = lang === 'en' ? 'Listening...' : 'Dinləyirəm...';
+        if (voiceTranscript) voiceTranscript.textContent = lang === 'en' ? 'Speak now...' : 'Danışın...';
 
         speechRecognition.start({
-          continuous: false,
-          interimResults: true,
-          onStart: () => {},
-          onResult: (transcript, isFinal) => {
-            if (heroVoiceInput) heroVoiceInput.value = transcript;
-            if (voiceTranscript) voiceTranscript.textContent = transcript;
+          lang: lang === 'en' ? 'en-US' : 'az-AZ',
+          onStart: () => { },
+          onResult: ({ transcript, isFinal }) => {
+            if (heroVoiceInput && transcript) heroVoiceInput.value = transcript;
+            if (voiceTranscript && transcript) voiceTranscript.textContent = transcript;
 
-            if (isFinal) {
+            if (isFinal && transcript) {
               heroMicBtn.classList.remove('is-listening');
               if (voiceOverlay) voiceOverlay.classList.remove('is-visible');
               executeSearchFromQuery(transcript);
@@ -738,7 +746,7 @@
           onError: (err) => {
             heroMicBtn.classList.remove('is-listening');
             if (voiceOverlay) voiceOverlay.classList.remove('is-visible');
-            toast.error(err, 'Səs Xətası');
+            toast.error(err, lang === 'en' ? 'Voice Error' : 'Səs Xətası');
           },
           onEnd: () => {
             heroMicBtn.classList.remove('is-listening');
