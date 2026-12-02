@@ -23,7 +23,7 @@ public class SeatInventoryController : Controller
     [HttpGet]
     public async Task<IActionResult> Index(string? search, int page = 1)
     {
-        var flightsResponse = await _apiClient.GetAsync<List<FlightItemViewModel>>("/api/v1/flights");
+        var flightsResponse = await _apiClient.GetAsync<List<FlightItemViewModel>>("/api/v1/flights/all");
         var allFlights = flightsResponse?.Data ?? [];
 
         if (!string.IsNullOrWhiteSpace(search))

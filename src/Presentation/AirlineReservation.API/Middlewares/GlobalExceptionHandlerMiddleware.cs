@@ -62,6 +62,10 @@ public class GlobalExceptionHandlerMiddleware
                 (int)HttpStatusCode.Conflict,
                 ApiResponse.FailureResult(conflictEx.Message, statusCode: (int)HttpStatusCode.Conflict)
             ),
+            UniqueConstraintViolationException uniqueEx => (
+                (int)HttpStatusCode.Conflict,
+                ApiResponse.FailureResult(uniqueEx.Message, statusCode: (int)HttpStatusCode.Conflict)
+            ),
             BadRequestException badRequestEx => (
                 (int)HttpStatusCode.BadRequest,
                 ApiResponse.FailureResult(badRequestEx.Message, statusCode: (int)HttpStatusCode.BadRequest)

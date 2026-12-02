@@ -4,4 +4,4 @@ using MediatR;
 
 namespace AirlineReservation.Application.Features.Reviews.Commands.CreateReview;
 
-public record CreateReviewCommand(CreateReviewDto Dto) : IRequest<ApiResponse<ReviewDto>>;
+public record CreateReviewCommand(Guid UserId, CreateReviewDto Dto) : IRequest<ApiResponse<ReviewDto>>;

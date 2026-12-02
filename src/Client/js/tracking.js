@@ -5,10 +5,11 @@
  */
 
 import { initNavbar } from './components/navbar.js';
-import { get } from './http.js';
+import { http } from './api/http.js';
+import { API_CONFIG } from './api/config.js';
 import { speechService } from './utils/speechSynthesis.js';
 import { i18n } from './utils/i18n.js';
-import { toast } from './utils/toast.js';
+import { toast } from './components/toast.js';
 
 const POLL_INTERVAL = 5000; // 5 seconds polling interval as per PLAN.md
 let map = null;
@@ -76,6 +77,7 @@ function initMap() {
   L.control.zoom({ position: 'bottomright' }).addTo(map);
 
   updateMapTheme();
+  setTimeout(() => map?.invalidateSize(), 150);
 
   // Listen for global theme change
   const observer = new MutationObserver(() => updateMapTheme());
@@ -83,20 +85,11 @@ function initMap() {
 }
 
 function updateMapTheme() {
-  if (!map) return;
-  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  if (!map || tileLayer) return;
 
-  if (tileLayer) {
-    map.removeLayer(tileLayer);
-  }
-
-  const tileUrl = isDark
-    ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-    : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-
-  tileLayer = L.tileLayer(tileUrl, {
+  tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 18,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/">CARTO</a>'
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
   }).addTo(map);
 }
 
@@ -108,12 +101,20 @@ async function loadFlightOptions() {
   if (!select) return;
 
   try {
-    // Search active/scheduled flights
-    const res = await get('/api/v1/flights/search?departureAirportId=1&arrivalAirportId=2&passengers=1&page=1&pageSize=10');
+    const res = await http.get(`${API_CONFIG.BASE_URL}/api/v1/flights/all`);
+    const rawList = Array.isArray(res) ? res : (res?.items || res?.data || []);
+
+    // Prioritize live demo flight SKY-777 first, then remaining flights
+    const flights = [...rawList].sort((a, b) => {
+      if (a.flightNumber === 'SKY-777' && b.flightNumber !== 'SKY-777') return -1;
+      if (b.flightNumber === 'SKY-777' && a.flightNumber !== 'SKY-777') return 1;
+      return 0;
+    });
+
     select.innerHTML = '';
 
-    if (res && res.data && res.data.items && res.data.items.length > 0) {
-      res.data.items.forEach(flight => {
+    if (flights.length > 0) {
+      flights.forEach(flight => {
         const opt = document.createElement('option');
         opt.value = flight.id;
         opt.textContent = `${flight.flightNumber} (${flight.departureAirport?.iataCode || 'GYD'} ➔ ${flight.arrivalAirport?.iataCode || 'IST'})`;
@@ -123,10 +124,10 @@ async function loadFlightOptions() {
         select.appendChild(opt);
       });
     } else {
-      // Fallback demo option
       select.innerHTML = `<option value="1">J2-101 (GYD ➔ IST - Demo)</option>`;
     }
   } catch (err) {
+    console.warn('[Tracking] Failed to load flight list:', err);
     select.innerHTML = `<option value="1">J2-101 (GYD ➔ IST - Canlı Demo)</option>`;
   }
 }
@@ -162,10 +163,11 @@ function stopPolling() {
  */
 async function fetchTelemetry(flightId, isInitial = false) {
   try {
-    const res = await get(`/api/v1/tracking/flights/${flightId}`);
-    if (res && res.data) {
-      currentTelemetry = res.data;
-      renderTelemetry(res.data, isInitial);
+    const res = await http.get(`${API_CONFIG.BASE_URL}/api/v1/tracking/flights/${flightId}`);
+    const telemetry = res?.data || res;
+    if (telemetry && telemetry.flightId) {
+      currentTelemetry = telemetry;
+      renderTelemetry(telemetry, isInitial);
     }
   } catch (err) {
     console.warn('[Tracking] Failed to fetch telemetry:', err);
@@ -369,8 +371,12 @@ function speakCurrentTelemetry() {
     text = `${t.flightNumber} reysi ləğv edilmişdir.`;
   }
 
-  speechService.speak(text, { lang: 'az-AZ' });
-  toast.success('Status səslə oxunur 🔊');
+  const spoke = speechService.speak(text, { lang: 'az-AZ', force: true });
+  if (spoke) {
+    toast.success('Status səslə oxunur 🔊');
+  } else {
+    toast.warning('Brauzerinizdə səsli oxuma dəstəklənmir.');
+  }
 }
 
 function escapeHtml(str) {

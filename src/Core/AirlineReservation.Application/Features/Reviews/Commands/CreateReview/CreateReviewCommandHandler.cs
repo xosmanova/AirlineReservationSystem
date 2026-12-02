@@ -1,3 +1,4 @@
+using AirlineReservation.Application.Common.Exceptions;
 using AirlineReservation.Application.Common.Models;
 using AirlineReservation.Application.Contracts.Persistence;
 using AirlineReservation.Application.DTOs.Review;
@@ -20,6 +21,20 @@ public class CreateReviewCommandHandler : IRequestHandler<CreateReviewCommand, A
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(request.Dto);
+
+        if (request.UserId == Guid.Empty)
+        {
+            throw new UnauthorizedException("Rəy bildirmək üçün sistemə daxil olmalısınız.");
+        }
+
+        bool hasEligibleBooking = await _unitOfWork.Bookings.AnyAsync(
+            b => b.UserId == request.UserId && (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.Completed),
+            cancellationToken);
+
+        if (!hasEligibleBooking)
+        {
+            throw new ForbiddenException("Rəy bildirmək üçün ən azı bir təsdiqlənmiş bilet sifarişiniz olmalıdır.");
+        }
 
         var review = new Review
         {

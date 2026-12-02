@@ -8,7 +8,8 @@ import { http } from '../api/http.js';
 import { API_CONFIG } from '../api/config.js';
 import { i18n } from '../utils/i18n.js';
 import { speechService } from '../utils/speechSynthesis.js';
-import { speechRecognition } from '../utils/speechRecognition.js';
+import { speechRecognition, SpeechRecognitionService } from '../utils/speechRecognition.js';
+import { toast } from './toast.js';
 
 export class SkyAssistantComponent {
   constructor() {
@@ -170,8 +171,9 @@ export class SkyAssistantComponent {
 
       this.hideTypingIndicator();
 
-      if (response && response.success && response.data) {
-        this.addAssistantMessage(response.data);
+      const chatData = response && typeof response === 'object' && 'data' in response ? response.data : response;
+      if (chatData && chatData.answer) {
+        this.addAssistantMessage(chatData);
       } else {
         this.addAssistantMessage({
           answer: lang === 'en'
@@ -285,36 +287,50 @@ export class SkyAssistantComponent {
   }
 
   toggleVoiceRecognition() {
-    if (!speechRecognition.isSupported) {
-      alert(i18n.getLanguage() === 'en'
-        ? "Web Speech API is not supported in this browser."
-        : "Brauzeriniz nitq tanınmasını dəstəkləmir.");
+    const lang = i18n.getLanguage() || 'az';
+
+    if (!SpeechRecognitionService.isSupported()) {
+      toast.warning(
+        lang === 'en'
+          ? 'Web Speech API is not supported in this browser. Google Chrome or Microsoft Edge is recommended.'
+          : 'Brauzeriniz Web Speech API dəstəkləmir. Google Chrome və ya Microsoft Edge tövsiyə olunur.',
+        lang === 'en' ? 'Voice Support' : 'Səs Dəstəyi'
+      );
       return;
     }
 
-    if (this.isListening) {
+    if (this.isListening || speechRecognition.isListening) {
       speechRecognition.stop();
       this.isListening = false;
       this.micBtn.classList.remove('is-listening');
       return;
     }
 
+    const speechLang = lang === 'en' ? 'en-US' : 'az-AZ';
     this.isListening = true;
     this.micBtn.classList.add('is-listening');
 
     speechRecognition.start({
-      continuous: false,
-      interimResults: false,
-      onResult: (transcript, isFinal) => {
-        if (isFinal && transcript) {
+      lang: speechLang,
+      onStart: () => {
+        this.isListening = true;
+        this.micBtn.classList.add('is-listening');
+      },
+      onResult: ({ transcript, isFinal }) => {
+        if (transcript) {
           this.input.value = transcript;
+        }
+        if (isFinal && transcript) {
           this.sendUserMessage(transcript);
           this.input.value = '';
         }
       },
-      onError: () => {
+      onError: (errMsg) => {
         this.isListening = false;
         this.micBtn.classList.remove('is-listening');
+        if (errMsg) {
+          toast.error(errMsg, lang === 'en' ? 'Voice Recognition Error' : 'Səs tanıma xətası');
+        }
       },
       onEnd: () => {
         this.isListening = false;

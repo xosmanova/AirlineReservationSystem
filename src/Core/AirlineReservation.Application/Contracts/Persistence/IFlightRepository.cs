@@ -43,4 +43,11 @@ public interface IFlightRepository : IGenericRepository<Flight>
 
     Task<IReadOnlyList<FlightRouteSummaryDto>> GetFlightRoutesSummaryAsync(CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<FlightRouteSummaryDto>>([]);
+
+    Task<Flight?> GetCheapestUpcomingFlightAsync(
+        DateTime nowUtc,
+        DateTime untilUtc,
+        IReadOnlyCollection<int>? departureAirportIds = null,
+        IReadOnlyCollection<int>? arrivalAirportIds = null,
+        CancellationToken cancellationToken = default) => Task.FromResult<Flight?>(null);
 }

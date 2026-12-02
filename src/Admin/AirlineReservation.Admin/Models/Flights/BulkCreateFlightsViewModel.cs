@@ -29,7 +29,7 @@ public class BulkCreateFlightsViewModel
     public int ArrivalAirportId { get; set; }
 
     [Required(ErrorMessage = "Uçuş saatı mütləqdir.")]
-    [Display(Name = "Qalxış Vaxtı (Saat)")]
+    [Display(Name = "Qalxış Vaxtı (Saat, UTC)")]
     public TimeSpan DepartureTimeOfDay { get; set; } = new TimeSpan(9, 0, 0);
 
     [Required(ErrorMessage = "Uçuş müddəti mütləqdir.")]

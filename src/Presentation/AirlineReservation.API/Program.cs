@@ -32,9 +32,18 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowClient", policy =>
     {
-        policy.WithOrigins(allowedOrigins)
-              .SetIsOriginAllowed(origin => new Uri(origin).Host == "localhost")
-              .AllowAnyHeader()
+        if (builder.Environment.IsDevelopment())
+        {
+            policy.SetIsOriginAllowed(origin =>
+                Uri.TryCreate(origin, UriKind.Absolute, out var uri) &&
+                (uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || uri.Host == "127.0.0.1"));
+        }
+        else
+        {
+            policy.WithOrigins(allowedOrigins);
+        }
+
+        policy.AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials();
     });
@@ -87,7 +96,7 @@ if (app.Environment.IsDevelopment())
         await AppDbContextSeed.SeedIdentityAsync(scope.ServiceProvider, app.Configuration, app.Logger);
 
         Console.WriteLine("Seeding demo data for dashboard charts...");
-        await DemoDataSeeder.SeedDemoBookingsAsync(dbContext, app.Logger);
+        await DemoDataSeeder.SeedDemoBookingsAsync(dbContext, app.Logger, scope.ServiceProvider, app.Configuration);
         await DemoDataSeeder.SeedLiveTrackingDemoFlightAsync(dbContext, app.Logger);
 
         Console.WriteLine("Database migrated and seeded successfully!");

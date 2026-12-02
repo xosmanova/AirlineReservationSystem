@@ -26,6 +26,16 @@
   z-index: 1;
 }
 
+/* Dark-mode aviation radar tint over keyless OpenStreetMap tiles */
+[data-theme="dark"] #tracking-map .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%);
+}
+
+/* Keep Leaflet zoom controls clear of the floating SkyAssistant FAB */
+.tracking-map-container .leaflet-bottom.leaflet-right {
+  bottom: 84px;
+}
+
 /* Custom Airplane Marker */
 .plane-marker-icon {
   background: transparent;

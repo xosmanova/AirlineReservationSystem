@@ -7,6 +7,7 @@ const API_BASE_URL = window.APP_CONFIG?.API_BASE_URL || 'http://localhost:5000';
 
 export const API_CONFIG = {
   BASE_URL: API_BASE_URL,
+  ADMIN_URL: window.APP_CONFIG?.ADMIN_URL || 'http://localhost:5068',
   ENDPOINTS: {
     // Auth
     LOGIN: `${API_BASE_URL}/api/v1/auth/login`,

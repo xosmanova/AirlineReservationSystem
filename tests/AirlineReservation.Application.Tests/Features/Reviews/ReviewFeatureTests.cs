@@ -75,13 +75,52 @@ public class ReviewFeatureTests
         public void DeleteRange(IEnumerable<Review> entities) { foreach (var e in entities) Reviews.Remove(e); }
     }
 
+    private sealed class FakeBookingRepository : IBookingRepository
+    {
+        public List<Booking> Bookings { get; } = [];
+
+        public Task<Booking?> GetByIdWithDetailsAsync(int id, bool trackChanges = true, CancellationToken cancellationToken = default)
+            => Task.FromResult(Bookings.FirstOrDefault(b => b.Id == id));
+        public Task<Booking?> GetByPnrWithDetailsAsync(string pnrCode, CancellationToken cancellationToken = default)
+            => Task.FromResult(Bookings.FirstOrDefault(b => b.PnrCode == pnrCode));
+        public Task<IReadOnlyList<Booking>> GetBookingsByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<Booking>>(Bookings.Where(b => b.UserId == userId).ToList());
+        public Task<IReadOnlyList<Booking>> GetAllWithDetailsAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<Booking>>(Bookings);
+        public Task<bool> PnrExistsAsync(string pnrCode, CancellationToken cancellationToken = default)
+            => Task.FromResult(Bookings.Any(b => b.PnrCode == pnrCode));
+
+        public Task<Booking?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+            => Task.FromResult(Bookings.FirstOrDefault(b => b.Id == id));
+        public Task<IReadOnlyList<Booking>> GetAllAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<Booking>>(Bookings);
+        public Task<IReadOnlyList<Booking>> FindAsync(Expression<Func<Booking, bool>> predicate, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<Booking>>(Bookings.Where(predicate.Compile()).ToList());
+        public Task<Booking?> FirstOrDefaultAsync(Expression<Func<Booking, bool>> predicate, CancellationToken cancellationToken = default)
+            => Task.FromResult(Bookings.FirstOrDefault(predicate.Compile()));
+        public Task<bool> AnyAsync(Expression<Func<Booking, bool>> predicate, CancellationToken cancellationToken = default)
+            => Task.FromResult(Bookings.Any(predicate.Compile()));
+        public Task<int> CountAsync(Expression<Func<Booking, bool>>? predicate = null, CancellationToken cancellationToken = default)
+            => Task.FromResult(predicate == null ? Bookings.Count : Bookings.Count(predicate.Compile()));
+        public Task<Booking> AddAsync(Booking entity, CancellationToken cancellationToken = default)
+        {
+            Bookings.Add(entity);
+            return Task.FromResult(entity);
+        }
+        public Task AddRangeAsync(IEnumerable<Booking> entities, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public void Update(Booking entity) { }
+        public void Delete(Booking entity) => Bookings.Remove(entity);
+        public void DeleteRange(IEnumerable<Booking> entities) { foreach (var e in entities) Bookings.Remove(e); }
+    }
+
     private sealed class FakeUnitOfWork : IUnitOfWork
     {
         public FakeReviewRepository ReviewRepo { get; } = new();
+        public FakeBookingRepository BookingRepo { get; } = new();
         public IReviewRepository Reviews => ReviewRepo;
 
         public IFlightRepository Flights => throw new NotImplementedException();
-        public IBookingRepository Bookings => throw new NotImplementedException();
+        public IBookingRepository Bookings => BookingRepo;
         public ISeatRepository Seats => throw new NotImplementedException();
         public IAirportRepository Airports => throw new NotImplementedException();
         public IAirlineRepository Airlines => throw new NotImplementedException();
@@ -97,12 +136,20 @@ public class ReviewFeatureTests
     }
 
     [Fact]
-    public async Task CreateReview_ValidRequest_CreatesReviewWithPendingStatus()
+    public async Task CreateReview_UserWithConfirmedBooking_CreatesReviewWithPendingStatus()
     {
+        var userId = Guid.NewGuid();
         var uow = new FakeUnitOfWork();
+        uow.BookingRepo.Bookings.Add(new Booking
+        {
+            Id = 1,
+            UserId = userId,
+            PnrCode = "ABC123",
+            Status = BookingStatus.Confirmed
+        });
         var handler = new CreateReviewCommandHandler(uow);
 
-        var command = new CreateReviewCommand(new CreateReviewDto
+        var command = new CreateReviewCommand(userId, new CreateReviewDto
         {
             PassengerName = "Tural Abbasov",
             FlightNumber = "J2-101",
@@ -118,6 +165,80 @@ public class ReviewFeatureTests
         Assert.Equal("Pending", result.Data!.Status);
         Assert.Equal("Tural Abbasov", result.Data.PassengerName);
         Assert.Equal(5, result.Data.Rating);
+        Assert.Single(uow.ReviewRepo.Reviews);
+    }
+
+    [Fact]
+    public async Task CreateReview_UserWithoutConfirmedBooking_ThrowsForbiddenException()
+    {
+        var userId = Guid.NewGuid();
+        var uow = new FakeUnitOfWork();
+        var handler = new CreateReviewCommandHandler(uow);
+
+        var command = new CreateReviewCommand(userId, new CreateReviewDto
+        {
+            PassengerName = "Tural Abbasov",
+            Rating = 5,
+            Comment = "Sifarişsiz rəy yazmaq mümkün olmamalıdır."
+        });
+
+        await Assert.ThrowsAsync<ForbiddenException>(() => handler.Handle(command, CancellationToken.None));
+        Assert.Empty(uow.ReviewRepo.Reviews);
+    }
+
+    [Fact]
+    public async Task CreateReview_UserWithOnlyCancelledBooking_ThrowsForbiddenException()
+    {
+        var userId = Guid.NewGuid();
+        var uow = new FakeUnitOfWork();
+        uow.BookingRepo.Bookings.Add(new Booking
+        {
+            Id = 1,
+            UserId = userId,
+            PnrCode = "CANC12",
+            Status = BookingStatus.Cancelled
+        });
+        var handler = new CreateReviewCommandHandler(uow);
+
+        var command = new CreateReviewCommand(userId, new CreateReviewDto
+        {
+            PassengerName = "Tural Abbasov",
+            Rating = 4,
+            Comment = "Ləğv edilmiş rezervasiya ilə rəy yazıla bilməz."
+        });
+
+        await Assert.ThrowsAsync<ForbiddenException>(() => handler.Handle(command, CancellationToken.None));
+        Assert.Empty(uow.ReviewRepo.Reviews);
+    }
+
+    [Fact]
+    public async Task CreateReview_UserWithCompletedBooking_CreatesReviewWithPendingStatus()
+    {
+        var userId = Guid.NewGuid();
+        var uow = new FakeUnitOfWork();
+        uow.BookingRepo.Bookings.Add(new Booking
+        {
+            Id = 1,
+            UserId = userId,
+            PnrCode = "CMP789",
+            Status = BookingStatus.Completed
+        });
+        var handler = new CreateReviewCommandHandler(uow);
+
+        var command = new CreateReviewCommand(userId, new CreateReviewDto
+        {
+            PassengerName = "Leyla Məmmədova",
+            FlightNumber = "J2-204",
+            Rating = 5,
+            Comment = "Uçuşumuz uğurla başa çatdı, heyətə təşəkkürlər!"
+        });
+
+        var result = await handler.Handle(command, CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.True(result.Success);
+        Assert.NotNull(result.Data);
+        Assert.Equal("Pending", result.Data!.Status);
         Assert.Single(uow.ReviewRepo.Reviews);
     }
 
@@ -197,7 +318,7 @@ public class ReviewFeatureTests
     public void CreateReviewValidator_ValidatesInputsCorrectly(string name, int rating, string comment, bool expectedValid)
     {
         var validator = new CreateReviewCommandValidator();
-        var command = new CreateReviewCommand(new CreateReviewDto
+        var command = new CreateReviewCommand(Guid.NewGuid(), new CreateReviewDto
         {
             PassengerName = name,
             Rating = rating,

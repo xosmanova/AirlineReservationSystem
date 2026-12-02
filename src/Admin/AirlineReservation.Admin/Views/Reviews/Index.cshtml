@@ -10,22 +10,6 @@
     </div>
 </div>
 
-@if (TempData["SuccessMessage"] != null)
-{
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        <span>✓ @TempData["SuccessMessage"]</span>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-}
-
-@if (TempData["ErrorMessage"] != null)
-{
-    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-        <span>⚠ @TempData["ErrorMessage"]</span>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-}
-
 <!-- Status Tabs -->
 <div class="btn-group mb-4" role="group">
     <a asp-action="Index" asp-route-status="" class="btn @(string.IsNullOrEmpty(Model.SelectedStatus) ? "btn-primary" : "btn-outline-secondary")">

@@ -177,7 +177,7 @@ public class BookingsControllerTests
         var model = Assert.IsType<BookingsIndexViewModel>(viewResult.Model);
 
         Assert.Empty(model.Bookings);
-        Assert.Equal("Xəta baş verdi", controller.TempData["ErrorMessage"]);
+        Assert.Equal("Xəta baş verdi", controller.TempData["Error"]);
     }
 
     [Fact]
@@ -278,7 +278,7 @@ public class BookingsControllerTests
         // Assert
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(nameof(BookingsController.Index), redirect.ActionName);
-        Assert.Equal("Rezervasiya tapılmadı", controller.TempData["ErrorMessage"]);
+        Assert.Equal("Rezervasiya tapılmadı", controller.TempData["Error"]);
     }
 
     [Fact]
@@ -305,9 +305,9 @@ public class BookingsControllerTests
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(nameof(BookingsController.Details), redirect.ActionName);
         Assert.Equal(42, redirect.RouteValues?["id"]);
-        Assert.NotNull(controller.TempData["SuccessMessage"]);
-        Assert.Contains("AZ78KD", controller.TempData["SuccessMessage"]?.ToString());
-        Assert.Contains("240.00", controller.TempData["SuccessMessage"]?.ToString());
+        Assert.NotNull(controller.TempData["Success"]);
+        Assert.Contains("AZ78KD", controller.TempData["Success"]?.ToString());
+        Assert.Contains("240.00", controller.TempData["Success"]?.ToString());
     }
 
     [Fact]
@@ -328,7 +328,7 @@ public class BookingsControllerTests
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(nameof(BookingsController.Details), redirect.ActionName);
         Assert.Equal(42, redirect.RouteValues?["id"]);
-        Assert.Equal("Uçuşa 1 saatdan az qalıb, ləğv edilə bilməz.", controller.TempData["ErrorMessage"]);
+        Assert.Equal("Uçuşa 1 saatdan az qalıb, ləğv edilə bilməz.", controller.TempData["Error"]);
     }
 
     [Fact]
@@ -372,7 +372,7 @@ public class BookingsControllerTests
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(nameof(BookingsController.Details), redirect.ActionName);
         Assert.Equal(42, redirect.RouteValues?["id"]);
-        Assert.NotNull(controller.TempData["ErrorMessage"]);
+        Assert.NotNull(controller.TempData["Error"]);
     }
 
     [Fact]
@@ -449,7 +449,7 @@ public class BookingsControllerTests
             ],
             TotalCount = 1,
             Page = 1,
-            PageSize = 5000
+            PageSize = 100
         };
 
         var apiResponse = new ApiResponse<PagedBookingsViewModel>(true, "Success", pagedBookings, 200);
@@ -469,6 +469,67 @@ public class BookingsControllerTests
         Assert.Contains("\"AZ78KD\"", csvContent);
         Assert.Contains("\"J2-101\"", csvContent);
         Assert.Contains("250.50", csvContent);
-        Assert.Contains("/api/v1/bookings?pageNumber=1&pageSize=5000&search=AZ78KD&status=Confirmed", client.LastEndpoint);
+        Assert.Contains("/api/v1/bookings?pageNumber=1&pageSize=100&search=AZ78KD&status=Confirmed", client.LastEndpoint);
+    }
+
+    [Fact]
+    public async Task ExportCsv_Paginates_In_100_Item_Batches_And_Neutralizes_Formula_Injection()
+    {
+        // Arrange
+        var page1Items = Enumerable.Range(1, 100)
+            .Select(i => new AdminBookingItemViewModel
+            {
+                Id = i,
+                PnrCode = $"PNR{i:D3}",
+                FlightNumber = "J2-101",
+                DepartureAirportCode = "GYD",
+                ArrivalAirportCode = "IST",
+                PassengerNames = i == 1 ? "=CMD|' /C calc'!A0" : $"Passenger {i}",
+                Status = "Confirmed",
+                TotalAmount = 100m,
+                DepartureTimeUtc = new DateTime(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc),
+                CreatedAtUtc = new DateTime(2026, 11, 20, 15, 30, 0, DateTimeKind.Utc)
+            })
+            .ToList();
+
+        var page2Items = new List<AdminBookingItemViewModel>
+        {
+            new()
+            {
+                Id = 101,
+                PnrCode = "PNR101",
+                FlightNumber = "J2-102",
+                DepartureAirportCode = "GYD",
+                ArrivalAirportCode = "DXB",
+                PassengerNames = "Final Passenger",
+                Status = "Confirmed",
+                TotalAmount = 200m,
+                DepartureTimeUtc = new DateTime(2026, 12, 2, 10, 0, 0, DateTimeKind.Utc),
+                CreatedAtUtc = new DateTime(2026, 11, 21, 15, 30, 0, DateTimeKind.Utc)
+            }
+        };
+
+        var (controller, client) = CreateController();
+        client.EndpointResponses["pageNumber=1&pageSize=100"] = new ApiResponse<PagedBookingsViewModel>(
+            true,
+            "Success",
+            new PagedBookingsViewModel { Items = page1Items, TotalCount = 101, Page = 1, PageSize = 100 },
+            200);
+        client.EndpointResponses["pageNumber=2&pageSize=100"] = new ApiResponse<PagedBookingsViewModel>(
+            true,
+            "Success",
+            new PagedBookingsViewModel { Items = page2Items, TotalCount = 101, Page = 2, PageSize = 100 },
+            200);
+
+        // Act
+        var result = await controller.ExportCsv(null, null, null, null);
+
+        // Assert
+        var fileResult = Assert.IsType<FileContentResult>(result);
+        var csvContent = System.Text.Encoding.UTF8.GetString(fileResult.FileContents);
+        Assert.Contains("\"PNR001\"", csvContent);
+        Assert.Contains("\"PNR101\"", csvContent);
+        Assert.Contains("\"'=CMD|' /C calc'!A0\"", csvContent);
+        Assert.Contains("pageNumber=2&pageSize=100", client.LastEndpoint);
     }
 }

@@ -410,6 +410,7 @@
           <span>✍️</span>
           <span>Rəy Bildir</span>
         </button>
+        <div id="review-admin-notice" class="hidden" role="alert" style="margin-top: 12px; max-width: 520px;"></div>
       </div>
 
       <!-- Reviews Cards Grid -->
@@ -427,6 +428,7 @@
         <button type="button" class="review-modal-close" id="btn-close-review-modal" aria-label="Bağla">✕</button>
       </div>
       <form id="review-submit-form" style="padding: 20px;">
+        <div id="review-form-error" class="hidden" role="alert" style="margin-bottom: 14px; padding: 10px 14px; border-radius: 8px; background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; font-size: 13px; font-weight: 500;"></div>
         <div class="form-group mb-3">
           <label class="form-label" for="review-passenger-name">Adınız və Soyadınız *</label>
           <input type="text" id="review-passenger-name" class="form-input" placeholder="Məsələn: Rəşad Quliyev" required maxlength="100" />
@@ -588,10 +590,11 @@
     import { i18n } from './js/utils/i18n.js';
     import { initNavbar } from './js/components/navbar.js';
     import { toast } from './js/components/toast.js';
-    import { speechRecognition } from './js/utils/speechRecognition.js';
+    import { speechRecognition, SpeechRecognitionService } from './js/utils/speechRecognition.js';
     import { parseVoiceSearchQuery } from './js/utils/voiceQueryParser.js';
     import { http } from './js/api/http.js';
     import { API_CONFIG } from './js/api/config.js';
+    import { auth } from './js/auth.js';
 
     // Initialize Navbar
     initNavbar('#navbar-container');
@@ -709,25 +712,33 @@
     // Voice recognition trigger
     if (heroMicBtn) {
       heroMicBtn.addEventListener('click', () => {
-        if (!speechRecognition.isSupported) {
+        const lang = i18n.getLanguage() || 'az';
+
+        if (!SpeechRecognitionService.isSupported()) {
           toast.warning('Brauzeriniz Web Speech API dəstəkləmir. Chrome və ya Edge tövsiyə olunur.', 'Səs Dəstəyi');
+          return;
+        }
+
+        if (speechRecognition.isListening) {
+          speechRecognition.stop();
+          heroMicBtn.classList.remove('is-listening');
+          if (voiceOverlay) voiceOverlay.classList.remove('is-visible');
           return;
         }
 
         heroMicBtn.classList.add('is-listening');
         if (voiceOverlay) voiceOverlay.classList.add('is-visible');
-        if (voiceStatus) voiceStatus.textContent = 'Dinləyirəm...';
-        if (voiceTranscript) voiceTranscript.textContent = 'Danışın...';
+        if (voiceStatus) voiceStatus.textContent = lang === 'en' ? 'Listening...' : 'Dinləyirəm...';
+        if (voiceTranscript) voiceTranscript.textContent = lang === 'en' ? 'Speak now...' : 'Danışın...';
 
         speechRecognition.start({
-          continuous: false,
-          interimResults: true,
-          onStart: () => {},
-          onResult: (transcript, isFinal) => {
-            if (heroVoiceInput) heroVoiceInput.value = transcript;
-            if (voiceTranscript) voiceTranscript.textContent = transcript;
+          lang: lang === 'en' ? 'en-US' : 'az-AZ',
+          onStart: () => { },
+          onResult: ({ transcript, isFinal }) => {
+            if (heroVoiceInput && transcript) heroVoiceInput.value = transcript;
+            if (voiceTranscript && transcript) voiceTranscript.textContent = transcript;
 
-            if (isFinal) {
+            if (isFinal && transcript) {
               heroMicBtn.classList.remove('is-listening');
               if (voiceOverlay) voiceOverlay.classList.remove('is-visible');
               executeSearchFromQuery(transcript);
@@ -736,7 +747,7 @@
           onError: (err) => {
             heroMicBtn.classList.remove('is-listening');
             if (voiceOverlay) voiceOverlay.classList.remove('is-visible');
-            toast.error(err, 'Səs Xətası');
+            toast.error(err, lang === 'en' ? 'Voice Error' : 'Səs Xətası');
           },
           onEnd: () => {
             heroMicBtn.classList.remove('is-listening');
@@ -855,29 +866,43 @@
         flightNumber: "J2-101",
         rating: 5,
         comment: "Bakıdan İstanbula ilk dəfə SkyReserve ilə uçdum. 10 dəqiqəlik yer kilidi və səsli axtarış inanılmaz rahatdır. Xidmət və kabin komfortu əla səviyyədə idi!",
-        createdAt: "2026-11-20"
+        createdAt: "2026-11-20",
+        isSample: true
       },
       {
         passengerName: "Nigar Məmmədova",
         flightNumber: "TK-332",
         rating: 5,
-        comment: "Canlı izləmə xəritəsindən ailəmin uçuşunu dəqiqəbəbədəqiqə izlədim. Uşaqla səyahət zamanı oturacaq və baqaj seçimi çox sadə və aydın təşkil olunub.",
-        createdAt: "2026-11-22"
+        comment: "Canlı izləmə xəritəsindən ailəmin uçuşunu dəqiqəbədəqiqə izlədim. Uşaqla səyahət zamanı oturacaq və baqaj seçimi çox sadə və aydın təşkil olunub.",
+        createdAt: "2026-11-22",
+        isSample: true
       },
       {
         passengerName: "Kamran Əliyev",
         flightNumber: "LH-612",
         rating: 5,
         comment: "Biletin geri qaytarılmasında pilləli cərimə qaydası çox şəffafdır. Digər saytlardakı kimi gizli xərclər yoxdur. Hər kəsə tövsiyə edirəm!",
-        createdAt: "2026-11-25"
+        createdAt: "2026-11-25",
+        isSample: true
       }
     ];
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
     async function loadReviews() {
       if (!reviewsContainer) return;
       try {
         const res = await http.get(API_CONFIG.ENDPOINTS.REVIEWS_APPROVED);
-        const list = (res && res.data && res.data.length > 0) ? res.data : sampleReviews;
+        const approved = Array.isArray(res) ? res : (res?.data || []);
+        const list = approved.length > 0 ? approved : sampleReviews;
         renderReviewsList(list);
       } catch (e) {
         renderReviewsList(sampleReviews);
@@ -890,8 +915,10 @@
       reviews.forEach(r => {
         const card = document.createElement('div');
         card.className = 'review-card';
-        const initials = (r.passengerName || 'S').substring(0, 1).toUpperCase();
-        const stars = '★'.repeat(r.rating || 5) + '☆'.repeat(5 - (r.rating || 5));
+        const initials = escapeHtml((r.passengerName || 'S').substring(0, 1).toUpperCase());
+        const rating = Math.min(5, Math.max(1, Number(r.rating) || 5));
+        const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
+        const badgeText = r.isSample ? '✦ Nümunə Rəy' : '✓ Bilet Sahibi';
         card.innerHTML = `
           <div class="review-card-top">
             <div class="review-author">
@@ -904,16 +931,70 @@
             <div class="review-stars">${stars}</div>
           </div>
           <div class="review-card-body">"${escapeHtml(r.comment)}"</div>
-          <div class="review-verified-badge">✓ Təsdiqlənmiş Sərnişin</div>
+          <div class="review-verified-badge">${badgeText}</div>
         `;
         reviewsContainer.appendChild(card);
       });
     }
 
+    const reviewFormError = document.getElementById('review-form-error');
+    const reviewAdminNotice = document.getElementById('review-admin-notice');
+
+    function updateReviewButtonState() {
+      if (!btnOpenReview) return;
+      if (auth.isAuthenticated() && auth.isAdmin()) {
+        btnOpenReview.disabled = true;
+        btnOpenReview.style.opacity = '0.65';
+        btnOpenReview.style.cursor = 'not-allowed';
+        btnOpenReview.innerHTML = '<span>🚫</span><span>Admin hesabı ilə bilet alına bilməz</span>';
+        auth.renderAdminRestrictionNotice(reviewAdminNotice);
+        return;
+      }
+
+      btnOpenReview.disabled = false;
+      btnOpenReview.style.opacity = '';
+      btnOpenReview.style.cursor = '';
+      if (reviewAdminNotice) {
+        reviewAdminNotice.classList.add('hidden');
+        reviewAdminNotice.innerHTML = '';
+      }
+
+      if (auth.isAuthenticated()) {
+        btnOpenReview.innerHTML = '<span>✍️</span><span>Rəy Bildir</span>';
+      } else {
+        btnOpenReview.innerHTML = '<span>🔒</span><span>Rəy yazmaq üçün daxil olun</span>';
+      }
+    }
+
+    updateReviewButtonState();
+    window.addEventListener('auth:login', updateReviewButtonState);
+    window.addEventListener('auth:logout', updateReviewButtonState);
+
     loadReviews();
 
     if (btnOpenReview && reviewModal) {
-      btnOpenReview.addEventListener('click', () => reviewModal.classList.remove('hidden'));
+      btnOpenReview.addEventListener('click', () => {
+        if (!auth.isAuthenticated()) {
+          toast.warning('Rəy yazmaq üçün zəhmət olmasa daxil olun.', 'Giriş tələb olunur');
+          setTimeout(() => auth.requireAuth(), 900);
+          return;
+        }
+        if (auth.isAdmin()) {
+          toast.warning(auth.ADMIN_BOOKING_RESTRICTION_MSG, 'Admin Məhdudiyyəti');
+          return;
+        }
+        if (reviewFormError) {
+          reviewFormError.textContent = '';
+          reviewFormError.classList.add('hidden');
+        }
+        const user = auth.getUser();
+        const nameInput = document.getElementById('review-passenger-name');
+        if (nameInput && !nameInput.value && user) {
+          const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim();
+          if (fullName) nameInput.value = fullName;
+        }
+        reviewModal.classList.remove('hidden');
+      });
     }
     if (btnCloseReview && reviewModal) {
       btnCloseReview.addEventListener('click', () => reviewModal.classList.add('hidden'));
@@ -938,6 +1019,19 @@
     if (reviewForm) {
       reviewForm.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (!auth.isAuthenticated()) {
+          toast.warning('Rəy yazmaq üçün daxil olun.', 'Giriş tələb olunur');
+          auth.requireAuth();
+          return;
+        }
+        if (auth.isAdmin()) {
+          toast.warning(auth.ADMIN_BOOKING_RESTRICTION_MSG, 'Admin Məhdudiyyəti');
+          return;
+        }
+        if (reviewFormError) {
+          reviewFormError.textContent = '';
+          reviewFormError.classList.add('hidden');
+        }
         const name = document.getElementById('review-passenger-name')?.value.trim();
         const flight = document.getElementById('review-flight-number')?.value.trim();
         const rating = parseInt(ratingInput?.value || '5', 10);
@@ -961,7 +1055,12 @@
           if (ratingInput) ratingInput.value = '5';
           toast.success(res?.message || 'Rəyiniz uğurla göndərildi və administrator təsdiqindən sonra dərc olunacaq!', 'SkyReserve');
         } catch (err) {
-          toast.error(err.message || 'Rəy göndərilərkən xəta baş verdi.', 'Xəta');
+          const serverMsg = err.message || 'Rəy göndərilərkən xəta baş verdi.';
+          if (reviewFormError) {
+            reviewFormError.textContent = serverMsg;
+            reviewFormError.classList.remove('hidden');
+          }
+          toast.error(serverMsg, 'Xəta');
         }
       });
     }

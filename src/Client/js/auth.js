@@ -116,6 +116,38 @@ export const auth = {
     return Boolean(user && user.roles && user.roles.includes('Admin'));
   },
 
+  ADMIN_BOOKING_RESTRICTION_MSG: 'Admin hesabı ilə bilet alına bilməz, müştəri hesabı ilə daxil olun.',
+
+  /**
+   * Renders a localized restriction alert instructing Admins to use a Customer account
+   * alongside a direct link to the Admin Portal.
+   * @param {HTMLElement|null} containerEl
+   */
+  renderAdminRestrictionNotice(containerEl) {
+    if (!containerEl) return;
+
+    const adminUrl = API_CONFIG.ADMIN_URL || 'http://localhost:5068';
+    containerEl.innerHTML = '';
+    containerEl.classList.remove('hidden');
+    containerEl.style.cssText =
+      'padding: 12px 14px; border-radius: 10px; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; font-size: 13px; line-height: 1.5; text-align: left;';
+
+    const msgSpan = document.createElement('div');
+    msgSpan.style.fontWeight = '600';
+    msgSpan.textContent = `⚠️ ${this.ADMIN_BOOKING_RESTRICTION_MSG}`;
+
+    const link = document.createElement('a');
+    link.href = adminUrl;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'Admin Portal-a keçid →';
+    link.style.cssText =
+      'display: inline-block; margin-top: 6px; font-weight: 700; color: #1d4ed8; text-decoration: underline;';
+
+    containerEl.appendChild(msgSpan);
+    containerEl.appendChild(link);
+  },
+
   /**
    * Guards a page requiring authentication. Redirects to login if not authenticated.
    * @param {string} [customReturnUrl]

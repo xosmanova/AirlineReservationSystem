@@ -34,11 +34,11 @@ public class CreateFlightViewModel
     public int ArrivalAirportId { get; set; }
 
     [Required(ErrorMessage = "Qalxış vaxtı mütləqdir.")]
-    [Display(Name = "Qalxış Vaxtı (Yerli / UTC)")]
+    [Display(Name = "Qalxış Vaxtı (UTC)")]
     public DateTime DepartureTime { get; set; } = DateTime.UtcNow.AddDays(1).Date.AddHours(10);
 
     [Required(ErrorMessage = "Eniş vaxtı mütləqdir.")]
-    [Display(Name = "Eniş Vaxtı (Yerli / UTC)")]
+    [Display(Name = "Eniş Vaxtı (UTC)")]
     public DateTime ArrivalTime { get; set; } = DateTime.UtcNow.AddDays(1).Date.AddHours(13);
 
     [Required(ErrorMessage = "Baza bilet qiyməti mütləqdir.")]

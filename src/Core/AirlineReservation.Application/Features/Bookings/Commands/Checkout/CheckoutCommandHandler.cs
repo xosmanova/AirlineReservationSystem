@@ -428,6 +428,28 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, ApiRespon
         }
         catch (Exception) when (cancellationToken.IsCancellationRequested)
         {
+            try
+            {
+                await _unitOfWork.RollbackTransactionAsync(CancellationToken.None);
+            }
+            catch
+            {
+                // Ignored if transaction already rolled back or committed
+            }
+
+            throw;
+        }
+        catch (Exception)
+        {
+            try
+            {
+                await _unitOfWork.RollbackTransactionAsync(CancellationToken.None);
+            }
+            catch
+            {
+                // Ignored if transaction already rolled back
+            }
+
             throw;
         }
     }

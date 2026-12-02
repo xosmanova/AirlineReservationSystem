@@ -49,6 +49,7 @@ class SeatMapApp {
     this.btnContinueEl = document.getElementById('btn-continue');
     this.btnCheckoutEl = document.getElementById('btn-checkout');
     this.btnReleaseHoldEl = document.getElementById('btn-release-hold');
+    this.adminNoticeEl = document.getElementById('seatmap-admin-notice');
 
     this.mobileScrollHintEl = document.querySelector('.mobile-scroll-hint');
 
@@ -67,6 +68,8 @@ class SeatMapApp {
       this.renderCabinGrid();
       this.updateSelectionSummary();
     });
+    window.addEventListener('auth:login', () => this.applyAdminRestrictionGuard());
+    window.addEventListener('auth:logout', () => this.applyAdminRestrictionGuard());
 
     // Update back button link with search query if preserved
     if (this.btnBackFlightsEl && document.referrer && document.referrer.includes('flights.html')) {
@@ -90,6 +93,7 @@ class SeatMapApp {
 
     // Load initial data
     await this.loadFlightAndSeatMap();
+    this.applyAdminRestrictionGuard();
   }
 
   setupEventListeners() {
@@ -765,13 +769,41 @@ class SeatMapApp {
 
     // Continue button state
     if (this.btnContinueEl) {
-      if (selectedCount === this.passengersCount) {
+      if (auth.isAuthenticated() && auth.isAdmin()) {
+        this.btnContinueEl.disabled = true;
+        this.btnContinueEl.textContent = 'Admin hesabı ilə bilet alına bilməz';
+      } else if (selectedCount === this.passengersCount) {
         this.btnContinueEl.disabled = false;
         this.btnContinueEl.textContent = `Davam et və Yeri Kilidlə (${totalPrice.toFixed(2)} ₼)`;
       } else {
         this.btnContinueEl.disabled = true;
         const remaining = this.passengersCount - selectedCount;
         this.btnContinueEl.textContent = `Davam et və Yeri Kilidlə (Daha ${remaining} yer seçin)`;
+      }
+    }
+
+    this.applyAdminRestrictionGuard();
+  }
+
+  applyAdminRestrictionGuard() {
+    const isAdminUser = auth.isAuthenticated() && auth.isAdmin();
+
+    if (isAdminUser) {
+      auth.renderAdminRestrictionNotice(this.adminNoticeEl);
+      if (this.btnContinueEl) {
+        this.btnContinueEl.disabled = true;
+        this.btnContinueEl.textContent = 'Admin hesabı ilə bilet alına bilməz';
+      }
+      if (this.btnCheckoutEl) {
+        this.btnCheckoutEl.disabled = true;
+      }
+    } else {
+      if (this.adminNoticeEl) {
+        this.adminNoticeEl.classList.add('hidden');
+        this.adminNoticeEl.innerHTML = '';
+      }
+      if (this.btnCheckoutEl) {
+        this.btnCheckoutEl.disabled = false;
       }
     }
   }
@@ -804,10 +836,15 @@ class SeatMapApp {
   }
 
   async handleContinueToHold() {
-    // 1. Guard authentication
+    // 1. Guard authentication and role
     if (!auth.isAuthenticated()) {
       toast.info('Yerləri rezerv etmək üçün zəhmət olmasa sistemə daxil olun.');
       auth.requireAuth();
+      return;
+    }
+
+    if (auth.isAdmin()) {
+      toast.warning(auth.ADMIN_BOOKING_RESTRICTION_MSG, 'Admin Məhdudiyyəti');
       return;
     }
 
@@ -863,6 +900,11 @@ class SeatMapApp {
 
   handleProceedToCheckout() {
     if (!auth.requireAuth()) return;
+
+    if (auth.isAdmin()) {
+      toast.warning(auth.ADMIN_BOOKING_RESTRICTION_MSG, 'Admin Məhdudiyyəti');
+      return;
+    }
 
     // Navigate to checkout with flightId and passengersCount
     window.location.href = `checkout.html?flightId=${this.flightId}&passengers=${this.passengersCount}`;
