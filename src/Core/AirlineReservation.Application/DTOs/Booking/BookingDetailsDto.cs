@@ -23,9 +23,11 @@ public class BookingDetailsDto
     public string DepartureAirportCode { get; set; } = string.Empty;
     public string DepartureAirportName { get; set; } = string.Empty;
     public string DepartureCity { get; set; } = string.Empty;
+    public string DepartureTimeZone { get; set; } = string.Empty;
     public string ArrivalAirportCode { get; set; } = string.Empty;
     public string ArrivalAirportName { get; set; } = string.Empty;
     public string ArrivalCity { get; set; } = string.Empty;
+    public string ArrivalTimeZone { get; set; } = string.Empty;
     public DateTime DepartureTimeUtc { get; set; }
     public DateTime ArrivalTimeUtc { get; set; }
     public string FlightStatus { get; set; } = string.Empty;

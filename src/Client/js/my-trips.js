@@ -12,6 +12,12 @@ import { http, downloadFile } from './api/http.js';
 import { API_CONFIG } from './api/config.js';
 import { auth } from './auth.js';
 import { i18n } from './utils/i18n.js';
+import {
+  parseUtcDate,
+  formatTimeInTimeZone,
+  formatDateInTimeZone,
+  getTimeZoneNote
+} from './utils/timezone.js';
 
 class MyTripsApp {
   constructor() {
@@ -153,7 +159,7 @@ class MyTripsApp {
       if (b.status === 'Cancelled') {
         cancelledCount++;
       } else {
-        const depTime = b.departureTimeUtc ? new Date(b.departureTimeUtc) : new Date(0);
+        const depTime = parseUtcDate(b.departureTimeUtc) || new Date(0);
         if (depTime > now) {
           upcomingCount++;
         } else {
@@ -198,11 +204,11 @@ class MyTripsApp {
         return b.status === 'Cancelled';
       }
       if (this.currentTab === 'past') {
-        const depTime = b.departureTimeUtc ? new Date(b.departureTimeUtc) : new Date(0);
+        const depTime = parseUtcDate(b.departureTimeUtc) || new Date(0);
         return b.status !== 'Cancelled' && depTime <= now;
       }
       // 'upcoming'
-      const depTime = b.departureTimeUtc ? new Date(b.departureTimeUtc) : new Date(0);
+      const depTime = parseUtcDate(b.departureTimeUtc) || new Date(0);
       return b.status !== 'Cancelled' && depTime > now;
     });
 
@@ -245,8 +251,11 @@ class MyTripsApp {
     const card = document.createElement('div');
     card.className = 'trip-card';
 
-    const depDate = trip.departureTimeUtc ? new Date(trip.departureTimeUtc) : null;
-    const arrDate = trip.arrivalTimeUtc ? new Date(trip.arrivalTimeUtc) : null;
+    const depDate = parseUtcDate(trip.departureTimeUtc);
+    const arrDate = parseUtcDate(trip.arrivalTimeUtc);
+    const lang = i18n.getLanguage();
+    const depTzNote = getTimeZoneNote(trip.departureTimeZone, lang);
+    const arrTzNote = getTimeZoneNote(trip.arrivalTimeZone, lang);
 
     let durationText = '2 saat 30 dəq';
     if (depDate && arrDate) {
@@ -303,10 +312,11 @@ class MyTripsApp {
       <div class="trip-card-body">
         <!-- Departure Endpoint -->
         <div class="route-point">
-          <div class="route-point-time">${depDate ? this.formatTimeOnly(depDate) : '--:--'}</div>
+          <div class="route-point-time">${depDate ? formatTimeInTimeZone(depDate, trip.departureTimeZone) : '--:--'}</div>
+          <div style="font-size: 10.5px; color: var(--color-text-muted); margin-bottom: 2px;">${this.escapeHtml(depTzNote)}</div>
           <div class="route-point-code">${this.escapeHtml(trip.departureAirportCode || 'GYD')}</div>
           <div class="route-point-city">${this.escapeHtml(trip.departureCity || 'Bakı')}</div>
-          <div class="route-point-date">${depDate ? this.formatDateOnly(depDate) : '---'}</div>
+          <div class="route-point-date">${depDate ? formatDateInTimeZone(depDate, trip.departureTimeZone, lang) : '---'}</div>
         </div>
 
         <!-- Middle Visualizer -->
@@ -322,10 +332,11 @@ class MyTripsApp {
 
         <!-- Arrival Endpoint -->
         <div class="route-point" style="text-align: right;">
-          <div class="route-point-time">${arrDate ? this.formatTimeOnly(arrDate) : '--:--'}</div>
+          <div class="route-point-time">${arrDate ? formatTimeInTimeZone(arrDate, trip.arrivalTimeZone) : '--:--'}</div>
+          <div style="font-size: 10.5px; color: var(--color-text-muted); margin-bottom: 2px;">${this.escapeHtml(arrTzNote)}</div>
           <div class="route-point-code">${this.escapeHtml(trip.arrivalAirportCode || 'IST')}</div>
           <div class="route-point-city">${this.escapeHtml(trip.arrivalCity || 'İstanbul')}</div>
-          <div class="route-point-date">${arrDate ? this.formatDateOnly(arrDate) : '---'}</div>
+          <div class="route-point-date">${arrDate ? formatDateInTimeZone(arrDate, trip.arrivalTimeZone, lang) : '---'}</div>
         </div>
       </div>
 
@@ -442,8 +453,11 @@ class MyTripsApp {
       return;
     }
 
-    const depDate = trip.departureTimeUtc ? new Date(trip.departureTimeUtc) : null;
-    const arrDate = trip.arrivalTimeUtc ? new Date(trip.arrivalTimeUtc) : null;
+    const depDate = parseUtcDate(trip.departureTimeUtc);
+    const arrDate = parseUtcDate(trip.arrivalTimeUtc);
+    const lang = i18n.getLanguage();
+    const depTzNote = getTimeZoneNote(trip.departureTimeZone, lang);
+    const arrTzNote = getTimeZoneNote(trip.arrivalTimeZone, lang);
 
     let durationText = '2 saat 55 dəq';
     if (depDate && arrDate) {
@@ -530,7 +544,10 @@ class MyTripsApp {
           <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-4);">
             <div>
               <div style="font-size: var(--text-xl); font-weight: var(--font-weight-extrabold); color: var(--color-navy);">
-                ${depDate ? this.formatTimeOnly(depDate) : '--:--'}
+                ${depDate ? formatTimeInTimeZone(depDate, trip.departureTimeZone) : '--:--'}
+              </div>
+              <div style="font-size: 10.5px; color: var(--color-text-muted); margin-bottom: 2px;">
+                ${this.escapeHtml(depTzNote)}
               </div>
               <div style="font-weight: var(--font-weight-bold); color: var(--color-primary);">
                 ${this.escapeHtml(trip.departureAirportCode)} — ${this.escapeHtml(trip.departureCity)}
@@ -539,7 +556,7 @@ class MyTripsApp {
                 ${this.escapeHtml(trip.departureAirportName || '')}
               </div>
               <div style="font-size: var(--text-xs); color: var(--color-text-muted);">
-                ${depDate ? this.formatDateOnly(depDate) : '---'}
+                ${depDate ? formatDateInTimeZone(depDate, trip.departureTimeZone, lang) : '---'}
               </div>
             </div>
 
@@ -553,7 +570,10 @@ class MyTripsApp {
 
             <div style="text-align: right;">
               <div style="font-size: var(--text-xl); font-weight: var(--font-weight-extrabold); color: var(--color-navy);">
-                ${arrDate ? this.formatTimeOnly(arrDate) : '--:--'}
+                ${arrDate ? formatTimeInTimeZone(arrDate, trip.arrivalTimeZone) : '--:--'}
+              </div>
+              <div style="font-size: 10.5px; color: var(--color-text-muted); margin-bottom: 2px;">
+                ${this.escapeHtml(arrTzNote)}
               </div>
               <div style="font-weight: var(--font-weight-bold); color: var(--color-primary);">
                 ${this.escapeHtml(trip.arrivalAirportCode)} — ${this.escapeHtml(trip.arrivalCity)}
@@ -562,7 +582,7 @@ class MyTripsApp {
                 ${this.escapeHtml(trip.arrivalAirportName || '')}
               </div>
               <div style="font-size: var(--text-xs); color: var(--color-text-muted);">
-                ${arrDate ? this.formatDateOnly(arrDate) : '---'}
+                ${arrDate ? formatDateInTimeZone(arrDate, trip.arrivalTimeZone, lang) : '---'}
               </div>
             </div>
           </div>
@@ -843,20 +863,11 @@ class MyTripsApp {
   }
 
   formatDateOnly(date) {
-    const months = [
-      'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'İyun',
-      'İyul', 'Avqust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'
-    ];
-    return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+    return formatDateInTimeZone(date, 'Asia/Baku', i18n.getLanguage());
   }
 
   formatTimeOnly(date) {
-    return new Intl.DateTimeFormat('az-AZ', {
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: 'Asia/Baku',
-      hour12: false
-    }).format(date);
+    return formatTimeInTimeZone(date, 'Asia/Baku');
   }
 
   escapeHtml(str) {

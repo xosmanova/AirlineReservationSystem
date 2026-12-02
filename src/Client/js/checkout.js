@@ -12,6 +12,10 @@ import { auth } from './auth.js';
 import { requireAuth } from './guard.js';
 import { i18n } from './utils/i18n.js';
 import {
+  formatDateTimeInTimeZone,
+  getTimeZoneNote
+} from './utils/timezone.js';
+import {
   validateName,
   validateEmail,
   validatePhone,
@@ -309,8 +313,9 @@ class CheckoutApp {
     }
 
     if (this.headerDateTimeEl && this.flight.departureTimeUtc) {
-      const depDate = new Date(this.flight.departureTimeUtc);
-      this.headerDateTimeEl.textContent = this.formatDateTime(depDate);
+      const tz = this.flight.departureAirport?.timezone;
+      const lang = i18n.getLanguage();
+      this.headerDateTimeEl.textContent = `${formatDateTimeInTimeZone(this.flight.departureTimeUtc, tz, lang)} (${getTimeZoneNote(tz, lang)})`;
     }
   }
 
@@ -327,8 +332,9 @@ class CheckoutApp {
     }
 
     if (this.summaryDateTimeDisplayEl && this.flight?.departureTimeUtc) {
-      const depDate = new Date(this.flight.departureTimeUtc);
-      this.summaryDateTimeDisplayEl.textContent = this.formatDateTime(depDate);
+      const tz = this.flight.departureAirport?.timezone;
+      const lang = i18n.getLanguage();
+      this.summaryDateTimeDisplayEl.textContent = `${formatDateTimeInTimeZone(this.flight.departureTimeUtc, tz, lang)} (${getTimeZoneNote(tz, lang)})`;
     }
 
     if (this.summarySeatsListEl) {
@@ -936,23 +942,8 @@ class CheckoutApp {
     }
   }
 
-  formatDateTime(date) {
-    const months = [
-      'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'İyun',
-      'İyul', 'Avqust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'
-    ];
-    const day = date.getDate();
-    const month = months[date.getMonth()];
-    const year = date.getFullYear();
-
-    const timeStr = new Intl.DateTimeFormat('az-AZ', {
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: 'Asia/Baku',
-      hour12: false
-    }).format(date);
-
-    return `${day} ${month} ${year}, ${timeStr}`;
+  formatDateTime(date, timeZone = 'Asia/Baku') {
+    return formatDateTimeInTimeZone(date, timeZone, i18n.getLanguage());
   }
 
   escapeHtml(str) {

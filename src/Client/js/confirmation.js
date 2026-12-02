@@ -11,6 +11,13 @@ import { API_CONFIG } from './api/config.js';
 import { auth } from './auth.js';
 import { speechService } from './utils/speechSynthesis.js';
 import { i18n } from './utils/i18n.js';
+import {
+  parseUtcDate,
+  formatTimeInTimeZone,
+  formatDateInTimeZone,
+  formatDateTimeInTimeZone,
+  getTimeZoneNote
+} from './utils/timezone.js';
 
 class ConfirmationApp {
   constructor() {
@@ -39,6 +46,7 @@ class ConfirmationApp {
     this.itineraryAircraftEl = document.getElementById('itinerary-aircraft');
 
     this.itineraryDepTimeEl = document.getElementById('itinerary-dep-time');
+    this.itineraryDepTzEl = document.getElementById('itinerary-dep-tz');
     this.itineraryDepCodeEl = document.getElementById('itinerary-dep-code');
     this.itineraryDepCityEl = document.getElementById('itinerary-dep-city');
     this.itineraryDepDateEl = document.getElementById('itinerary-dep-date');
@@ -46,6 +54,7 @@ class ConfirmationApp {
     this.itineraryDurationEl = document.getElementById('itinerary-duration');
 
     this.itineraryArrTimeEl = document.getElementById('itinerary-arr-time');
+    this.itineraryArrTzEl = document.getElementById('itinerary-arr-tz');
     this.itineraryArrCodeEl = document.getElementById('itinerary-arr-code');
     this.itineraryArrCityEl = document.getElementById('itinerary-arr-city');
     this.itineraryArrDateEl = document.getElementById('itinerary-arr-date');
@@ -280,21 +289,24 @@ class ConfirmationApp {
     if (this.itineraryFlightNumberEl) this.itineraryFlightNumberEl.textContent = b.flightNumber || '---';
     if (this.itineraryAircraftEl) this.itineraryAircraftEl.textContent = b.aircraftModel ? `Təyyarə: ${b.aircraftModel}` : '';
 
-    const depDate = b.departureTimeUtc ? new Date(b.departureTimeUtc) : null;
-    const arrDate = b.arrivalTimeUtc ? new Date(b.arrivalTimeUtc) : null;
+    const depDate = parseUtcDate(b.departureTimeUtc);
+    const arrDate = parseUtcDate(b.arrivalTimeUtc);
+    const lang = i18n.getLanguage();
 
     if (depDate) {
-      if (this.itineraryDepTimeEl) this.itineraryDepTimeEl.textContent = this.formatTimeOnly(depDate);
+      if (this.itineraryDepTimeEl) this.itineraryDepTimeEl.textContent = formatTimeInTimeZone(depDate, b.departureTimeZone);
+      if (this.itineraryDepTzEl) this.itineraryDepTzEl.textContent = getTimeZoneNote(b.departureTimeZone, lang);
       if (this.itineraryDepCodeEl) this.itineraryDepCodeEl.textContent = b.departureAirportCode;
       if (this.itineraryDepCityEl) this.itineraryDepCityEl.textContent = `${b.departureCity || ''} (${b.departureAirportName || ''})`;
-      if (this.itineraryDepDateEl) this.itineraryDepDateEl.textContent = this.formatDateOnly(depDate);
+      if (this.itineraryDepDateEl) this.itineraryDepDateEl.textContent = formatDateInTimeZone(depDate, b.departureTimeZone, lang);
     }
 
     if (arrDate) {
-      if (this.itineraryArrTimeEl) this.itineraryArrTimeEl.textContent = this.formatTimeOnly(arrDate);
+      if (this.itineraryArrTimeEl) this.itineraryArrTimeEl.textContent = formatTimeInTimeZone(arrDate, b.arrivalTimeZone);
+      if (this.itineraryArrTzEl) this.itineraryArrTzEl.textContent = getTimeZoneNote(b.arrivalTimeZone, lang);
       if (this.itineraryArrCodeEl) this.itineraryArrCodeEl.textContent = b.arrivalAirportCode;
       if (this.itineraryArrCityEl) this.itineraryArrCityEl.textContent = `${b.arrivalCity || ''} (${b.arrivalAirportName || ''})`;
-      if (this.itineraryArrDateEl) this.itineraryArrDateEl.textContent = this.formatDateOnly(arrDate);
+      if (this.itineraryArrDateEl) this.itineraryArrDateEl.textContent = formatDateInTimeZone(arrDate, b.arrivalTimeZone, lang);
     }
 
     if (depDate && arrDate && this.itineraryDurationEl) {
@@ -396,12 +408,14 @@ class ConfirmationApp {
       airlineName: flight.airline?.name || 'Azerbaijan Airlines (AZAL)',
       flightNumber: flight.flightNumber || '---',
       aircraftModel: flight.aircraftModel || '',
-      departureAirportCode: depAirport.code || 'GYD',
+      departureAirportCode: depAirport.iataCode || depAirport.code || 'GYD',
       departureAirportName: depAirport.name || 'Heydar Aliyev International Airport',
       departureCity: depAirport.city || 'Baku',
-      arrivalAirportCode: arrAirport.code || 'IST',
+      departureTimeZone: depAirport.timezone || '',
+      arrivalAirportCode: arrAirport.iataCode || arrAirport.code || 'IST',
       arrivalAirportName: arrAirport.name || 'Istanbul Airport',
       arrivalCity: arrAirport.city || 'Istanbul',
+      arrivalTimeZone: arrAirport.timezone || '',
       departureTimeUtc: flight.departureTimeUtc,
       arrivalTimeUtc: flight.arrivalTimeUtc,
       tickets: (session.passengers || []).map((p, idx) => ({
@@ -478,29 +492,15 @@ class ConfirmationApp {
   }
 
   formatDateOnly(date) {
-    const months = [
-      'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'İyun',
-      'İyul', 'Avqust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'
-    ];
-    return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+    return formatDateInTimeZone(date, 'Asia/Baku', i18n.getLanguage());
   }
 
   formatTimeOnly(date) {
-    return new Intl.DateTimeFormat('az-AZ', {
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: 'Asia/Baku',
-      hour12: false
-    }).format(date);
+    return formatTimeInTimeZone(date, 'Asia/Baku');
   }
 
   formatDateTime(date) {
-    const months = [
-      'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'İyun',
-      'İyul', 'Avqust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'
-    ];
-    const timeStr = this.formatTimeOnly(date);
-    return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}, ${timeStr}`;
+    return formatDateTimeInTimeZone(date, 'Asia/Baku', i18n.getLanguage());
   }
 
   async downloadBoardingPass(bookingId, buttonEl, ticketId = null) {
