@@ -1,3 +1,4 @@
+using AirlineReservation.Application.Common.Constants;
 using AirlineReservation.Application.Common.Helpers;
 using AirlineReservation.Application.Common.Interfaces;
 using AirlineReservation.Application.Common.Models;
@@ -172,8 +173,17 @@ public class QuestPdfBoardingPassGenerator : IBoardingPassGenerator
                                 });
                             });
 
+                            // Ancillary services (Baggage & Meal)
+                            main.Item().PaddingTop(6).Row(anc =>
+                            {
+                                anc.RelativeItem().Text($"BAQAJ / BAGGAGE: {AncillaryPricing.GetBaggageDisplayName(model.BaggageOption)}")
+                                    .FontSize(7.5f).FontColor("#334155");
+                                anc.RelativeItem().Text($"YEMƏK / MEAL: {AncillaryPricing.GetMealDisplayName(model.MealOption)}")
+                                    .FontSize(7.5f).FontColor("#334155");
+                            });
+
                             // Bottom warning notice
-                            main.Item().PaddingTop(10).Text("Qeyd: Qapı uçuşa 15 dəqiqə qalmış bağlanır. Zəhmət olmasa vaxtında minik qapısına yaxınlaşın.")
+                            main.Item().PaddingTop(8).Text("Qeyd: Qapı uçuşa 15 dəqiqə qalmış bağlanır. Zəhmət olmasa vaxtında minik qapısına yaxınlaşın.")
                                 .FontSize(7).Italic().FontColor("#94A3B8");
                         });
 

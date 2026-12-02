@@ -18,6 +18,7 @@ import {
   formatDateInTimeZone,
   getTimeZoneNote
 } from './utils/timezone.js';
+import { getBaggageLabel, getMealLabel } from './utils/ticketOptions.js';
 
 class MyTripsApp {
   constructor() {
@@ -492,8 +493,8 @@ class MyTripsApp {
           <td>
             <strong>${this.escapeHtml(t.passengerFirstName)} ${this.escapeHtml(t.passengerLastName)}</strong>
             <div style="font-size: 11px; color: var(--color-text-muted);">
-              <span>🧳 ${t.baggageOption === 'Heavy32' ? '32 kq' : (t.baggageOption === 'Heavy20' ? '20 kq (+)' : 'Standart')}</span> • 
-              <span>🍽️ ${t.mealOption === 'Vegetarian' ? 'Vegetarian' : (t.mealOption === 'Breakfast' ? 'Səhər' : (t.mealOption === 'Halal' ? 'Halal' : 'Standart'))}</span>
+              <span>🧳 ${this.escapeHtml(getBaggageLabel(t.baggageOption))}</span> • 
+              <span>🍽️ ${this.escapeHtml(getMealLabel(t.mealOption))}</span>
             </div>
           </td>
           <td>${this.escapeHtml(t.passportNumber || '---')}</td>

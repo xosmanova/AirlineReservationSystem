@@ -71,4 +71,37 @@ public static class AncillaryPricing
 
     public static decimal CalculateAncillaryFee(string? baggageOption, string? mealOption) =>
         GetBaggageFee(baggageOption) + GetMealFee(mealOption);
+
+    public static string GetBaggageDisplayName(string? baggageOption)
+    {
+        if (string.IsNullOrWhiteSpace(baggageOption))
+        {
+            return "Standart (20 kq)";
+        }
+
+        return baggageOption.Trim().ToUpperInvariant() switch
+        {
+            "STANDARD" => "Standart (20 kq)",
+            "HEAVY20" => "Əlavə +20 kq",
+            "HEAVY32" => "Əlavə +32 kq",
+            _ => baggageOption
+        };
+    }
+
+    public static string GetMealDisplayName(string? mealOption)
+    {
+        if (string.IsNullOrWhiteSpace(mealOption))
+        {
+            return "Standart qəlyanaltı";
+        }
+
+        return mealOption.Trim().ToUpperInvariant() switch
+        {
+            "STANDARD" => "Standart qəlyanaltı",
+            "BREAKFAST" => "İsti səhər yeməyi",
+            "VEGETARIAN" => "Vegetarian menyusu",
+            "HALAL" => "Halal xüsusi menyu",
+            _ => mealOption
+        };
+    }
 }

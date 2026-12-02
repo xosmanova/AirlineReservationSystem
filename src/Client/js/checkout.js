@@ -16,6 +16,10 @@ import {
   getTimeZoneNote
 } from './utils/timezone.js';
 import {
+  renderBaggageSelectOptions,
+  renderMealSelectOptions
+} from './utils/ticketOptions.js';
+import {
   validateName,
   validateEmail,
   validatePhone,
@@ -456,19 +460,14 @@ class CheckoutApp {
           <div class="form-group mb-0">
             <label for="p_baggage_${seat.seatId}" class="form-label">Baqaj Çəkisi</label>
             <select id="p_baggage_${seat.seatId}" class="form-input p-ancillary-select" data-seat-id="${seat.seatId}" data-type="baggage">
-              <option value="Standard" data-price="0">Standart (20 kq) — 0 ₼</option>
-              <option value="Heavy20" data-price="25">Əlavə baqaj (+20 kq) — +25 ₼</option>
-              <option value="Heavy32" data-price="45">Maksimum baqaj (+32 kq) — +45 ₼</option>
+              ${renderBaggageSelectOptions()}
             </select>
           </div>
 
           <div class="form-group mb-0">
             <label for="p_meal_${seat.seatId}" class="form-label">Bort Yeməyi</label>
             <select id="p_meal_${seat.seatId}" class="form-input p-ancillary-select" data-seat-id="${seat.seatId}" data-type="meal">
-              <option value="Standard" data-price="0">Standart qəlyanaltı — 0 ₼</option>
-              <option value="Breakfast" data-price="15">İsti səhər yeməyi — +15 ₼</option>
-              <option value="Vegetarian" data-price="18">Vegetarian menyusu — +18 ₼</option>
-              <option value="Halal" data-price="15">Halal xüsusi menyu — +15 ₼</option>
+              ${renderMealSelectOptions()}
             </select>
           </div>
         </div>

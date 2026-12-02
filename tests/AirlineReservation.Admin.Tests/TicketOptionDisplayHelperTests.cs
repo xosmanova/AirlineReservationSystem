@@ -18,8 +18,8 @@ public class TicketOptionDisplayHelperTests
 
     [Theory]
     [InlineData("Standard", "Standart (20 kq)")]
-    [InlineData("Heavy20", "+20 kq")]
-    [InlineData("Heavy32", "+32 kq")]
+    [InlineData("Heavy20", "Əlavə +20 kq")]
+    [InlineData("Heavy32", "Əlavə +32 kq")]
     [InlineData("Heavy50", "Heavy50")]
     public void GetBaggageDisplayName_MapsKnownCodesAndFallsBackToRawCode(string code, string expected)
     {

@@ -18,6 +18,7 @@ import {
   formatDateTimeInTimeZone,
   getTimeZoneNote
 } from './utils/timezone.js';
+import { getBaggageLabel, getMealLabel } from './utils/ticketOptions.js';
 
 class ConfirmationApp {
   constructor() {
@@ -332,8 +333,8 @@ class ConfirmationApp {
           <td>
             <strong>${this.escapeHtml(ticket.passengerFirstName)} ${this.escapeHtml(ticket.passengerLastName)}</strong>
             <div style="font-size: 11.5px; color: var(--color-text-muted); margin-top: 3px;">
-              <span>🧳 ${ticket.baggageOption === 'Heavy32' ? 'Baqaj: 32 kq (+45 ₼)' : (ticket.baggageOption === 'Heavy20' ? 'Baqaj: 20 kq (+25 ₼)' : 'Baqaj: Standart')}</span> • 
-              <span>🍽️ ${ticket.mealOption === 'Vegetarian' ? 'Vegetarian (+18 ₼)' : (ticket.mealOption === 'Breakfast' ? 'İsti səhər yeməyi (+15 ₼)' : (ticket.mealOption === 'Halal' ? 'Halal menyu (+15 ₼)' : 'Standart menyu'))}</span>
+              <span>🧳 ${this.escapeHtml(getBaggageLabel(ticket.baggageOption))}</span> • 
+              <span>🍽️ ${this.escapeHtml(getMealLabel(ticket.mealOption))}</span>
             </div>
           </td>
           <td>${this.escapeHtml(ticket.passportNumber)}</td>
@@ -425,6 +426,8 @@ class ConfirmationApp {
         passportNumber: p.passportNumber,
         seatNumber: p.seatNumber || `Seat ${idx + 1}`,
         seatClass: 'Economy',
+        baggageOption: p.baggageOption || 'Standard',
+        mealOption: p.mealOption || 'Standard',
         price: session.totalAmount / (session.passengers.length || 1)
       })),
       payment: {
