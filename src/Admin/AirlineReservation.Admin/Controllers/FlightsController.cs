@@ -1,3 +1,4 @@
+using AirlineReservation.Admin.Helpers;
 using AirlineReservation.Admin.Models.Aircrafts;
 using AirlineReservation.Admin.Models.Airlines;
 using AirlineReservation.Admin.Models.Airports;
@@ -77,6 +78,8 @@ public class FlightsController : Controller
         {
             allFlights = allFlights.Where(f => f.Status == status.Value).ToList();
         }
+
+        allFlights = FlightSortingHelper.SortUpcomingFirst(allFlights);
 
         var totalItems = allFlights.Count;
         var totalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)PageSize));

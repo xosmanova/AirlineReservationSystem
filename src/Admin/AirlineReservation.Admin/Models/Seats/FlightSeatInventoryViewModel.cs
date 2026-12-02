@@ -31,6 +31,33 @@ public class FlightSeatInventoryViewModel
     public int BlockedSeatsCount { get; set; }
 
     public List<SeatInventoryRowViewModel> Rows { get; set; } = [];
+
+    public FlightCateringReportViewModel? CateringReport { get; set; }
+    public bool CateringLoadFailed { get; set; }
+}
+
+public class FlightCateringReportViewModel
+{
+    public int FlightId { get; set; }
+    public string FlightNumber { get; set; } = string.Empty;
+    public int TotalActivePassengers { get; set; }
+    public decimal ExtraMealRevenue { get; set; }
+    public List<MealCateringItemViewModel> Meals { get; set; } = [];
+    public List<BaggageSummaryItemViewModel> Baggage { get; set; } = [];
+}
+
+public class MealCateringItemViewModel
+{
+    public string MealOption { get; set; } = string.Empty;
+    public int Count { get; set; }
+    public decimal UnitPrice { get; set; }
+    public decimal Revenue { get; set; }
+}
+
+public class BaggageSummaryItemViewModel
+{
+    public string BaggageOption { get; set; } = string.Empty;
+    public int Count { get; set; }
 }
 
 public class SeatInventoryRowViewModel

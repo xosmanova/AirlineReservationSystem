@@ -544,4 +544,105 @@ public class FlightsControllerIntegrationTests : IClassFixture<CustomWebApplicat
         Assert.False(err.Success);
         Assert.Contains("artıq ləğv edilib", err.Message);
     }
+
+    [Fact]
+    public async Task GetFlightCateringReport_Anonymous_Returns401Unauthorized()
+    {
+        var response = await _client.GetAsync($"/api/v1/flights/{_factory.TestFlight1Id}/catering");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetFlightCateringReport_CustomerRole_Returns403Forbidden()
+    {
+        var email = $"catering-cust-{Guid.NewGuid():N}@airline.test";
+        var registerResp = await _client.PostAsJsonAsync(
+            "/api/v1/auth/register",
+            new { email, password = $"TestCust!{Guid.NewGuid():N}aA1", firstName = "Nigar", lastName = "Aliyeva" });
+        Assert.Equal(HttpStatusCode.Created, registerResp.StatusCode);
+
+        var registerPayload = await registerResp.Content.ReadFromJsonAsync<ApiResponse<JsonElement>>(JsonOptions);
+        var token = registerPayload!.Data.GetProperty("accessToken").GetString();
+
+        using var customerClient = _factory.CreateClient();
+        customerClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        var response = await customerClient.GetAsync($"/api/v1/flights/{_factory.TestFlight1Id}/catering");
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetFlightCateringReport_AdminRole_Returns200WithGroupedActiveMealsAndExcludesCancelled()
+    {
+        int flightId = _factory.TestFlight1Id;
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var booking = await context.Bookings.FirstAsync();
+            var passenger = await context.Passengers.FirstAsync();
+            var freeSeat = await context.Seats.FirstAsync(s => s.SeatNumber == "1B");
+
+            // Add an active Vegetarian+Heavy20 ticket and a cancelled Breakfast ticket on same flight
+            var cancelledBooking = new Booking
+            {
+                UserId = booking.UserId,
+                PnrCode = "CNL001",
+                ContactEmail = "cancel@test.az",
+                ContactPhone = "+994501112233",
+                Status = BookingStatus.Cancelled,
+                TotalAmount = 200m
+            };
+            context.Bookings.Add(cancelledBooking);
+
+            context.Tickets.AddRange(
+                new Ticket
+                {
+                    TicketNumber = "ET-CAT-ACTIVE",
+                    FlightId = flightId,
+                    Booking = booking,
+                    Passenger = passenger,
+                    Seat = freeSeat,
+                    Price = 193m,
+                    BaggageOption = "Heavy20",
+                    MealOption = "Vegetarian",
+                    IsCancelled = false
+                },
+                new Ticket
+                {
+                    TicketNumber = "ET-CAT-CANCELLED",
+                    FlightId = flightId,
+                    Booking = cancelledBooking,
+                    Passenger = passenger,
+                    Seat = freeSeat,
+                    Price = 165m,
+                    BaggageOption = "Heavy32",
+                    MealOption = "Breakfast",
+                    IsCancelled = true
+                });
+
+            await context.SaveChangesAsync();
+        }
+
+        using var adminClient = await CreateAdminClientAsync();
+        var response = await adminClient.GetAsync($"/api/v1/flights/{flightId}/catering");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var result = await response.Content.ReadFromJsonAsync<ApiResponse<FlightCateringReportDto>>(JsonOptions);
+        Assert.NotNull(result?.Data);
+
+        // Existing active Standard ticket + active Vegetarian ticket = 2 active passengers (cancelled excluded)
+        Assert.Equal(flightId, result.Data.FlightId);
+        Assert.Equal(2, result.Data.TotalActivePassengers);
+        Assert.Equal(18.00m, result.Data.ExtraMealRevenue);
+        Assert.Equal(1, result.Data.Meals.First(m => m.MealOption == "Standard").Count);
+        Assert.Equal(0, result.Data.Meals.First(m => m.MealOption == "Breakfast").Count);
+        Assert.Equal(1, result.Data.Meals.First(m => m.MealOption == "Vegetarian").Count);
+        Assert.Equal(0, result.Data.Meals.First(m => m.MealOption == "Halal").Count);
+        Assert.Equal(1, result.Data.Baggage.First(b => b.BaggageOption == "Heavy20").Count);
+
+        // Non-existent flight -> 404
+        var notFoundResp = await adminClient.GetAsync("/api/v1/flights/999999/catering");
+        Assert.Equal(HttpStatusCode.NotFound, notFoundResp.StatusCode);
+    }
 }

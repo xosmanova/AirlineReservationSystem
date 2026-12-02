@@ -407,4 +407,37 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
             .ThenBy(f => f.Id)
             .FirstOrDefaultAsync(cancellationToken);
     }
+
+    public async Task<FlightCateringSummaryData?> GetFlightCateringSummaryAsync(
+        int flightId,
+        CancellationToken cancellationToken = default)
+    {
+        var flight = await _dbSet
+            .AsNoTracking()
+            .Where(f => f.Id == flightId && !f.IsDeleted)
+            .Select(f => new { f.Id, f.FlightNumber })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (flight is null)
+        {
+            return null;
+        }
+
+        var activeTickets = _context.Tickets
+            .AsNoTracking()
+            .Where(t => t.FlightId == flightId)
+            .Where(TicketSpecifications.IsActive);
+
+        var mealCounts = await activeTickets
+            .GroupBy(t => t.MealOption)
+            .Select(g => new FlightOptionCount(g.Key, g.Count()))
+            .ToListAsync(cancellationToken);
+
+        var baggageCounts = await activeTickets
+            .GroupBy(t => t.BaggageOption)
+            .Select(g => new FlightOptionCount(g.Key, g.Count()))
+            .ToListAsync(cancellationToken);
+
+        return new FlightCateringSummaryData(flight.Id, flight.FlightNumber, mealCounts, baggageCounts);
+    }
 }

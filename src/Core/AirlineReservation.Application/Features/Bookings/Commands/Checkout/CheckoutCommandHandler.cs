@@ -224,7 +224,7 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, ApiRespon
                     seat.IsAisle,
                     seatMapData.DepartureTimeUtc));
 
-                decimal ancillaryFee = CalculateAncillaryFee(passenger.BaggageOption, passenger.MealOption);
+                decimal ancillaryFee = AncillaryPricing.CalculateAncillaryFee(passenger.BaggageOption, passenger.MealOption);
                 decimal seatFinal = breakdown.FinalPrice + ancillaryFee;
                 if (discountPercentage > 0m)
                 {
@@ -452,23 +452,5 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, ApiRespon
 
             throw;
         }
-    }
-
-    private static decimal CalculateAncillaryFee(string? baggageOption, string? mealOption)
-    {
-        decimal fee = 0m;
-        if (string.Equals(baggageOption, "Heavy20", StringComparison.OrdinalIgnoreCase))
-            fee += 25.00m;
-        else if (string.Equals(baggageOption, "Heavy32", StringComparison.OrdinalIgnoreCase))
-            fee += 45.00m;
-
-        if (string.Equals(mealOption, "Breakfast", StringComparison.OrdinalIgnoreCase))
-            fee += 15.00m;
-        else if (string.Equals(mealOption, "Vegetarian", StringComparison.OrdinalIgnoreCase))
-            fee += 18.00m;
-        else if (string.Equals(mealOption, "Halal", StringComparison.OrdinalIgnoreCase))
-            fee += 15.00m;
-
-        return fee;
     }
 }

@@ -1,3 +1,4 @@
+using AirlineReservation.Admin.Helpers;
 using AirlineReservation.Admin.Models.Common;
 using AirlineReservation.Admin.Models.Flights;
 using AirlineReservation.Admin.Models.Seats;
@@ -41,8 +42,7 @@ public class SeatInventoryController : Controller
         var totalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)PageSize));
         var currentPage = Math.Clamp(page, 1, totalPages);
 
-        var pagedFlights = allFlights
-            .OrderByDescending(f => f.DepartureTimeUtc)
+        var pagedFlights = FlightSortingHelper.SortUpcomingFirst(allFlights)
             .Skip((currentPage - 1) * PageSize)
             .Take(PageSize)
             .ToList();
@@ -82,7 +82,27 @@ public class SeatInventoryController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        return View(response.Data);
+        var inventory = response.Data;
+
+        try
+        {
+            var cateringResponse = await _apiClient.GetAsync<FlightCateringReportViewModel>($"/api/v1/flights/{id}/catering");
+            if (cateringResponse is { Success: true, Data: not null })
+            {
+                inventory.CateringReport = cateringResponse.Data;
+            }
+            else
+            {
+                inventory.CateringLoadFailed = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to load catering report for flight {FlightId}", id);
+            inventory.CateringLoadFailed = true;
+        }
+
+        return View(inventory);
     }
 
     [HttpPost]

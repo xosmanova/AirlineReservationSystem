@@ -18,6 +18,8 @@ public class SeatInventoryControllerTests
     {
         public string? LastEndpoint { get; private set; }
         public object? GetResponse { get; set; }
+        public Dictionary<string, object?> GetResponsesByEndpoint { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public Func<string, bool>? ThrowOnGet { get; set; }
         public object? PostResponse { get; set; }
         public object? PutResponse { get; set; }
         public ApiResponse? DeleteResponse { get; set; }
@@ -25,6 +27,16 @@ public class SeatInventoryControllerTests
         public Task<ApiResponse<T>?> GetAsync<T>(string endpoint, CancellationToken cancellationToken = default)
         {
             LastEndpoint = endpoint;
+            if (ThrowOnGet != null && ThrowOnGet(endpoint))
+            {
+                throw new HttpRequestException("Simulated catering API failure");
+            }
+
+            if (GetResponsesByEndpoint.TryGetValue(endpoint, out var mapped) && mapped is ApiResponse<T> mappedTyped)
+            {
+                return Task.FromResult<ApiResponse<T>?>(mappedTyped);
+            }
+
             if (GetResponse is ApiResponse<T> typedResponse)
             {
                 return Task.FromResult<ApiResponse<T>?>(typedResponse);
@@ -200,5 +212,92 @@ public class SeatInventoryControllerTests
         Assert.Equal(nameof(SeatInventoryController.Flight), result.ActionName);
         Assert.Equal(5, result.RouteValues!["id"]);
         Assert.Equal("Oturacaq blokdan çıxarıldı.", tempData["Success"]);
+    }
+
+    [Fact]
+    public async Task Flight_WhenCateringApiFails_StillReturnsViewWithCateringLoadFailed()
+    {
+        var inventory = new FlightSeatInventoryViewModel
+        {
+            FlightId = 7,
+            FlightNumber = "J2-707",
+            TotalSeats = 100
+        };
+
+        var fakeClient = new FakeApiClient
+        {
+            ThrowOnGet = endpoint => endpoint.EndsWith("/catering", StringComparison.OrdinalIgnoreCase)
+        };
+        fakeClient.GetResponsesByEndpoint["/api/v1/flights/7/inventory"] =
+            new ApiResponse<FlightSeatInventoryViewModel>(true, "Success", inventory, 200);
+
+        var controller = CreateController(fakeClient, out _);
+
+        var result = await controller.Flight(7) as ViewResult;
+
+        Assert.NotNull(result);
+        var model = Assert.IsType<FlightSeatInventoryViewModel>(result.Model);
+        Assert.Equal("J2-707", model.FlightNumber);
+        Assert.True(model.CateringLoadFailed);
+        Assert.Null(model.CateringReport);
+    }
+
+    [Fact]
+    public async Task Flight_WhenCateringApiSucceeds_PopulatesCateringReport()
+    {
+        var inventory = new FlightSeatInventoryViewModel
+        {
+            FlightId = 8,
+            FlightNumber = "J2-808",
+            TotalSeats = 120
+        };
+        var report = new FlightCateringReportViewModel
+        {
+            FlightId = 8,
+            FlightNumber = "J2-808",
+            TotalActivePassengers = 3,
+            ExtraMealRevenue = 33.00m,
+            Meals = [new MealCateringItemViewModel { MealOption = "Vegetarian", Count = 1, UnitPrice = 18m, Revenue = 18m }]
+        };
+
+        var fakeClient = new FakeApiClient();
+        fakeClient.GetResponsesByEndpoint["/api/v1/flights/8/inventory"] =
+            new ApiResponse<FlightSeatInventoryViewModel>(true, "Success", inventory, 200);
+        fakeClient.GetResponsesByEndpoint["/api/v1/flights/8/catering"] =
+            new ApiResponse<FlightCateringReportViewModel>(true, "Success", report, 200);
+
+        var controller = CreateController(fakeClient, out _);
+
+        var result = await controller.Flight(8) as ViewResult;
+
+        Assert.NotNull(result);
+        var model = Assert.IsType<FlightSeatInventoryViewModel>(result.Model);
+        Assert.False(model.CateringLoadFailed);
+        Assert.NotNull(model.CateringReport);
+        Assert.Equal(3, model.CateringReport.TotalActivePassengers);
+        Assert.Equal(33.00m, model.CateringReport.ExtraMealRevenue);
+    }
+
+    [Fact]
+    public async Task Index_SortsUpcomingFlightsSoonestFirst_AndPastFlightsLast()
+    {
+        var flights = new List<FlightItemViewModel>
+        {
+            new() { Id = 1, FlightNumber = "PAST-1", DepartureTimeUtc = DateTime.UtcNow.AddDays(-2) },
+            new() { Id = 2, FlightNumber = "NEXT-5D", DepartureTimeUtc = DateTime.UtcNow.AddDays(5) },
+            new() { Id = 3, FlightNumber = "NEXT-1H", DepartureTimeUtc = DateTime.UtcNow.AddHours(1) }
+        };
+
+        var fakeClient = new FakeApiClient
+        {
+            GetResponse = new ApiResponse<List<FlightItemViewModel>>(true, "OK", flights, 200)
+        };
+
+        var controller = CreateController(fakeClient, out _);
+
+        var result = await controller.Index(null, 1) as ViewResult;
+        var model = Assert.IsType<FlightsIndexViewModel>(result!.Model);
+
+        Assert.Equal(["NEXT-1H", "NEXT-5D", "PAST-1"], model.Flights.Select(f => f.FlightNumber).ToArray());
     }
 }
