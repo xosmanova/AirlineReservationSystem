@@ -1,3 +1,4 @@
+using AirlineReservation.Admin.Helpers;
 using AirlineReservation.Admin.Models.Common;
 using AirlineReservation.Admin.Models.Flights;
 using AirlineReservation.Admin.Models.Seats;
@@ -41,8 +42,7 @@ public class SeatInventoryController : Controller
         var totalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)PageSize));
         var currentPage = Math.Clamp(page, 1, totalPages);
 
-        var pagedFlights = allFlights
-            .OrderByDescending(f => f.DepartureTimeUtc)
+        var pagedFlights = FlightSortingHelper.SortUpcomingFirst(allFlights)
             .Skip((currentPage - 1) * PageSize)
             .Take(PageSize)
             .ToList();

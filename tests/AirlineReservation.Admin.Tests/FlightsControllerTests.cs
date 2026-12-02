@@ -1,4 +1,7 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using AirlineReservation.Admin.Controllers;
+using AirlineReservation.Admin.Helpers;
 using AirlineReservation.Admin.Models.Aircrafts;
 using AirlineReservation.Admin.Models.Airlines;
 using AirlineReservation.Admin.Models.Airports;
@@ -317,5 +320,181 @@ public class FlightsControllerTests
         Assert.Equal(nameof(FlightsController.Index), result.ActionName);
         Assert.True(tempData.ContainsKey("Success"));
         Assert.Contains("4 reys əlavə edildi", tempData["Success"]!.ToString());
+    }
+
+    [Fact]
+    public void FlightItemViewModel_DeserializesNestedApiFlightDtoJson_PopulatesFlatProperties()
+    {
+        const string json = """
+        {
+          "id": 42,
+          "flightNumber": "TK-339",
+          "airlineId": 2,
+          "airline": {
+            "id": 2,
+            "code": "TK",
+            "name": "Turkish Airlines",
+            "logoUrl": "https://cdn.example/tk.png"
+          },
+          "aircraftId": 5,
+          "aircraftModel": "Airbus A321",
+          "totalSeats": 180,
+          "availableSeatsCount": 140,
+          "departureAirportId": 1,
+          "departureAirport": {
+            "id": 1,
+            "iataCode": "GYD",
+            "name": "Heydar Aliyev International Airport",
+            "city": "Baku",
+            "country": "Azerbaijan",
+            "timezone": "Asia/Baku"
+          },
+          "arrivalAirportId": 2,
+          "arrivalAirport": {
+            "id": 2,
+            "iataCode": "IST",
+            "name": "Istanbul Airport",
+            "city": "Istanbul",
+            "country": "Turkey",
+            "timezone": "Europe/Istanbul"
+          },
+          "departureTimeUtc": "2026-12-10T08:30:00Z",
+          "arrivalTimeUtc": "2026-12-10T11:30:00Z",
+          "stops": 0,
+          "basePrice": 215.50,
+          "status": "Scheduled"
+        }
+        """;
+
+        var options = new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            PropertyNameCaseInsensitive = true,
+            Converters = { new JsonStringEnumConverter() }
+        };
+
+        var vm = JsonSerializer.Deserialize<FlightItemViewModel>(json, options);
+
+        Assert.NotNull(vm);
+        Assert.Equal(42, vm.Id);
+        Assert.Equal("TK-339", vm.FlightNumber);
+        Assert.Equal("Turkish Airlines", vm.AirlineName);
+        Assert.Equal("TK", vm.AirlineCode);
+        Assert.Equal("GYD", vm.DepartureAirportIata);
+        Assert.Equal("Baku", vm.DepartureCity);
+        Assert.Equal("IST", vm.ArrivalAirportIata);
+        Assert.Equal("Istanbul", vm.ArrivalCity);
+        Assert.Equal(FlightStatus.Scheduled, vm.Status);
+    }
+
+    [Fact]
+    public async Task Index_SearchMatchesNestedAirlineNameAndCities()
+    {
+        var flights = new List<FlightItemViewModel>
+        {
+            new()
+            {
+                Id = 1,
+                FlightNumber = "J2-101",
+                Airline = new AirlineItemViewModel { Id = 1, Code = "J2", Name = "Azerbaijan Airlines" },
+                DepartureAirport = new AirportItemViewModel { Id = 1, IataCode = "GYD", City = "Baku" },
+                ArrivalAirport = new AirportItemViewModel { Id = 2, IataCode = "IST", City = "Istanbul" },
+                DepartureTimeUtc = DateTime.UtcNow.AddDays(2)
+            },
+            new()
+            {
+                Id = 2,
+                FlightNumber = "LH-612",
+                Airline = new AirlineItemViewModel { Id = 3, Code = "LH", Name = "Lufthansa" },
+                DepartureAirport = new AirportItemViewModel { Id = 1, IataCode = "GYD", City = "Baku" },
+                ArrivalAirport = new AirportItemViewModel { Id = 4, IataCode = "FRA", City = "Frankfurt" },
+                DepartureTimeUtc = DateTime.UtcNow.AddDays(3)
+            }
+        };
+
+        var fakeClient = new FakeApiClient
+        {
+            GetResponse = Tuple.Create<object, object>(
+                new ApiResponse<List<FlightItemViewModel>>(true, "OK", flights, 200),
+                new ApiResponse<List<AirportItemViewModel>>(true, "OK", [], 200))
+        };
+
+        var controller = CreateController(fakeClient, out _);
+
+        var byAirline = await controller.Index("Lufthansa", null, null, null, 1) as ViewResult;
+        var byAirlineModel = Assert.IsType<FlightsIndexViewModel>(byAirline!.Model);
+        Assert.Single(byAirlineModel.Flights);
+        Assert.Equal("LH-612", byAirlineModel.Flights[0].FlightNumber);
+
+        var byCity = await controller.Index("Istanbul", null, null, null, 1) as ViewResult;
+        var byCityModel = Assert.IsType<FlightsIndexViewModel>(byCity!.Model);
+        Assert.Single(byCityModel.Flights);
+        Assert.Equal("J2-101", byCityModel.Flights[0].FlightNumber);
+    }
+
+    [Fact]
+    public async Task Index_OriginAndDestinationFiltersMatchNestedAirports()
+    {
+        var flights = new List<FlightItemViewModel>
+        {
+            new()
+            {
+                Id = 1,
+                FlightNumber = "J2-101",
+                DepartureAirport = new AirportItemViewModel { Id = 1, IataCode = "GYD", City = "Baku" },
+                ArrivalAirport = new AirportItemViewModel { Id = 2, IataCode = "IST", City = "Istanbul" },
+                DepartureTimeUtc = DateTime.UtcNow.AddDays(2)
+            },
+            new()
+            {
+                Id = 2,
+                FlightNumber = "J2-205",
+                DepartureAirport = new AirportItemViewModel { Id = 1, IataCode = "GYD", City = "Baku" },
+                ArrivalAirport = new AirportItemViewModel { Id = 3, IataCode = "DXB", City = "Dubai" },
+                DepartureTimeUtc = DateTime.UtcNow.AddDays(1)
+            }
+        };
+
+        var fakeClient = new FakeApiClient
+        {
+            GetResponse = Tuple.Create<object, object>(
+                new ApiResponse<List<FlightItemViewModel>>(true, "OK", flights, 200),
+                new ApiResponse<List<AirportItemViewModel>>(true, "OK", [], 200))
+        };
+
+        var controller = CreateController(fakeClient, out _);
+
+        var result = await controller.Index(null, "GYD", "DXB", null, 1) as ViewResult;
+        var model = Assert.IsType<FlightsIndexViewModel>(result!.Model);
+        Assert.Single(model.Flights);
+        Assert.Equal("J2-205", model.Flights[0].FlightNumber);
+    }
+
+    [Fact]
+    public async Task Index_SortsUpcomingFlightsSoonestFirst_AndPastFlightsLast()
+    {
+        var flights = new List<FlightItemViewModel>
+        {
+            new() { Id = 1, FlightNumber = "PAST-OLD", DepartureTimeUtc = DateTime.UtcNow.AddDays(-5) },
+            new() { Id = 2, FlightNumber = "FUT-FAR", DepartureTimeUtc = DateTime.UtcNow.AddDays(10) },
+            new() { Id = 3, FlightNumber = "PAST-RECENT", DepartureTimeUtc = DateTime.UtcNow.AddHours(-2) },
+            new() { Id = 4, FlightNumber = "FUT-SOON", DepartureTimeUtc = DateTime.UtcNow.AddHours(3) }
+        };
+
+        var fakeClient = new FakeApiClient
+        {
+            GetResponse = Tuple.Create<object, object>(
+                new ApiResponse<List<FlightItemViewModel>>(true, "OK", flights, 200),
+                new ApiResponse<List<AirportItemViewModel>>(true, "OK", [], 200))
+        };
+
+        var controller = CreateController(fakeClient, out _);
+
+        var result = await controller.Index(null, null, null, null, 1) as ViewResult;
+        var model = Assert.IsType<FlightsIndexViewModel>(result!.Model);
+
+        Assert.Equal(
+            ["FUT-SOON", "FUT-FAR", "PAST-RECENT", "PAST-OLD"],
+            model.Flights.Select(f => f.FlightNumber).ToArray());
     }
 }
