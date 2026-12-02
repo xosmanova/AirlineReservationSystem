@@ -23,7 +23,7 @@ public class ReviewsController : BaseApiController
     /// Submits a new passenger review for flight or service experience (requires authenticated user with a confirmed booking; subject to administrator approval).
     /// </summary>
     [HttpPost]
-    [Authorize]
+    [Authorize(Roles = "Customer")]
     [ProducesResponseType(typeof(ApiResponse<ReviewDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]

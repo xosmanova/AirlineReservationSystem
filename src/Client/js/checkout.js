@@ -94,8 +94,26 @@ class CheckoutApp {
     i18n.init();
     window.addEventListener('languagechange', () => i18n.applyTranslations());
 
-    // 1. Guard authentication
+    // 1. Guard authentication and Customer role
     if (!requireAuth()) {
+      return;
+    }
+
+    if (auth.isAdmin()) {
+      if (this.btnPayEl) {
+        this.btnPayEl.disabled = true;
+        this.btnPayEl.textContent = 'Admin hesabı ilə bilet alına bilməz';
+      }
+      this.showFatalError(
+        auth.ADMIN_BOOKING_RESTRICTION_MSG,
+        API_CONFIG.ADMIN_URL,
+        'Admin Portal-a keçid →'
+      );
+      if (this.btnErrorActionEl) {
+        this.btnErrorActionEl.target = '_blank';
+        this.btnErrorActionEl.rel = 'noopener noreferrer';
+      }
+      toast.warning(auth.ADMIN_BOOKING_RESTRICTION_MSG, 'Admin Məhdudiyyəti');
       return;
     }
 
@@ -726,6 +744,11 @@ class CheckoutApp {
 
   async handleCheckoutSubmit() {
     if (this.isSubmitting) return;
+
+    if (auth.isAdmin()) {
+      toast.warning(auth.ADMIN_BOOKING_RESTRICTION_MSG, 'Admin Məhdudiyyəti');
+      return;
+    }
 
     // 1. Validate Passenger Forms
     const isPassengersValid = this.validatePassengerForms();

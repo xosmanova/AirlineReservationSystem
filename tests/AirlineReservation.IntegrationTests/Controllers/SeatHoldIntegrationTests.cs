@@ -440,4 +440,28 @@ public class SeatHoldIntegrationTests : IClassFixture<CustomWebApplicationFactor
             searchFlight.AvailableSeatsCount,
             mapPayload.Data!.AvailableSeatsCount + mapPayload.Data.HeldSeatsCount);
     }
+
+    [Fact]
+    public async Task CreateSeatHold_And_ReleaseSeatHolds_WithAdminRole_ReturnsForbidden()
+    {
+        using var loginClient = _factory.CreateClient();
+        var loginResp = await loginClient.PostAsJsonAsync(
+            "/api/v1/auth/login",
+            new { email = CustomWebApplicationFactory.TestAdminEmail, password = _factory.TestAdminCredential });
+        Assert.Equal(HttpStatusCode.OK, loginResp.StatusCode);
+
+        var loginPayload = await loginResp.Content.ReadFromJsonAsync<ApiResponse<JsonElement>>(JsonOptions);
+        var adminToken = loginPayload!.Data.GetProperty("accessToken").GetString();
+
+        var adminClient = _factory.CreateClient();
+        adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+
+        var holdResp = await adminClient.PostAsJsonAsync(
+            $"/api/v1/flights/{_testFlightId}/holds",
+            new SeatHoldRequestDto([_testSeats[0].Id]));
+        Assert.Equal(HttpStatusCode.Forbidden, holdResp.StatusCode);
+
+        var releaseResp = await adminClient.DeleteAsync($"/api/v1/flights/{_testFlightId}/holds");
+        Assert.Equal(HttpStatusCode.Forbidden, releaseResp.StatusCode);
+    }
 }

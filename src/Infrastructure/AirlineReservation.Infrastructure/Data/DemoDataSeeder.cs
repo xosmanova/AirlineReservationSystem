@@ -2,23 +2,45 @@ using AirlineReservation.Domain.Entities;
 using AirlineReservation.Domain.Enums;
 using AirlineReservation.Infrastructure.Context;
 using AirlineReservation.Infrastructure.Identity.Entities;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace AirlineReservation.Infrastructure.Data;
 
 public static class DemoDataSeeder
 {
-    public static async Task SeedDemoBookingsAsync(AppDbContext context, ILogger? logger = null)
+    public const string DefaultDemoCustomerEmail = "demo.customer@airline.test";
+    private const string CustomerRole = "Customer";
+    private const string AdminRole = "Admin";
+
+    public static async Task SeedDemoBookingsAsync(
+        AppDbContext context,
+        ILogger? logger = null,
+        IServiceProvider? serviceProvider = null,
+        IConfiguration? configuration = null)
     {
-        // 1. Idempotency check: only seed if fewer than 10 bookings exist
+        // 1. Ensure or resolve a dedicated non-admin Customer user (never bind demo bookings to Admin)
+        var demoUserId = await ResolveOrCreateDemoCustomerIdAsync(context, serviceProvider, configuration, logger);
+
+        // 2. Idempotency check: only seed bookings if fewer than 10 bookings exist
         if (await context.Bookings.CountAsync() >= 10)
         {
             logger?.LogInformation("DemoDataSeeder: Sufficient bookings already exist, skipping seeding.");
             return;
         }
 
-        // 2. Fetch flights with their aircraft and seats
+        if (!demoUserId.HasValue || demoUserId.Value == Guid.Empty)
+        {
+            logger?.LogWarning("DemoDataSeeder: No non-admin demo customer user available (check Seed:DemoCustomerPassword). Skipping demo bookings seeding.");
+            return;
+        }
+
+        Guid sampleUserId = demoUserId.Value;
+
+        // 3. Fetch flights with their aircraft and seats
         var flights = await context.Flights
             .Include(f => f.Aircraft)
                 .ThenInclude(a => a.Seats)
@@ -30,16 +52,6 @@ public static class DemoDataSeeder
         {
             logger?.LogWarning("DemoDataSeeder: No flights found. Ensure basic aviation data is seeded first.");
             return;
-        }
-
-        // 3. Obtain a valid userId for bookings
-        var sampleUserId = await context.Set<AppUser>()
-            .Select(u => u.Id)
-            .FirstOrDefaultAsync();
-
-        if (sampleUserId == Guid.Empty)
-        {
-            sampleUserId = Guid.NewGuid();
         }
 
         // 4. Sample passenger profiles
@@ -265,5 +277,103 @@ public static class DemoDataSeeder
         context.Flights.Add(liveFlight);
         await context.SaveChangesAsync();
         logger?.LogInformation("DemoDataSeeder: Seeded live demo flight SKY-777 (GYD -> IST, EnRoute).");
+    }
+
+    private static async Task<Guid?> ResolveOrCreateDemoCustomerIdAsync(
+        AppDbContext context,
+        IServiceProvider? serviceProvider,
+        IConfiguration? configuration,
+        ILogger? logger)
+    {
+        string demoEmail = string.IsNullOrWhiteSpace(configuration?["Seed:DemoCustomerEmail"])
+            ? DefaultDemoCustomerEmail
+            : configuration["Seed:DemoCustomerEmail"]!;
+
+        if (serviceProvider is not null)
+        {
+            var userManager = serviceProvider.GetService<UserManager<AppUser>>();
+            var roleManager = serviceProvider.GetService<RoleManager<AppRole>>();
+
+            if (userManager is not null && roleManager is not null)
+            {
+                if (!await roleManager.RoleExistsAsync(CustomerRole))
+                {
+                    await roleManager.CreateAsync(new AppRole(CustomerRole));
+                }
+
+                var existing = await userManager.FindByEmailAsync(demoEmail);
+                if (existing is not null)
+                {
+                    if (await userManager.IsInRoleAsync(existing, AdminRole))
+                    {
+                        logger?.LogWarning("DemoDataSeeder: User {Email} has Admin role; refusing to attach demo bookings to an Admin account.", demoEmail);
+                        return null;
+                    }
+
+                    if (!await userManager.IsInRoleAsync(existing, CustomerRole))
+                    {
+                        await userManager.AddToRoleAsync(existing, CustomerRole);
+                    }
+
+                    return existing.Id;
+                }
+
+                string? demoPassword = configuration?["Seed:DemoCustomerPassword"];
+                if (string.IsNullOrWhiteSpace(demoPassword))
+                {
+                    logger?.LogWarning("DemoDataSeeder: Seed:DemoCustomerPassword is missing or empty. Skipping demo customer creation.");
+                    return null;
+                }
+
+                var demoUser = new AppUser
+                {
+                    UserName = demoEmail,
+                    Email = demoEmail,
+                    EmailConfirmed = true,
+                    FirstName = "Demo",
+                    LastName = "Customer",
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                var createResult = await userManager.CreateAsync(demoUser, demoPassword);
+                if (createResult.Succeeded)
+                {
+                    await userManager.AddToRoleAsync(demoUser, CustomerRole);
+                    logger?.LogInformation("DemoDataSeeder: Demo customer user {Email} created successfully with Customer role.", demoEmail);
+                    return demoUser.Id;
+                }
+
+                var errorCodes = string.Join(", ", createResult.Errors.Select(e => e.Code));
+                logger?.LogWarning("DemoDataSeeder: Failed to create demo customer {Email} ({ErrorCodes}).", demoEmail, errorCodes);
+                return null;
+            }
+        }
+
+        var adminRoleId = await context.Roles
+            .Where(r => r.Name == AdminRole)
+            .Select(r => (Guid?)r.Id)
+            .FirstOrDefaultAsync();
+
+        var customerRoleId = await context.Roles
+            .Where(r => r.Name == CustomerRole)
+            .Select(r => (Guid?)r.Id)
+            .FirstOrDefaultAsync();
+
+        if (customerRoleId.HasValue)
+        {
+            var customerId = await context.UserRoles
+                .Where(ur => ur.RoleId == customerRoleId.Value &&
+                             (!adminRoleId.HasValue || !context.UserRoles.Any(a => a.UserId == ur.UserId && a.RoleId == adminRoleId.Value)))
+                .Select(ur => (Guid?)ur.UserId)
+                .FirstOrDefaultAsync();
+
+            if (customerId.HasValue)
+            {
+                return customerId.Value;
+            }
+        }
+
+        // Legacy single-argument caller without Identity services: generate non-admin ID rather than selecting Admin
+        return Guid.NewGuid();
     }
 }

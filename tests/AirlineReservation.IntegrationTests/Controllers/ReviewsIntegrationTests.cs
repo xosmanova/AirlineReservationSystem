@@ -219,4 +219,21 @@ public class ReviewsIntegrationTests : IClassFixture<CustomWebApplicationFactory
         var approvedAfter = await _client.GetFromJsonAsync<ApiResponse<List<ReviewDto>>>("/api/v1/reviews/approved", JsonOptions);
         Assert.Contains(approvedAfter!.Data!, r => r.Id == reviewId);
     }
+
+    [Fact]
+    public async Task CreateReview_WithAdminRole_ReturnsForbidden()
+    {
+        var adminClient = await CreateAdminClientAsync();
+        var payload = new CreateReviewDto
+        {
+            PassengerName = "System Administrator",
+            FlightNumber = "J2-101",
+            Rating = 5,
+            Comment = "Admin hesabı ilə rəy göndərmək mümkün olmamalıdır."
+        };
+
+        var response = await adminClient.PostAsJsonAsync("/api/v1/reviews", payload);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
 }

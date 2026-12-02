@@ -542,4 +542,25 @@ public class CheckoutIntegrationTests : IClassFixture<CustomWebApplicationFactor
         var activeHold = await db.SeatHolds.FirstOrDefaultAsync(h => h.FlightId == _testFlightId && h.SeatId == targetSeat.Id && h.UserId == user.Id);
         Assert.NotNull(activeHold);
     }
+
+    [Fact]
+    public async Task Checkout_WithAdminRole_ReturnsForbidden()
+    {
+        using var loginClient = _factory.CreateClient();
+        var loginResp = await loginClient.PostAsJsonAsync(
+            "/api/v1/auth/login",
+            new { email = CustomWebApplicationFactory.TestAdminEmail, password = _factory.TestAdminCredential });
+        Assert.Equal(HttpStatusCode.OK, loginResp.StatusCode);
+
+        var loginPayload = await loginResp.Content.ReadFromJsonAsync<ApiResponse<JsonElement>>(JsonOptions);
+        var adminToken = loginPayload!.Data.GetProperty("accessToken").GetString();
+
+        var adminClient = _factory.CreateClient();
+        adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+
+        var command = CreateValidCheckoutCommand(_testFlightId, [_testSeats[0].Id]);
+        var response = await adminClient.PostAsJsonAsync("/api/v1/bookings/checkout", command);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
 }

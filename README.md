@@ -81,10 +81,11 @@ dotnet ef migrations add <MiqrasiyaAdi> --project src/Infrastructure/AirlineRese
    * .NET 10 SDK
    * Microsoft SQL Server (`.\SQLEXPRESS` və ya `appsettings.json`-da göstərilən əlaqə sətri)
 
-2. **Məxfi Açarların Təyini (User Secrets — `Jwt:Key` və `Seed:AdminPassword`):**
+2. **Məxfi Açarların Təyini (User Secrets — `Jwt:Key`, `Seed:AdminPassword`, `Seed:DemoCustomerPassword`):**
    ```powershell
    dotnet user-secrets set "Jwt:Key" "<ən-azı-32-simvollu-gizli-jwt-açarı>" --project src/Presentation/AirlineReservation.API
    dotnet user-secrets set "Seed:AdminPassword" "<güclü-admin-parolunuz>" --project src/Presentation/AirlineReservation.API
+   dotnet user-secrets set "Seed:DemoCustomerPassword" "<güclü-demo-müştəri-parolunuz>" --project src/Presentation/AirlineReservation.API
    dotnet user-secrets set "Seed:AdminPassword" "<güclü-admin-parolunuz>" --project src/Admin/AirlineReservation.Admin
    ```
 

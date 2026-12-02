@@ -1,8 +1,11 @@
 using AirlineReservation.Domain.Enums;
 using AirlineReservation.Infrastructure.Context;
 using AirlineReservation.Infrastructure.Data;
+using AirlineReservation.Infrastructure.Identity.Entities;
 using AirlineReservation.IntegrationTests.Fixtures;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -27,10 +30,11 @@ public class DemoDataSeederTests : IClassFixture<CustomWebApplicationFactory>, I
     public Task DisposeAsync() => Task.CompletedTask;
 
     [Fact]
-    public async Task SeedDemoBookingsAsync_SeedsBookings_And_IsIdempotent()
+    public async Task SeedDemoBookingsAsync_SeedsBookingsForDedicatedCustomer_And_IsIdempotent()
     {
         using var scope = _factory.Services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
 
         // Arrange - Ensure aircrafts have a few extra test seats so multiple flights can be booked
         var aircrafts = await context.Aircrafts.Include(a => a.Seats).ToListAsync();
@@ -59,14 +63,39 @@ public class DemoDataSeederTests : IClassFixture<CustomWebApplicationFactory>, I
         }
         await context.SaveChangesAsync();
 
+        var demoConfig = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Seed:DemoCustomerPassword"] = $"DemoCust!{Guid.NewGuid():N}aA1"
+            })
+            .Build();
+
         int initialBookingsCount = await context.Bookings.CountAsync();
 
-        // Act - Run DemoDataSeeder
-        await DemoDataSeeder.SeedDemoBookingsAsync(context);
+        // Act - Run DemoDataSeeder with serviceProvider & config
+        await DemoDataSeeder.SeedDemoBookingsAsync(context, null, scope.ServiceProvider, demoConfig);
 
-        // Assert - Bookings should have been seeded
+        // Assert - Dedicated demo customer created with Customer role (not Admin)
+        var demoCustomer = await userManager.FindByEmailAsync(DemoDataSeeder.DefaultDemoCustomerEmail);
+        Assert.NotNull(demoCustomer);
+        Assert.True(await userManager.IsInRoleAsync(demoCustomer, "Customer"));
+        Assert.False(await userManager.IsInRoleAsync(demoCustomer, "Admin"));
+
+        var adminUser = await userManager.FindByEmailAsync(CustomWebApplicationFactory.TestAdminEmail);
+        Assert.NotNull(adminUser);
+
+        // Bookings should have been seeded and owned by demoCustomer, NOT admin
         int seededBookingsCount = await context.Bookings.CountAsync();
         Assert.True(seededBookingsCount > initialBookingsCount, $"Expected bookings count to increase from {initialBookingsCount}, got {seededBookingsCount}.");
+
+        var seededDemoBookings = await context.Bookings
+            .Where(b => b.UserId == demoCustomer.Id)
+            .ToListAsync();
+        Assert.NotEmpty(seededDemoBookings);
+        Assert.Equal(seededBookingsCount - initialBookingsCount, seededDemoBookings.Count);
+
+        bool anyOwnedByAdmin = await context.Bookings.AnyAsync(b => b.UserId == adminUser.Id);
+        Assert.False(anyOwnedByAdmin);
 
         var tickets = await context.Tickets.ToListAsync();
         Assert.NotEmpty(tickets);
@@ -79,7 +108,7 @@ public class DemoDataSeederTests : IClassFixture<CustomWebApplicationFactory>, I
         Assert.Contains(payments, p => p.Status == PaymentStatus.Refunded);
 
         // Verify idempotency: calling seeder again should not add more bookings
-        await DemoDataSeeder.SeedDemoBookingsAsync(context);
+        await DemoDataSeeder.SeedDemoBookingsAsync(context, null, scope.ServiceProvider, demoConfig);
         int afterSecondRunCount = await context.Bookings.CountAsync();
         Assert.Equal(seededBookingsCount, afterSecondRunCount);
     }

@@ -96,7 +96,7 @@ if (app.Environment.IsDevelopment())
         await AppDbContextSeed.SeedIdentityAsync(scope.ServiceProvider, app.Configuration, app.Logger);
 
         Console.WriteLine("Seeding demo data for dashboard charts...");
-        await DemoDataSeeder.SeedDemoBookingsAsync(dbContext, app.Logger);
+        await DemoDataSeeder.SeedDemoBookingsAsync(dbContext, app.Logger, scope.ServiceProvider, app.Configuration);
         await DemoDataSeeder.SeedLiveTrackingDemoFlightAsync(dbContext, app.Logger);
 
         Console.WriteLine("Database migrated and seeded successfully!");

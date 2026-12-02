@@ -79,10 +79,11 @@ public class BookingsController : BaseApiController
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>Standardized ApiResponse containing confirmed booking details and PNR code.</returns>
     [HttpPost("checkout")]
-    [Authorize]
+    [Authorize(Roles = "Customer")]
     [ProducesResponseType(typeof(ApiResponse<CheckoutResultDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Checkout(

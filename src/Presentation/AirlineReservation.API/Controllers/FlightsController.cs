@@ -257,10 +257,11 @@ public class FlightsController : BaseApiController
     /// <param name="dto">Request payload containing up to 9 distinct seat IDs.</param>
     /// <returns>Standardized ApiResponse containing held seat items and server-computed remaining seconds.</returns>
     [HttpPost("{id:int}/holds")]
-    [Authorize]
+    [Authorize(Roles = "Customer")]
     [ProducesResponseType(typeof(ApiResponse<SeatHoldResultDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> CreateSeatHold(int id, [FromBody] SeatHoldRequestDto dto)
@@ -310,9 +311,10 @@ public class FlightsController : BaseApiController
     /// <param name="id">Unique identifier of the flight.</param>
     /// <returns>Standardized ApiResponse confirming release of holds.</returns>
     [HttpDelete("{id:int}/holds")]
-    [Authorize]
+    [Authorize(Roles = "Customer")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ReleaseMyHolds(int id)
     {

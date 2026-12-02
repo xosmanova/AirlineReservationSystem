@@ -410,6 +410,7 @@
           <span>✍️</span>
           <span>Rəy Bildir</span>
         </button>
+        <div id="review-admin-notice" class="hidden" role="alert" style="margin-top: 12px; max-width: 520px;"></div>
       </div>
 
       <!-- Reviews Cards Grid -->
@@ -925,9 +926,27 @@
     }
 
     const reviewFormError = document.getElementById('review-form-error');
+    const reviewAdminNotice = document.getElementById('review-admin-notice');
 
     function updateReviewButtonState() {
       if (!btnOpenReview) return;
+      if (auth.isAuthenticated() && auth.isAdmin()) {
+        btnOpenReview.disabled = true;
+        btnOpenReview.style.opacity = '0.65';
+        btnOpenReview.style.cursor = 'not-allowed';
+        btnOpenReview.innerHTML = '<span>🚫</span><span>Admin hesabı ilə bilet alına bilməz</span>';
+        auth.renderAdminRestrictionNotice(reviewAdminNotice);
+        return;
+      }
+
+      btnOpenReview.disabled = false;
+      btnOpenReview.style.opacity = '';
+      btnOpenReview.style.cursor = '';
+      if (reviewAdminNotice) {
+        reviewAdminNotice.classList.add('hidden');
+        reviewAdminNotice.innerHTML = '';
+      }
+
       if (auth.isAuthenticated()) {
         btnOpenReview.innerHTML = '<span>✍️</span><span>Rəy Bildir</span>';
       } else {
@@ -946,6 +965,10 @@
         if (!auth.isAuthenticated()) {
           toast.warning('Rəy yazmaq üçün zəhmət olmasa daxil olun.', 'Giriş tələb olunur');
           setTimeout(() => auth.requireAuth(), 900);
+          return;
+        }
+        if (auth.isAdmin()) {
+          toast.warning(auth.ADMIN_BOOKING_RESTRICTION_MSG, 'Admin Məhdudiyyəti');
           return;
         }
         if (reviewFormError) {
@@ -987,6 +1010,10 @@
         if (!auth.isAuthenticated()) {
           toast.warning('Rəy yazmaq üçün daxil olun.', 'Giriş tələb olunur');
           auth.requireAuth();
+          return;
+        }
+        if (auth.isAdmin()) {
+          toast.warning(auth.ADMIN_BOOKING_RESTRICTION_MSG, 'Admin Məhdudiyyəti');
           return;
         }
         if (reviewFormError) {
