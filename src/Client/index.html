@@ -887,11 +887,22 @@
       }
     ];
 
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     async function loadReviews() {
       if (!reviewsContainer) return;
       try {
         const res = await http.get(API_CONFIG.ENDPOINTS.REVIEWS_APPROVED);
-        const list = (res && res.data && res.data.length > 0) ? res.data : sampleReviews;
+        const approved = Array.isArray(res) ? res : (res?.data || []);
+        const list = approved.length > 0 ? approved : sampleReviews;
         renderReviewsList(list);
       } catch (e) {
         renderReviewsList(sampleReviews);
@@ -904,8 +915,9 @@
       reviews.forEach(r => {
         const card = document.createElement('div');
         card.className = 'review-card';
-        const initials = (r.passengerName || 'S').substring(0, 1).toUpperCase();
-        const stars = '★'.repeat(r.rating || 5) + '☆'.repeat(5 - (r.rating || 5));
+        const initials = escapeHtml((r.passengerName || 'S').substring(0, 1).toUpperCase());
+        const rating = Math.min(5, Math.max(1, Number(r.rating) || 5));
+        const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
         const badgeText = r.isSample ? '✦ Nümunə Rəy' : '✓ Bilet Sahibi';
         card.innerHTML = `
           <div class="review-card-top">
