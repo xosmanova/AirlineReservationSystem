@@ -148,6 +148,9 @@ export const translations = {
     'flights.flightsBadge': '{count} reys',
     'flights.noOutbound': 'Bu tarixdə gediş reysi tapılmadı.',
     'flights.noReturn': 'Bu tarixdə qayıdış reysi tapılmadı.',
+    'flights.noRouteTitle': 'Marşrut seçilməyib',
+    'flights.noRouteDesc': 'Yuxarıdakı formada haradan və haraya uçmaq istədiyinizi seçin və ya populyar marşrutlardan birinə baxın.',
+    'flights.popularRoutes': 'Populyar marşrutlar',
     'flights.roundTripNote': 'Hər istiqamət üzrə ən çox 10 reys göstərilir. Gediş və qayıdış biletləri ayrı-ayrılıqda bron edilir.',
     'flights.segmentOutbound': 'Gediş reysi',
     'flights.segmentReturn': 'Qayıdış reysi',
@@ -207,6 +210,7 @@ export const translations = {
     'chips.bakuIstanbul': 'Bakı → İstanbul',
     'chips.bakuDubai': 'Bakı → Dubay',
     'chips.bakuFrankfurt': 'Bakı → Frankfurt',
+    'chips.bakuLondon': 'Bakı → London',
     'chips.istanbulLondon': 'İstanbul → London',
 
     // How It Works
@@ -678,6 +682,9 @@ export const translations = {
     'flights.flightsBadge': '{count} flights',
     'flights.noOutbound': 'No outbound flights on this date.',
     'flights.noReturn': 'No return flights on this date.',
+    'flights.noRouteTitle': 'No route selected',
+    'flights.noRouteDesc': 'Choose where you are flying from and to in the form above, or browse one of the popular routes.',
+    'flights.popularRoutes': 'Popular routes',
     'flights.roundTripNote': 'Up to 10 flights are shown for each direction. Outbound and return tickets are booked separately.',
     'flights.segmentOutbound': 'Outbound',
     'flights.segmentReturn': 'Return',
@@ -737,6 +744,7 @@ export const translations = {
     'chips.bakuIstanbul': 'Baku → Istanbul',
     'chips.bakuDubai': 'Baku → Dubai',
     'chips.bakuFrankfurt': 'Baku → Frankfurt',
+    'chips.bakuLondon': 'Baku → London',
     'chips.istanbulLondon': 'Istanbul → London',
 
     // How It Works
