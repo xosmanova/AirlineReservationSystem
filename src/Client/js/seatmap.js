@@ -950,9 +950,12 @@ class SeatMapApp {
     } catch (err) {
       console.error('Failed to create seat hold:', err);
 
-      if (err.status === 409) {
+      // HttpError exposes the HTTP status as statusCode (see api/http.js)
+      if (err.statusCode === 409) {
         toast.error('Bu yer(lər) artıq başqa sərnişin tərəfindən tutulub. Zəhmət olmasa başqa yer seçin.');
-        // Refresh map to display updated occupied/held seats
+        // Drop the stale selection (it may contain the taken seats), then refresh the map
+        // so the taken seats show as held/occupied and the user picks again
+        this.selectedSeats.clear();
         await this.loadFlightAndSeatMap();
       } else {
         toast.error(err.message || 'Yerləri rezerv etmək mümkün olmadı.');
