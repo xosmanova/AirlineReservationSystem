@@ -10,6 +10,11 @@ import { initFlightSearchForm } from './components/search-form.js';
 import { toast } from './components/toast.js';
 import { speechService } from './utils/speechSynthesis.js';
 import { i18n } from './utils/i18n.js';
+import {
+  parseUtcDate,
+  formatTimeInTimeZone,
+  getTimeZoneNote
+} from './utils/timezone.js';
 
 class FlightResultsApp {
   constructor() {
@@ -427,11 +432,13 @@ class FlightResultsApp {
     const card = document.createElement('div');
     card.className = 'flight-card';
 
-    const depDate = new Date(flight.departureTimeUtc);
-    const arrDate = new Date(flight.arrivalTimeUtc);
-
-    const depTimeStr = this.formatTime(depDate);
-    const arrTimeStr = this.formatTime(arrDate);
+    const depTz = flight.departureAirport?.timezone;
+    const arrTz = flight.arrivalAirport?.timezone;
+    const lang = i18n.getLanguage();
+    const depTimeStr = formatTimeInTimeZone(flight.departureTimeUtc, depTz);
+    const arrTimeStr = formatTimeInTimeZone(flight.arrivalTimeUtc, arrTz);
+    const depTzNote = getTimeZoneNote(depTz, lang);
+    const arrTzNote = getTimeZoneNote(arrTz, lang);
     const durationStr = this.formatDuration(flight.durationMinutes || 0);
 
     const isDirect = (flight.stops || 0) === 0;
@@ -472,6 +479,7 @@ class FlightResultsApp {
           <div class="schedule-grid">
             <div class="time-box">
               <span class="time-val">${depTimeStr}</span>
+              <span class="airport-tz-note" style="font-size: 10.5px; color: var(--color-text-muted);">${escapeHtml(depTzNote)}</span>
               <span class="airport-iata">${escapeHtml(flight.departureAirport?.iataCode || 'DEP')}</span>
               <span class="airport-city-label">${escapeHtml(flight.departureAirport?.city || '')}</span>
             </div>
@@ -486,6 +494,7 @@ class FlightResultsApp {
 
             <div class="time-box" style="text-align: right;">
               <span class="time-val">${arrTimeStr}</span>
+              <span class="airport-tz-note" style="font-size: 10.5px; color: var(--color-text-muted);">${escapeHtml(arrTzNote)}</span>
               <span class="airport-iata">${escapeHtml(flight.arrivalAirport?.iataCode || 'ARR')}</span>
               <span class="airport-city-label">${escapeHtml(flight.arrivalAirport?.city || '')}</span>
             </div>
@@ -697,12 +706,7 @@ class FlightResultsApp {
   }
 
   formatTime(date) {
-    return new Intl.DateTimeFormat('az-AZ', {
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: 'Asia/Baku',
-      hour12: false
-    }).format(date);
+    return formatTimeInTimeZone(date, 'Asia/Baku');
   }
 
   formatDisplayDate(dateStr) {

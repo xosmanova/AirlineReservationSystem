@@ -1,3 +1,5 @@
+using AirlineReservation.Application.Common.Constants;
+using AirlineReservation.Application.Common.Helpers;
 using AirlineReservation.Application.Common.Interfaces;
 using AirlineReservation.Application.Common.Models;
 using QRCoder;
@@ -27,6 +29,13 @@ public class QuestPdfBoardingPassGenerator : IBoardingPassGenerator
             using var qrCode = new PngByteQRCode(qrCodeData);
             qrCodeBytes = qrCode.GetGraphic(10);
         }
+
+        var (depLocalTime, depTzLabel) = TimeZoneHelper.ConvertUtcToAirportLocal(
+            model.DepartureTimeUtc,
+            model.DepartureTimeZone);
+        var (boardingLocalTime, _) = TimeZoneHelper.ConvertUtcToAirportLocal(
+            model.BoardingTimeUtc,
+            model.DepartureTimeZone);
 
         // 2. Build PDF Document
         var document = Document.Create(container =>
@@ -111,20 +120,20 @@ public class QuestPdfBoardingPassGenerator : IBoardingPassGenerator
                                 grid.RelativeItem().Column(c =>
                                 {
                                     c.Item().Text("TARİX / DATE").FontSize(7).FontColor("#64748B");
-                                    c.Item().Text(model.DepartureTimeUtc.ToString("dd.MM.yyyy")).FontSize(10).Bold();
-                                    c.Item().Text("UTC+4 Bakı").FontSize(7).FontColor("#94A3B8");
+                                    c.Item().Text(depLocalTime.ToString("dd.MM.yyyy")).FontSize(10).Bold();
+                                    c.Item().Text(depTzLabel).FontSize(7).FontColor("#94A3B8");
                                 });
 
                                 grid.RelativeItem().Column(c =>
                                 {
                                     c.Item().Text("UÇUŞ / DEP TIME").FontSize(7).FontColor("#64748B");
-                                    c.Item().Text(model.DepartureTimeUtc.ToString("HH:mm")).FontSize(12).Bold().FontColor("#0A2540");
+                                    c.Item().Text(depLocalTime.ToString("HH:mm")).FontSize(12).Bold().FontColor("#0A2540");
                                 });
 
                                 grid.RelativeItem().Column(c =>
                                 {
                                     c.Item().Text("MİNİK / BOARDING").FontSize(7).FontColor("#64748B");
-                                    c.Item().Text(model.BoardingTimeUtc.ToString("HH:mm")).FontSize(12).Bold().FontColor("#0052CC");
+                                    c.Item().Text(boardingLocalTime.ToString("HH:mm")).FontSize(12).Bold().FontColor("#0052CC");
                                 });
                             });
 
@@ -164,8 +173,17 @@ public class QuestPdfBoardingPassGenerator : IBoardingPassGenerator
                                 });
                             });
 
+                            // Ancillary services (Baggage & Meal)
+                            main.Item().PaddingTop(6).Row(anc =>
+                            {
+                                anc.RelativeItem().Text($"BAQAJ / BAGGAGE: {AncillaryPricing.GetBaggageDisplayName(model.BaggageOption)}")
+                                    .FontSize(7.5f).FontColor("#334155");
+                                anc.RelativeItem().Text($"YEMƏK / MEAL: {AncillaryPricing.GetMealDisplayName(model.MealOption)}")
+                                    .FontSize(7.5f).FontColor("#334155");
+                            });
+
                             // Bottom warning notice
-                            main.Item().PaddingTop(10).Text("Qeyd: Qapı uçuşa 15 dəqiqə qalmış bağlanır. Zəhmət olmasa vaxtında minik qapısına yaxınlaşın.")
+                            main.Item().PaddingTop(8).Text("Qeyd: Qapı uçuşa 15 dəqiqə qalmış bağlanır. Zəhmət olmasa vaxtında minik qapısına yaxınlaşın.")
                                 .FontSize(7).Italic().FontColor("#94A3B8");
                         });
 
@@ -205,7 +223,7 @@ public class QuestPdfBoardingPassGenerator : IBoardingPassGenerator
                                 sr2.RelativeItem().Column(c =>
                                 {
                                     c.Item().Text("TARİX").FontSize(7).FontColor("#64748B");
-                                    c.Item().Text(model.DepartureTimeUtc.ToString("dd.MM")).FontSize(8).Bold();
+                                    c.Item().Text(depLocalTime.ToString("dd.MM")).FontSize(8).Bold();
                                 });
                             });
 

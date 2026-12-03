@@ -58,8 +58,8 @@ public static class TicketOptionDisplayHelper
         return baggageCode.Trim().ToUpperInvariant() switch
         {
             "STANDARD" => "Standart (20 kq)",
-            "HEAVY20" => "+20 kq",
-            "HEAVY32" => "+32 kq",
+            "HEAVY20" => "Əlavə +20 kq",
+            "HEAVY32" => "Əlavə +32 kq",
             _ => baggageCode
         };
     }

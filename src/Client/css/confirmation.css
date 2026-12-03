@@ -230,6 +230,12 @@
   color: var(--color-navy);
 }
 
+.endpoint-tz {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  margin-bottom: 2px;
+}
+
 .endpoint-code {
   font-size: var(--text-lg);
   font-weight: var(--font-weight-bold);
@@ -440,28 +446,66 @@
    8. Print Styles (@media print)
    ========================================================================== */
 @media print {
-  /* Hide unwanted web elements */
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  /* Hide unwanted web elements (navbar, progress bar, SkyAssistant, action buttons, PDF trigger) */
   #navbar-container,
+  .checkout-header-bar,
+  .confirmation-progress-bar,
+  #sky-assistant-root,
+  .sky-assistant-fab,
+  .sky-assistant-panel,
   .action-buttons-bar,
   .btn-copy-pnr,
+  #btn-speak-pnr,
+  .btn-ticket-boarding-pass,
+  .passengers-table th:last-child,
+  .passengers-table td:last-child,
   .travel-notice,
   #toast-container,
   footer {
     display: none !important;
   }
 
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  html,
   body {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
     background-color: #ffffff !important;
     color: #000000 !important;
-    font-size: 12pt !important;
+    font-size: 11pt !important;
     margin: 0 !important;
     padding: 0 !important;
   }
 
   .confirmation-container {
     max-width: 100% !important;
+    min-height: 0 !important;
     margin: 0 !important;
-    padding: 15mm !important;
+    padding: 0 !important;
+  }
+
+  .confirmation-hero {
+    margin-bottom: 12pt !important;
+  }
+
+  .success-badge-circle {
+    width: 44px;
+    height: 44px;
+    font-size: 22px;
+    margin-bottom: 8pt !important;
+    box-shadow: none !important;
   }
 
   .pnr-card {
@@ -470,6 +514,10 @@
     print-color-adjust: exact !important;
     color: #ffffff !important;
     box-shadow: none !important;
+    padding: 12pt 16pt !important;
+    margin-bottom: 12pt !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 
   .pnr-card::after {
@@ -481,14 +529,29 @@
   }
 
   .ticket-card,
+  .card,
   .summary-card {
     box-shadow: none !important;
     border: 1px solid #cbd5e1 !important;
-    page-break-inside: avoid;
+    margin-bottom: 12pt !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .passengers-table-wrapper,
+  .passengers-table,
+  .passengers-table tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 
   .flight-route-body {
     padding: 12pt !important;
+  }
+
+  .summary-grid {
+    gap: 12pt !important;
+    margin-bottom: 0 !important;
   }
 
   .passengers-table th {
@@ -639,6 +702,10 @@
 
 [data-theme="dark"] .endpoint-time {
   color: #f8fafc;
+}
+
+[data-theme="dark"] .endpoint-tz {
+  color: #94a3b8;
 }
 
 [data-theme="dark"] .endpoint-city {
