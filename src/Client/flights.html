@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Uçuş Nəticələri | SkyReserve</title>
+  <meta data-i18n-page-title="flights.pageTitle">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="css/tokens.css?v=0.2">
   <link rel="stylesheet" href="css/base.css?v=0.2">
@@ -13,7 +14,7 @@
   <link rel="stylesheet" href="css/autocomplete.css?v=0.2">
   <link rel="stylesheet" href="css/voice.css?v=0.2">
   <link rel="stylesheet" href="css/landing.css?v=0.8">
-  <link rel="stylesheet" href="css/flights.css?v=0.2">
+  <link rel="stylesheet" href="css/flights.css?v=0.3">
   <script>
     (function() {
       try {
@@ -188,7 +189,7 @@
           <!-- Footer with Global Voice Search and Submit -->
           <div class="search-form-footer">
             <div class="global-voice-container">
-              <button type="button" class="btn-voice-global" id="btn-voice-search" title="Təbii cümlə ilə səsli axtarış">
+              <button type="button" class="btn-voice-global" id="btn-voice-search" data-i18n-title="search.voiceTitle" title="Təbii cümlə ilə səsli axtarış">
                 <span class="voice-mic-icon">🎙️</span>
                 <span id="voice-btn-label" data-i18n="search.voicePrompt">Səslə axtar ("Bakıdan İstanbula sabah 2 nəfər")</span>
               </button>
@@ -229,11 +230,11 @@
     <div class="container">
       <div class="summary-content">
         <div class="summary-route" id="summary-route">
-          <span>Yüklənir...</span>
+          <span data-i18n="flights.loading">Yüklənir...</span>
         </div>
 
         <div class="summary-details">
-          <div class="summary-pill" id="summary-date">Tarix</div>
+          <div class="summary-pill" id="summary-date" data-i18n="flights.summaryDate">Tarix</div>
           <div class="summary-pill" id="summary-passengers">1 sərnişin</div>
         </div>
       </div>
@@ -244,83 +245,77 @@
   <main class="container">
     <!-- Mobile Filter Toggle Bar -->
     <div class="mobile-filter-bar">
-      <span style="font-weight: 600; font-size: var(--text-sm); color: var(--color-navy);">Filtrləmə və çeşidləmə</span>
-      <button type="button" class="btn btn-outline btn-sm" id="btn-toggle-mobile-filters">
-        ⚙️ Filtrləri göstər
-      </button>
+      <span style="font-weight: 600; font-size: var(--text-sm); color: var(--color-navy);" data-i18n="flights.filterSortTitle">Filtrləmə və çeşidləmə</span>
+      <button type="button" class="btn btn-outline btn-sm" id="btn-toggle-mobile-filters">⚙️ Filtrləri göstər</button>
     </div>
 
     <div class="flights-layout">
       <!-- Sidebar Filters -->
-      <aside class="filters-sidebar" id="filters-sidebar" aria-label="Uçuş filtrləri">
+      <aside class="filters-sidebar" id="filters-sidebar" aria-label="Uçuş filtrləri" data-i18n-aria="flights.filtersAria">
         <div class="filter-heading" style="margin-bottom: var(--space-4); border-bottom: 1px solid var(--color-border); padding-bottom: var(--space-3);">
-          <span>Filtrlər</span>
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-filters" style="font-size: var(--text-xs); padding: 2px 6px;">
-            Sıfırla
-          </button>
+          <span data-i18n="flights.filters">Filtrlər</span>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-filters" style="font-size: var(--text-xs); padding: 2px 6px;" data-i18n="flights.reset">Sıfırla</button>
         </div>
 
         <!-- Stops Filter -->
         <div class="filter-section">
-          <div class="filter-heading">Dayanacaqlar</div>
+          <div class="filter-heading" data-i18n="flights.stops">Dayanacaqlar</div>
           <div class="filter-options">
             <label class="filter-checkbox-label">
               <input type="radio" name="stops-filter" value="all" checked />
-              <span>Bütün uçuşlar</span>
+              <span data-i18n="flights.stopsAll">Bütün uçuşlar</span>
             </label>
             <label class="filter-checkbox-label">
               <input type="radio" name="stops-filter" value="0" />
-              <span>Yalnız birbaşa</span>
+              <span data-i18n="flights.stopsDirectOnly">Yalnız birbaşa</span>
             </label>
             <label class="filter-checkbox-label">
               <input type="radio" name="stops-filter" value="1" />
-              <span>Maksimum 1 dayanacaq</span>
+              <span data-i18n="flights.stopsMaxOne">Maksimum 1 dayanacaq</span>
             </label>
           </div>
         </div>
 
         <!-- Airlines Filter -->
         <div class="filter-section">
-          <div class="filter-heading">Aviaşirkətlər</div>
+          <div class="filter-heading" data-i18n="flights.airlines">Aviaşirkətlər</div>
           <div class="filter-options" id="airline-filters-list">
-            <span style="font-size: var(--text-xs); color: var(--color-text-muted);">Yüklənir...</span>
+            <span style="font-size: var(--text-xs); color: var(--color-text-muted);" data-i18n="flights.loading">Yüklənir...</span>
           </div>
         </div>
 
         <!-- Price Range Filter -->
         <div class="filter-section">
-          <div class="filter-heading">Qiymət aralığı (AZN)</div>
+          <div class="filter-heading" data-i18n="flights.priceRange">Qiymət aralığı (AZN)</div>
           <div class="price-inputs-row" style="margin-bottom: var(--space-3);">
-            <input type="number" id="min-price-input" class="price-input-field" placeholder="Min ₼" min="0" />
+            <input type="number" id="min-price-input" class="price-input-field" placeholder="Min ₼" data-i18n-placeholder="flights.priceMin" min="0" />
             <span>—</span>
-            <input type="number" id="max-price-input" class="price-input-field" placeholder="Maks ₼" min="0" />
+            <input type="number" id="max-price-input" class="price-input-field" placeholder="Maks ₼" data-i18n-placeholder="flights.priceMax" min="0" />
           </div>
-          <button type="button" class="btn btn-outline btn-sm btn-block" id="btn-apply-price">
-            Tətbiq et
-          </button>
+          <button type="button" class="btn btn-outline btn-sm btn-block" id="btn-apply-price" data-i18n="flights.apply">Tətbiq et</button>
         </div>
       </aside>
 
       <!-- Results Main Content -->
-      <section class="flights-results-main" aria-label="Uçuşların nəticələri">
+      <section class="flights-results-main" aria-label="Uçuşların nəticələri" data-i18n-aria="flights.resultsAria">
         <!-- Results Header: Count & Sort -->
         <div class="results-header">
           <div class="results-count-wrap">
-            <div class="results-count" id="results-count">Uçuşlar axtarılır...</div>
-            <button type="button" class="btn-voice-announce" id="btn-speak-results" title="Axtarış nəticələrini səslə dinlə" aria-label="Axtarış nəticələrini səslə dinlə">
+            <div class="results-count" id="results-count" data-i18n="flights.searching">Uçuşlar axtarılır...</div>
+            <button type="button" class="btn-voice-announce" id="btn-speak-results" title="Axtarış nəticələrini səslə dinlə" aria-label="Axtarış nəticələrini səslə dinlə" data-i18n-title="flights.listenTitle" data-i18n-aria="flights.listenTitle">
               <span class="announce-icon" aria-hidden="true">🔊</span>
-              <span class="announce-label">Nəticələri Dinlə</span>
+              <span class="announce-label" data-i18n="flights.listen">Nəticələri Dinlə</span>
             </button>
           </div>
 
           <div class="sort-wrapper">
-            <label for="sort-select" class="sort-label">Sırala:</label>
-            <select id="sort-select" class="sort-select" aria-label="Uçuşları sırala">
-              <option value="price_asc">Ən ucuz (AZN)</option>
-              <option value="price_desc">Ən baha (AZN)</option>
-              <option value="departure_asc">Ən tez çıxan saat</option>
-              <option value="departure_desc">Ən gec çıxan saat</option>
-              <option value="duration_asc">Ən qısa uçuş müddəti</option>
+            <label for="sort-select" class="sort-label" data-i18n="flights.sortLabel">Sırala:</label>
+            <select id="sort-select" class="sort-select" aria-label="Uçuşları sırala" data-i18n-aria="flights.sortAria">
+              <option value="price_asc" data-i18n="flights.sortPriceAsc">Ən ucuz (AZN)</option>
+              <option value="price_desc" data-i18n="flights.sortPriceDesc">Ən baha (AZN)</option>
+              <option value="departure_asc" data-i18n="flights.sortDepartureAsc">Ən tez çıxan saat</option>
+              <option value="departure_desc" data-i18n="flights.sortDepartureDesc">Ən gec çıxan saat</option>
+              <option value="duration_asc" data-i18n="flights.sortDurationAsc">Ən qısa uçuş müddəti</option>
             </select>
           </div>
         </div>
@@ -350,7 +345,7 @@
             </div>
           </a>
           <p class="footer-brand-desc" data-i18n="footer.desc">
-            Müasir Web Speech API texnologiyası ilə Azərbaycanın ilk səsli aviasiya rezervasiya platforması.
+            Web Speech API ilə səsli axtarış imkanı olan aviabilet rezervasiya platforması (tədris layihəsi).
           </p>
         </div>
 
@@ -399,6 +394,7 @@
               class="newsletter-submit-btn" 
               aria-label="Abunə ol" 
               data-i18n-aria="footer.btnSubscribe" 
+              data-i18n-title="footer.btnSubscribe"
               title="Abunə ol"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
@@ -421,6 +417,6 @@
   <div id="toast-container" aria-live="polite"></div>
 
   <!-- Scripts -->
-  <script type="module" src="js/flights.js"></script>
+  <script type="module" src="js/flights.js?v=0.6"></script>
 </body>
 </html>

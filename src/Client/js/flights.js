@@ -6,13 +6,13 @@
 import { http } from './api/http.js';
 import { API_CONFIG } from './api/config.js';
 import { initNavbar } from './components/navbar.js';
-import { initFlightSearchForm } from './components/search-form.js';
+import { initFlightSearchForm } from './components/search-form.js?v=0.4';
 import { toast } from './components/toast.js';
 import { speechService } from './utils/speechSynthesis.js';
 import { i18n } from './utils/i18n.js';
 import {
-  parseUtcDate,
   formatTimeInTimeZone,
+  formatDateInTimeZone,
   getTimeZoneNote
 } from './utils/timezone.js';
 
@@ -38,6 +38,9 @@ class FlightResultsApp {
 
     this.airports = [];
     this.airlines = [];
+    // Last rendered results/error, so a language change can re-render them without a new request
+    this.lastResults = null;
+    this.lastErrorMessage = null;
     this.init();
   }
 
@@ -48,7 +51,9 @@ class FlightResultsApp {
 
     this.bindDOM();
     this.renderSummaryHeader();
+    this.updateMobileFilterButton();
     this.setupEventListeners();
+    window.addEventListener('languagechange', () => this.handleLanguageChange());
 
     await Promise.all([this.loadAirlines(), this.loadAirports()]);
     this.populateModifyForm();
@@ -59,8 +64,6 @@ class FlightResultsApp {
     this.summaryRouteEl = document.getElementById('summary-route');
     this.summaryDateEl = document.getElementById('summary-date');
     this.summaryPassengersEl = document.getElementById('summary-passengers');
-    this.btnToggleModify = document.getElementById('btn-toggle-modify');
-    this.modifySearchWrapper = document.getElementById('modify-search-wrapper');
 
     this.resultsContainer = document.getElementById('flight-cards-container');
     this.resultsCountEl = document.getElementById('results-count');
@@ -81,20 +84,34 @@ class FlightResultsApp {
     this.filtersSidebar = document.getElementById('filters-sidebar');
   }
 
-  setupEventListeners() {
-    // Modify search dropdown toggle
-    if (this.btnToggleModify && this.modifySearchWrapper) {
-      this.btnToggleModify.addEventListener('click', () => {
-        const isOpen = this.modifySearchWrapper.classList.toggle('is-open');
-        this.btnToggleModify.textContent = isOpen ? '✕ Bağla' : '✏️ Axtarışı dəyiş';
-      });
+  handleLanguageChange() {
+    this.renderSummaryHeader();
+    this.updateMobileFilterButton();
+    if (this.lastResults) {
+      this.renderResults(this.lastResults.outbound, this.lastResults.inbound, { announce: false });
+    } else if (this.lastErrorMessage !== null) {
+      this.renderError(this.lastErrorMessage);
+    } else if (this.resultsCountEl) {
+      this.resultsCountEl.textContent = i18n.t('flights.searching');
     }
+  }
 
+  updateMobileFilterButton() {
+    if (!this.btnToggleMobileFilters) return;
+    const isOpen = this.filtersSidebar?.classList.contains('is-open');
+    this.btnToggleMobileFilters.textContent = i18n.t(isOpen ? 'flights.hideFilters' : 'flights.showFilters');
+  }
+
+  speechLang() {
+    return i18n.getLanguage() === 'en' ? 'en-US' : 'az-AZ';
+  }
+
+  setupEventListeners() {
     // Mobile filter sidebar toggle
     if (this.btnToggleMobileFilters && this.filtersSidebar) {
       this.btnToggleMobileFilters.addEventListener('click', () => {
-        const isOpen = this.filtersSidebar.classList.toggle('is-open');
-        this.btnToggleMobileFilters.textContent = isOpen ? '✕ Filtrləri gizlət' : '⚙️ Filtrləri göstər';
+        this.filtersSidebar.classList.toggle('is-open');
+        this.updateMobileFilterButton();
       });
     }
 
@@ -143,7 +160,7 @@ class FlightResultsApp {
         this.state.maxPrice = !isNaN(maxVal) && maxVal > 0 ? maxVal : null;
 
         if (this.state.minPrice !== null && this.state.maxPrice !== null && this.state.maxPrice < this.state.minPrice) {
-          toast.warning('Maksimum qiymət minimum qiymətdən az ola bilməz.', 'Filtr xətası');
+          toast.warning(i18n.t('flights.priceRangeError'), i18n.t('flights.filterErrorTitle'));
           return;
         }
 
@@ -163,10 +180,10 @@ class FlightResultsApp {
     if (this.btnSpeakResults) {
       this.btnSpeakResults.addEventListener('click', () => {
         if (this.lastAnnouncement) {
-          speechService.speak(this.lastAnnouncement, { force: true });
-          toast.info(this.lastAnnouncement, 'Səsli Köməkçi');
+          speechService.speak(this.lastAnnouncement, { force: true, lang: this.speechLang() });
+          toast.info(this.lastAnnouncement, i18n.t('flights.voiceAssistantTitle'));
         } else {
-          toast.info('Səsləndiriləcək məlumat yoxdur.', 'Səsli Köməkçi');
+          toast.info(i18n.t('flights.nothingToAnnounce'), i18n.t('flights.voiceAssistantTitle'));
         }
       });
     }
@@ -198,7 +215,7 @@ class FlightResultsApp {
     allLabel.className = 'filter-checkbox-label';
     allLabel.innerHTML = `
       <input type="radio" name="airline-filter" value="all" checked />
-      <span>Bütün aviaşirkətlər</span>
+      <span data-i18n="flights.allAirlines">${escapeHtml(i18n.t('flights.allAirlines'))}</span>
     `;
     allLabel.querySelector('input').addEventListener('change', () => {
       this.state.airlineId = null;
@@ -229,11 +246,11 @@ class FlightResultsApp {
 
     const originText = originAirport
       ? `${originAirport.city} (${originAirport.iataCode})`
-      : this.searchParams.get('originCode') || 'Çıxış';
+      : this.searchParams.get('originCode') || i18n.t('flights.origin');
 
     const destText = destAirport
       ? `${destAirport.city} (${destAirport.iataCode})`
-      : this.searchParams.get('destCode') || 'Təyinat';
+      : this.searchParams.get('destCode') || i18n.t('flights.destination');
 
     const isRound = this.state.tripType === 'roundtrip';
 
@@ -243,7 +260,7 @@ class FlightResultsApp {
         <span class="summary-route-arrow" aria-hidden="true">${isRound ? '⇄' : '➔'}</span>
         <span>${escapeHtml(destText)}</span>
         <span style="font-size: 13px; font-weight: 600; color: ${isRound ? '#38bdf8' : '#94a3b8'}; margin-left: 10px; background: rgba(255,255,255,0.12); padding: 3px 12px; border-radius: 9999px;">
-          ${isRound ? 'İkitərəfli (Round-trip)' : 'Tək istiqamət (One-way)'}
+          ${escapeHtml(i18n.t(isRound ? 'search.tripRound' : 'search.tripOneWay'))}
         </span>
       `;
     }
@@ -257,7 +274,9 @@ class FlightResultsApp {
     }
 
     if (this.summaryPassengersEl) {
-      this.summaryPassengersEl.textContent = `${this.state.passengersCount} sərnişin`;
+      const count = this.state.passengersCount;
+      const word = i18n.t(count === 1 ? 'search.passengerSingle' : 'search.passengerPlural');
+      this.summaryPassengersEl.textContent = `${count} ${word}`;
     }
   }
 
@@ -325,12 +344,14 @@ class FlightResultsApp {
 
       this.renderResults(outboundResponse, returnResponse);
     } catch (err) {
-      this.renderError(err.message || 'Uçuşları yükləmək mümkün olmadı.');
+      this.renderError(err.message || '');
     }
   }
 
-  renderResults(pagedResult, returnPagedResult) {
+  renderResults(pagedResult, returnPagedResult, { announce = true } = {}) {
     if (!this.resultsContainer) return;
+    this.lastResults = { outbound: pagedResult, inbound: returnPagedResult };
+    this.lastErrorMessage = null;
     this.resultsContainer.innerHTML = '';
 
     const items = pagedResult?.items || [];
@@ -341,36 +362,38 @@ class FlightResultsApp {
     if (totalCount > 0) {
       if (this.resultsCountEl) {
         this.resultsCountEl.textContent = isRound
-          ? `${totalCount} gediş + ${returnItems.length} qayıdış reysi tapıldı`
-          : `${totalCount} reys tapıldı`;
+          ? i18n.tf('flights.countRound', { out: totalCount, ret: returnItems.length })
+          : this.formatFlightCount(totalCount);
       }
 
       const prices = items.map(f => f.startingPrice ?? f.basePrice ?? 0).filter(p => p > 0);
       const minPrice = prices.length ? Math.min(...prices) : 0;
       this.lastAnnouncement = minPrice > 0
-        ? `${totalCount} uçuş tapıldı. Ən ucuz bilet ${Math.round(minPrice)} manatdır.`
-        : `${totalCount} uçuş tapıldı.`;
+        ? i18n.tf('flights.announceWithPrice', { count: totalCount, price: Math.round(minPrice) })
+        : i18n.tf('flights.announce', { count: totalCount });
     } else {
       if (this.resultsCountEl) {
-        this.resultsCountEl.textContent = '0 reys tapıldı';
+        this.resultsCountEl.textContent = this.formatFlightCount(0);
       }
-      this.lastAnnouncement = 'Axtarışınıza uyğun heç bir uçuş tapılmadı.';
+      this.lastAnnouncement = i18n.t('flights.announceNone');
     }
 
-    if (speechService.isEnabled() && this.lastAnnouncement) {
-      speechService.speak(this.lastAnnouncement);
+    if (announce && speechService.isEnabled() && this.lastAnnouncement) {
+      speechService.speak(this.lastAnnouncement, { lang: this.speechLang() });
     }
 
     if (isRound) {
       // 1. Gediş Reysləri Header
       const origin = this.airports.find(a => a.id === this.state.departureAirportId);
       const dest = this.airports.find(a => a.id === this.state.arrivalAirportId);
+      const originName = origin?.city || this.searchParams.get('originCode') || '—';
+      const destName = dest?.city || this.searchParams.get('destCode') || '—';
 
       const outBanner = document.createElement('div');
       outBanner.style.cssText = 'display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; padding:12px 18px; background:linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border:1px solid #bae6fd; border-radius:12px;';
       outBanner.innerHTML = `
-        <span style="font-weight:700; color:#0369a1; font-size:15px;">🛫 1. Gediş Uçuşu: ${escapeHtml(origin?.city || 'Bakı')} ➔ ${escapeHtml(dest?.city || 'İstanbul')} (${escapeHtml(this.formatDisplayDate(this.state.departureDate))})</span>
-        <span style="font-size:12.5px; color:#0284c7; font-weight:700; background:#ffffff; padding:2px 10px; border-radius:9999px;">${items.length} reys</span>
+        <span style="font-weight:700; color:#0369a1; font-size:15px;">${escapeHtml(i18n.tf('flights.outboundBanner', { from: originName, to: destName, date: this.formatDisplayDate(this.state.departureDate) }))}</span>
+        <span style="font-size:12.5px; color:#0284c7; font-weight:700; background:#ffffff; padding:2px 10px; border-radius:9999px;">${escapeHtml(i18n.tf('flights.flightsBadge', { count: items.length }))}</span>
       `;
       this.resultsContainer.appendChild(outBanner);
 
@@ -378,11 +401,11 @@ class FlightResultsApp {
         const empty = document.createElement('div');
         empty.className = 'empty-state';
         empty.style.padding = '20px';
-        empty.innerHTML = '<p>Bu tarixdə gediş reysi tapılmadı.</p>';
+        empty.innerHTML = `<p>${escapeHtml(i18n.t('flights.noOutbound'))}</p>`;
         this.resultsContainer.appendChild(empty);
       } else {
         items.forEach(flight => {
-          const card = this.createFlightCard(flight, 'Gediş Reysi');
+          const card = this.createFlightCard(flight, 'outbound');
           this.resultsContainer.appendChild(card);
         });
       }
@@ -391,8 +414,8 @@ class FlightResultsApp {
       const retBanner = document.createElement('div');
       retBanner.style.cssText = 'display:flex; align-items:center; justify-content:space-between; margin:28px 0 14px; padding:12px 18px; background:linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); border:1px solid #a7f3d0; border-radius:12px;';
       retBanner.innerHTML = `
-        <span style="font-weight:700; color:#047857; font-size:15px;">🛬 2. Qayıdış Uçuşu: ${escapeHtml(dest?.city || 'İstanbul')} ➔ ${escapeHtml(origin?.city || 'Bakı')} (${escapeHtml(this.formatDisplayDate(this.state.returnDate || this.state.departureDate))})</span>
-        <span style="font-size:12.5px; color:#059669; font-weight:700; background:#ffffff; padding:2px 10px; border-radius:9999px;">${returnItems.length} reys</span>
+        <span style="font-weight:700; color:#047857; font-size:15px;">${escapeHtml(i18n.tf('flights.returnBanner', { from: destName, to: originName, date: this.formatDisplayDate(this.state.returnDate || this.state.departureDate) }))}</span>
+        <span style="font-size:12.5px; color:#059669; font-weight:700; background:#ffffff; padding:2px 10px; border-radius:9999px;">${escapeHtml(i18n.tf('flights.flightsBadge', { count: returnItems.length }))}</span>
       `;
       this.resultsContainer.appendChild(retBanner);
 
@@ -400,11 +423,11 @@ class FlightResultsApp {
         const empty = document.createElement('div');
         empty.className = 'empty-state';
         empty.style.padding = '20px';
-        empty.innerHTML = '<p>Bu tarixdə qayıdış reysi tapılmadı.</p>';
+        empty.innerHTML = `<p>${escapeHtml(i18n.t('flights.noReturn'))}</p>`;
         this.resultsContainer.appendChild(empty);
       } else {
         returnItems.forEach(flight => {
-          const card = this.createFlightCard(flight, 'Qayıdış Reysi');
+          const card = this.createFlightCard(flight, 'return');
           this.resultsContainer.appendChild(card);
         });
       }
@@ -428,7 +451,7 @@ class FlightResultsApp {
     this.renderPagination(pagedResult);
   }
 
-  createFlightCard(flight, segmentLabel = null) {
+  createFlightCard(flight, segment = null) {
     const card = document.createElement('div');
     card.className = 'flight-card';
 
@@ -442,13 +465,15 @@ class FlightResultsApp {
     const durationStr = this.formatDuration(flight.durationMinutes || 0);
 
     const isDirect = (flight.stops || 0) === 0;
-    const stopsText = isDirect ? 'Birbaşa' : `${flight.stops} dayanacaq`;
+    const stopsText = isDirect
+      ? i18n.t('popular.direct')
+      : (flight.stops === 1 ? i18n.t('popular.stopsOne') : i18n.tf('popular.stopsMany', { count: flight.stops }));
     const stopsClass = isDirect ? 'stops-label' : 'stops-label has-stops';
 
     const seatsLeft = flight.availableSeatsCount || 0;
     const seatsHtml = seatsLeft <= 9
-      ? `<div class="seats-warning">⚠️ Yalnız ${seatsLeft} yer qalıb!</div>`
-      : `<div class="price-subtext" style="margin-bottom: var(--space-2);">${seatsLeft} yer mövcuddur</div>`;
+      ? `<div class="seats-warning">${escapeHtml(seatsLeft === 1 ? i18n.t('flights.seatsLeftOne') : i18n.tf('flights.seatsLeftFew', { count: seatsLeft }))}</div>`
+      : `<div class="price-subtext" style="margin-bottom: var(--space-2);">${escapeHtml(i18n.tf('flights.seatsAvailable', { count: seatsLeft }))}</div>`;
 
     // Lowest seat price computed by the backend PricingService (standard economy seat,
     // last-minute demand included); the seat map adds window/aisle fees and class multipliers
@@ -459,11 +484,12 @@ class FlightResultsApp {
       : `${singlePrice.toFixed(2)} ₼`;
 
     const priceSubtext = this.state.passengersCount > 1
-      ? `ən aşağı: ${singlePrice.toFixed(2)} ₼ × ${this.state.passengersCount} sərnişin`
-      : 'ən aşağı qiymət, adam başına';
+      ? i18n.tf('flights.priceForPassengers', { price: singlePrice.toFixed(2), count: this.state.passengersCount })
+      : i18n.t('flights.pricePerPerson');
 
-    const segmentBadgeHtml = segmentLabel
-      ? `<span style="background: ${segmentLabel.includes('Gediş') ? '#e0f2fe' : '#dcfce7'}; color: ${segmentLabel.includes('Gediş') ? '#0284c7' : '#15803d'}; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 9999px; margin-left: 8px;">${segmentLabel}</span>`
+    const isOutbound = segment === 'outbound';
+    const segmentBadgeHtml = segment
+      ? `<span style="background: ${isOutbound ? '#e0f2fe' : '#dcfce7'}; color: ${isOutbound ? '#0284c7' : '#15803d'}; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 9999px; margin-left: 8px;">${escapeHtml(i18n.t(isOutbound ? 'flights.segmentOutbound' : 'flights.segmentReturn'))}</span>`
       : '';
 
     card.innerHTML = `
@@ -472,7 +498,7 @@ class FlightResultsApp {
           <!-- Airline & Aircraft -->
           <div class="airline-meta">
             <span class="airline-logo-badge">${escapeHtml(flight.airline?.code || 'AIR')}</span>
-            <span class="airline-name">${escapeHtml(flight.airline?.name || 'Aviaşirkət')}</span>
+            <span class="airline-name">${escapeHtml(flight.airline?.name || i18n.t('flights.airlineFallback'))}</span>
             <span class="aircraft-model">• ${escapeHtml(flight.flightNumber)} (${escapeHtml(flight.aircraftModel || '')})</span>
             ${segmentBadgeHtml}
           </div>
@@ -508,7 +534,7 @@ class FlightResultsApp {
           <div class="price-box">
             ${seatsHtml}
             <span class="price-amount">${priceDisplay}</span>
-            <span class="price-subtext">${priceSubtext}</span>
+            <span class="price-subtext">${escapeHtml(priceSubtext)}</span>
           </div>
 
           <a
@@ -516,15 +542,15 @@ class FlightResultsApp {
             class="btn btn-primary btn-block"
             id="btn-select-seat-${flight.id}"
           >
-            Oturacaq seç ➔
+            ${escapeHtml(i18n.t('flights.selectSeat'))}
           </a>
           <a
             href="tracking.html?flightId=${flight.id}"
             class="btn btn-ghost btn-sm btn-block"
             style="margin-top: 6px; font-size: 12px; color: var(--color-primary);"
-            title="Reysi canlı xəritədə izlə"
+            title="${escapeHtml(i18n.t('flights.trackTitle'))}"
           >
-            🌍 Canlı İzlə
+            ${escapeHtml(i18n.t('flights.track'))}
           </a>
         </div>
       </div>
@@ -542,13 +568,13 @@ class FlightResultsApp {
 
     const nav = document.createElement('nav');
     nav.className = 'pagination-wrapper';
-    nav.setAttribute('aria-label', 'Nəticə səhifələri');
+    nav.setAttribute('aria-label', i18n.t('flights.pagesAria'));
 
     // Prev Button
     const prevBtn = document.createElement('button');
     prevBtn.type = 'button';
     prevBtn.className = 'pagination-btn';
-    prevBtn.textContent = '← Əvvəlki';
+    prevBtn.textContent = i18n.t('flights.prev');
     prevBtn.disabled = !pagedResult.hasPreviousPage;
     prevBtn.addEventListener('click', () => {
       if (this.state.page > 1) {
@@ -579,7 +605,7 @@ class FlightResultsApp {
     const nextBtn = document.createElement('button');
     nextBtn.type = 'button';
     nextBtn.className = 'pagination-btn';
-    nextBtn.textContent = 'Növbəti →';
+    nextBtn.textContent = i18n.t('flights.next');
     nextBtn.disabled = !pagedResult.hasNextPage;
     nextBtn.addEventListener('click', () => {
       if (this.state.page < totalPages) {
@@ -595,6 +621,8 @@ class FlightResultsApp {
 
   renderSkeletons() {
     if (!this.resultsContainer) return;
+    this.lastResults = null;
+    this.lastErrorMessage = null;
     this.resultsContainer.innerHTML = `
       <div class="skeleton-card">
         <div class="skeleton-line skeleton-title"></div>
@@ -613,7 +641,7 @@ class FlightResultsApp {
       </div>
     `;
     if (this.resultsCountEl) {
-      this.resultsCountEl.textContent = 'Uçuşlar axtarılır...';
+      this.resultsCountEl.textContent = i18n.t('flights.searching');
     }
   }
 
@@ -621,17 +649,14 @@ class FlightResultsApp {
     this.resultsContainer.innerHTML = `
       <div class="results-state-card">
         <span class="state-icon" aria-hidden="true">✈️🔍</span>
-        <h3 class="state-title">Uyğun uçuş tapılmadı</h3>
-        <p class="state-description">
-          Göstərilən marşrut, tarix və ya filtrlər üzrə hazırda aktiv reys yoxdur.
-          Zəhmət olmasa uçuş tarixini dəyişin və ya filtrləri sıfırlayın.
-        </p>
+        <h3 class="state-title">${escapeHtml(i18n.t('flights.emptyTitle'))}</h3>
+        <p class="state-description">${escapeHtml(i18n.t('flights.emptyDesc'))}</p>
         <div style="display: flex; gap: var(--space-3); justify-content: center; flex-wrap: wrap;">
           <button type="button" class="btn btn-outline btn-sm" id="btn-next-day">
-            Növbəti günə bax (+1 gün) ➔
+            ${escapeHtml(i18n.t('flights.nextDay'))}
           </button>
           <button type="button" class="btn btn-primary btn-sm" id="btn-empty-reset">
-            Filtrləri sıfırla
+            ${escapeHtml(i18n.t('flights.resetFilters'))}
           </button>
         </div>
       </div>
@@ -664,20 +689,22 @@ class FlightResultsApp {
   }
 
   renderError(msg) {
+    this.lastResults = null;
+    this.lastErrorMessage = msg || '';
     if (this.resultsCountEl) {
-      this.resultsCountEl.textContent = 'Reysləri yükləmək mümkün olmadı';
+      this.resultsCountEl.textContent = i18n.t('flights.loadErrorCount');
     }
     if (this.airlineFiltersContainer && (!this.airlines || !this.airlines.length)) {
-      this.airlineFiltersContainer.innerHTML = '<span style="font-size: var(--text-xs); color: var(--color-text-muted);">Məlumat yüklənmədi</span>';
+      this.airlineFiltersContainer.innerHTML = `<span style="font-size: var(--text-xs); color: var(--color-text-muted);" data-i18n="flights.dataNotLoaded">${escapeHtml(i18n.t('flights.dataNotLoaded'))}</span>`;
     }
 
     this.resultsContainer.innerHTML = `
       <div class="results-state-card">
         <span class="state-icon" aria-hidden="true">⚠️</span>
-        <h3 class="state-title">Uçuşları yükləmək mümkün olmadı</h3>
-        <p class="state-description">${escapeHtml(msg)}</p>
+        <h3 class="state-title">${escapeHtml(i18n.t('flights.loadErrorTitle'))}</h3>
+        <p class="state-description">${escapeHtml(msg || i18n.t('flights.loadErrorDefault'))}</p>
         <button type="button" class="btn btn-primary" id="btn-retry-fetch">
-          Yenidən cəhd et
+          ${escapeHtml(i18n.t('flights.retry'))}
         </button>
       </div>
     `;
@@ -711,27 +738,25 @@ class FlightResultsApp {
     return formatTimeInTimeZone(date, 'Asia/Baku');
   }
 
+  /**
+   * Formats a YYYY-MM-DD calendar date as "7 Dekabr 2026" / "7 December 2026" in the selected language.
+   * The date is read as noon UTC with a UTC+0 zone, so the calendar day never shifts.
+   */
   formatDisplayDate(dateStr) {
-    if (!dateStr) return '';
-    const parts = dateStr.split('-');
-    if (parts.length !== 3) return dateStr;
-    const months = [
-      'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'İyun',
-      'İyul', 'Avqust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'
-    ];
-    const day = parseInt(parts[2], 10);
-    const monthIndex = parseInt(parts[1], 10) - 1;
-    const month = months[monthIndex] || parts[1];
-    const year = parts[0];
-    return `${day} ${month} ${year}`;
+    if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return dateStr || '';
+    return formatDateInTimeZone(`${dateStr}T12:00:00Z`, 'UTC', i18n.getLanguage());
+  }
+
+  formatFlightCount(count) {
+    return count === 1 ? i18n.t('flights.countOne') : i18n.tf('flights.countMany', { count });
   }
 
   formatDuration(totalMinutes) {
     const hours = Math.floor(totalMinutes / 60);
     const mins = totalMinutes % 60;
-    if (hours === 0) return `${mins} dəq`;
-    if (mins === 0) return `${hours} saat`;
-    return `${hours}s ${mins}d`;
+    if (hours === 0) return i18n.tf('flights.durationMinutes', { m: mins });
+    if (mins === 0) return i18n.tf('flights.durationHours', { h: hours });
+    return i18n.tf('popular.duration', { h: hours, m: mins });
   }
 
   getDefaultDate() {
