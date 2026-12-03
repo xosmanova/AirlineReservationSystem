@@ -3,6 +3,7 @@ using AirlineReservation.Application.Contracts.Persistence;
 using AirlineReservation.Application.DTOs.Dashboard;
 using AirlineReservation.Domain.Entities;
 using AirlineReservation.Domain.Enums;
+using AirlineReservation.Domain.Specifications;
 using AirlineReservation.Infrastructure.Context;
 using Microsoft.EntityFrameworkCore;
 
@@ -115,6 +116,42 @@ public class BookingRepository : GenericRepository<Booking>, IBookingRepository
     {
         var normalizedPnr = pnrCode.Trim().ToUpper();
         return await _dbSet.AnyAsync(b => b.PnrCode.ToUpper() == normalizedPnr, cancellationToken);
+    }
+
+    public async Task<ActivePassportFlightConflict?> FindConflictingActiveTicketAsync(
+        int targetFlightId,
+        IReadOnlyCollection<string> normalizedPassports,
+        DateTime windowStartUtc,
+        DateTime windowEndUtc,
+        CancellationToken cancellationToken = default)
+    {
+        if (normalizedPassports.Count == 0)
+        {
+            return null;
+        }
+
+        // Database-side TOP(1) / EXISTS projection without materializing Ticket entities.
+        // Reuses TicketSpecifications.IsActive and restricts bookings to Confirmed or Completed.
+        return await _context.Tickets
+            .AsNoTracking()
+            .Where(TicketSpecifications.IsActive)
+            .Where(t =>
+                t.Booking.Status == BookingStatus.Confirmed ||
+                t.Booking.Status == BookingStatus.Completed)
+            .Where(t => t.Passenger != null && normalizedPassports.Contains(
+                t.Passenger.PassportNumber
+                    .Trim()
+                    .Replace(" ", string.Empty)
+                    .Replace("-", string.Empty)
+                    .ToUpper()))
+            .Where(t => t.Flight != null && (
+                t.FlightId == targetFlightId ||
+                (t.Flight.DepartureTimeUtc < windowEndUtc && windowStartUtc < t.Flight.ArrivalTimeUtc)))
+            .Select(t => new ActivePassportFlightConflict(
+                t.Passenger.PassportNumber,
+                t.Flight.FlightNumber,
+                t.Flight.DepartureTimeUtc))
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task<int> CancelBookingAtomicAsync(

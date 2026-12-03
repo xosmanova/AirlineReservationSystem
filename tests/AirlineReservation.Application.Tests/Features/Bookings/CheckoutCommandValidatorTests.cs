@@ -467,4 +467,66 @@ public class CheckoutCommandValidatorTests
         Assert.False(resExpiry.IsValid);
         Assert.Contains(resExpiry.Errors, e => e.PropertyName.Contains("ExpiryMonthYear"));
     }
+
+    [Fact]
+    public void Validate_DuplicatePassportInSameBooking_ShouldFail()
+    {
+        var command = CreateValidCommand();
+        command.Passengers.Add(new CheckoutPassengerDto
+        {
+            FirstName = "Nərgiz",
+            LastName = "Məmmədova",
+            PassportNumber = "AZE123456",
+            DateOfBirth = new DateTime(1996, 6, 21),
+            SeatId = 11
+        });
+
+        var result = _validator.Validate(command);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(
+            result.Errors,
+            e => e.ErrorMessage == "Eyni şəxsiyyət vəsiqəsi ilə bir rezervasiyada birdən çox yer seçilə bilməz.");
+    }
+
+    [Fact]
+    public void Validate_DuplicatePassportWithCaseSpacesAndHyphens_ShouldFail()
+    {
+        var command = CreateValidCommand();
+        command.Passengers[0].PassportNumber = "AZE123456";
+        command.Passengers.Add(new CheckoutPassengerDto
+        {
+            FirstName = "Nərgiz",
+            LastName = "Məmmədova",
+            PassportNumber = "  aze 123-456 ",
+            DateOfBirth = new DateTime(1996, 6, 21),
+            SeatId = 11
+        });
+
+        var result = _validator.Validate(command);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(
+            result.Errors,
+            e => e.ErrorMessage == "Eyni şəxsiyyət vəsiqəsi ilə bir rezervasiyada birdən çox yer seçilə bilməz.");
+    }
+
+    [Fact]
+    public void Validate_DistinctPassportsInSameBooking_ShouldPass()
+    {
+        var command = CreateValidCommand();
+        command.Passengers[0].PassportNumber = "AZE123456";
+        command.Passengers.Add(new CheckoutPassengerDto
+        {
+            FirstName = "Nərgiz",
+            LastName = "Məmmədova",
+            PassportNumber = "aze-654 321",
+            DateOfBirth = new DateTime(1996, 6, 21),
+            SeatId = 11
+        });
+
+        var result = _validator.Validate(command);
+
+        Assert.True(result.IsValid, string.Join(", ", result.Errors.Select(e => e.ErrorMessage)));
+    }
 }

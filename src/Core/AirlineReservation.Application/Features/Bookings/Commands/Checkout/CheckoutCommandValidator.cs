@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
+using AirlineReservation.Application.Common.Helpers;
 using AirlineReservation.Application.Common.Interfaces;
+using AirlineReservation.Application.DTOs.Booking;
 using AirlineReservation.Application.DTOs.Passenger;
 using AirlineReservation.Application.Validators;
 using FluentValidation;
@@ -39,7 +41,9 @@ public class CheckoutCommandValidator : AbstractValidator<CheckoutCommand>
                 var seatIds = passengers.Select(p => p.SeatId).ToList();
                 return seatIds.Distinct().Count() == seatIds.Count;
             })
-            .WithMessage("Each passenger must have a unique seat. Duplicate seat selection is not allowed.");
+            .WithMessage("Each passenger must have a unique seat. Duplicate seat selection is not allowed.")
+            .Must(HasUniqueNormalizedPassports)
+            .WithMessage("Eyni şəxsiyyət vəsiqəsi ilə bir rezervasiyada birdən çox yer seçilə bilməz.");
 
         // Reuse PassengerValidator for every passenger to ensure identical name, passport, DOB, and seat rules
         RuleForEach(x => x.Passengers).Custom((passenger, context) =>
@@ -134,6 +138,25 @@ public class CheckoutCommandValidator : AbstractValidator<CheckoutCommand>
             RuleFor(x => x.ExpectedTotalAmount!.Value)
                 .GreaterThan(0).WithMessage("Expected total amount must be greater than zero.");
         });
+    }
+
+    private static bool HasUniqueNormalizedPassports(IList<CheckoutPassengerDto> passengers)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var passenger in passengers)
+        {
+            if (passenger == null) continue;
+
+            var normalized = PassportNumberHelper.Normalize(passenger.PassportNumber);
+            if (string.IsNullOrEmpty(normalized)) continue;
+
+            if (!seen.Add(normalized))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static bool IsExpiryValid(string expiry, IBusinessTime businessTime)
