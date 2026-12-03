@@ -659,14 +659,28 @@
     const voiceTranscript = document.getElementById('voice-transcript');
     const btnVoiceCancel = document.getElementById('btn-voice-cancel');
 
+    // Warns and highlights the input instead of searching a route the user did not ask for
+    function warnCityNotRecognized() {
+      toast.warning(i18n.t('voice.cityNotRecognized'), i18n.t('voice.cityNotRecognizedTitle'));
+      if (heroVoiceInput) {
+        heroVoiceInput.style.boxShadow = '0 0 0 3px #f59e0b';
+        setTimeout(() => { heroVoiceInput.style.boxShadow = ''; }, 3000);
+      }
+    }
+
     function executeSearchFromQuery(query) {
       if (!query || !query.trim()) {
-        // Fallback default: Baku -> Istanbul
-        window.location.href = `flights.html?departureAirportId=1&arrivalAirportId=2&originCode=GYD&destCode=IST&departureDate=${getTomorrowStr()}&passengersCount=1&tripType=oneway`;
+        warnCityNotRecognized();
         return;
       }
 
       const parsed = parseVoiceSearchQuery(query);
+
+      // Both cities must be recognized; never fall back to a default Baku -> Istanbul search
+      if (!parsed.origin || !parsed.destination) {
+        warnCityNotRecognized();
+        return;
+      }
 
       // Check same city validation (baki-baki ede bilməyək)
       if (parsed.origin && parsed.destination && (parsed.origin.id === parsed.destination.id || (parsed.origin.city && parsed.destination.city && parsed.origin.city.toLowerCase() === parsed.destination.city.toLowerCase()))) {
@@ -686,10 +700,10 @@
                       lower.includes('round trip') || lower.includes('two way');
       const trip = isRound ? 'roundtrip' : 'oneway';
 
-      const originId = parsed.origin ? parsed.origin.id : 1;
-      const originCode = parsed.origin ? parsed.origin.iataCode : 'GYD';
-      const destId = parsed.destination ? parsed.destination.id : 2;
-      const destCode = parsed.destination ? parsed.destination.iataCode : 'IST';
+      const originId = parsed.origin.id;
+      const originCode = parsed.origin.iataCode;
+      const destId = parsed.destination.id;
+      const destCode = parsed.destination.iataCode;
       const depDate = parsed.date || getTomorrowStr();
       const passengers = parsed.passengers || 1;
 
@@ -712,7 +726,7 @@
         params.set('returnDate', `${y}-${m}-${d}`);
       }
 
-      toast.success(`Axtarışa keçid edilir: ${parsed.origin?.city || 'Bakı'} ➔ ${parsed.destination?.city || 'İstanbul'}`, 'SkyReserve');
+      toast.success(`Axtarışa keçid edilir: ${parsed.origin.city} ➔ ${parsed.destination.city}`, 'SkyReserve');
       setTimeout(() => {
         window.location.href = `flights.html?${params.toString()}`;
       }, 500);
