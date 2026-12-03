@@ -269,10 +269,10 @@ class CheckoutApp {
     }
   }
 
-  enrichHeldSeats() {
-    this.heldSeatsList = [];
-    let total = 0;
-
+  /**
+   * Seat id -> seat from the seat map response (prices there come from the backend PricingService).
+   */
+  buildSeatLookup() {
     const seatsMap = new Map();
     if (this.seatMapData && this.seatMapData.rows) {
       this.seatMapData.rows.forEach((row) => {
@@ -281,6 +281,14 @@ class CheckoutApp {
         });
       });
     }
+    return seatsMap;
+  }
+
+  enrichHeldSeats() {
+    this.heldSeatsList = [];
+    let total = 0;
+
+    const seatsMap = this.buildSeatLookup();
 
     this.myHolds.heldSeats.forEach((item) => {
       const fullSeat = seatsMap.get(item.seatId);
@@ -298,6 +306,33 @@ class CheckoutApp {
     });
 
     this.expectedTotalAmount = parseFloat(total.toFixed(2));
+  }
+
+  /**
+   * After a 409 PriceChanged: reloads only the seat prices from the backend seat map and recomputes
+   * the total with the passenger's baggage, meal and promo choices. Passenger forms, contact and
+   * card fields stay as they are. Returns the new total, or null when the prices could not be loaded.
+   */
+  async refreshSeatPrices() {
+    try {
+      this.seatMapData = await http.get(API_CONFIG.ENDPOINTS.SEAT_MAP(this.flightId));
+    } catch (err) {
+      console.error('Failed to refresh seat prices:', err);
+      return null;
+    }
+
+    const seatsMap = this.buildSeatLookup();
+    this.heldSeatsList.forEach((seat) => {
+      const fresh = seatsMap.get(seat.seatId);
+      if (fresh && typeof fresh.price === 'number') {
+        seat.price = fresh.price;
+      }
+    });
+
+    // Seat rows in the summary only; recalculateTotalWithAncillaries then sets the total and pay button
+    this.renderOrderSummary();
+    this.recalculateTotalWithAncillaries();
+    return this.expectedTotalAmount;
   }
 
   renderHeaderSummary() {
@@ -889,7 +924,21 @@ class CheckoutApp {
       console.error('Checkout failed:', err);
       const status = err.statusCode ?? err.status;
 
-      if (status === 409) {
+      const isPriceChanged = typeof err.message === 'string' && err.message.startsWith('PriceChanged');
+
+      if (status === 409 && isPriceChanged) {
+        // Keep everything the user typed; only the seat prices and the total are refreshed
+        const newTotal = await this.refreshSeatPrices();
+        if (newTotal === null) {
+          this.showPaymentError('Uçuşun bilet qiyməti dəyişdi, lakin yeni qiymət yüklənmədi. Zəhmət olmasa səhifəni yeniləyin.', 'Qiymət Dəyişikliyi');
+        } else {
+          toast.error(`Bilet qiyməti dəyişdi. Yeni məbləğ: ${newTotal.toFixed(2)} ₼`);
+          this.showPaymentError(
+            `Uçuşun bilet qiyməti dəyişdi. Yeni məbləğ: ${newTotal.toFixed(2)} ₼. Məlumatlarınız saxlanılıb, məbləği yoxlayıb ödənişi yenidən təsdiqləyin.`,
+            'Qiymət Dəyişikliyi'
+          );
+        }
+      } else if (status === 409) {
         toast.error(err.message || 'Rezervasiyanın vaxtı bitib və ya qiymət dəyişib.');
         if (err.message && (err.message.toLowerCase().includes('hold') || err.message.toLowerCase().includes('expired'))) {
           this.showFatalError(
@@ -897,9 +946,6 @@ class CheckoutApp {
             `seatmap.html?flightId=${this.flightId}&passengers=${this.passengersCount}`,
             'Oturacaq seçiminə qayıt'
           );
-        } else if (err.message && err.message.toLowerCase().includes('price')) {
-          this.showPaymentError('Uçuşun bilet qiyməti dəyişdi. Məlumatlar yenilənir...', 'Qiymət Dəyişikliyi');
-          setTimeout(() => this.loadCheckoutData(), 2000);
         } else {
           this.showPaymentError(err.message || 'Münaqişə baş verdi. Zəhmət olmasa təkrar cəhd edin.', i18n.t('checkout.conflictTitle'));
         }
