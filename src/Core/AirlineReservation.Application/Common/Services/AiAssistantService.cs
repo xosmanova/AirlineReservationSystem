@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using AirlineReservation.Application.Common.Constants;
 using AirlineReservation.Application.Common.Interfaces;
 using AirlineReservation.Application.Contracts.Persistence;
 using AirlineReservation.Application.DTOs.Ai;
@@ -92,14 +93,15 @@ public class AiAssistantService : IAiAssistantService
             return new AiChatResponseDto
             {
                 Category = "Baggage",
-                ActionUrl = "faq.html#baggage",
-                ActionTitle = isEnglish ? "View Baggage Policies" : "Baqaj Qaydalarına Bax",
+                ActionUrl = "flights.html",
+                ActionTitle = isEnglish ? "Search Flights" : "Uçuşları Axtar",
+                // Same options and fees as checkout (AncillaryPricing is the single source)
                 Answer = isEnglish
-                    ? "On SkyReserve flights, every passenger is entitled to 1 complimentary cabin bag up to 8 kg (55x40x23 cm). Standard checked baggage is 23 kg for Economy and 32 kg for Business class. Extra weight allowance can be pre-booked during checkout starting from 25 AZN."
-                    : "SkyReserve reyslərində hər sərnişin üçün 1 ədəd 8 kq-lıq əl yükü (55x40x23 sm) pulsuzdur. Qeydiyyatdan keçən standart baqaj 23 kq (Ekonom sinif) və 32 kq (Biznes sinif) təşkil edir. Əlavə baqaj çəkisini bilet sifarişi zamanı 25 ₼-dən başlayan sərfəli qiymətlərlə əlavə edə bilərsiniz.",
+                    ? $"Every ticket includes standard checked baggage (20 kg). During checkout you can add extra baggage for each passenger: +20 kg for {FormatFee(AncillaryPricing.Heavy20BaggageFee)} AZN or +32 kg for {FormatFee(AncillaryPricing.Heavy32BaggageFee)} AZN."
+                    : $"Hər biletə standart qeydiyyat baqajı (20 kq) daxildir. Bilet alarkən hər sərnişin üçün əlavə baqaj seçə bilərsiniz: +20 kq — {FormatFee(AncillaryPricing.Heavy20BaggageFee)} ₼, +32 kq — {FormatFee(AncillaryPricing.Heavy32BaggageFee)} ₼.",
                 SuggestedQuestions = isEnglish
-                    ? ["Can I carry a laptop bag?", "How much does extra baggage cost?", "What items are prohibited?"]
-                    : ["Noutbuk çantasını salona apara bilərəm?", "Əlavə baqaj qiyməti nə qədərdir?", "Bileti necə ləğv edə bilərəm?"]
+                    ? ["What meal options are there?", "How does cancellation refund work?", "How does the 10-minute seat hold work?"]
+                    : ["Hansı yeməklər var?", "Bileti necə ləğv edə bilərəm?", "10 dəqiqəlik oturacaq kilidi necə işləyir?"]
             };
         }
 
@@ -180,8 +182,8 @@ public class AiAssistantService : IAiAssistantService
                 ActionUrl = "flights.html",
                 ActionTitle = isEnglish ? "Search Flights" : "Uçuşlara Bax",
                 Answer = isEnglish
-                    ? "All international flights include complimentary premium coffee, tea, and refreshments. You can customize your dining preferences by choosing Gourmet Standard, Hot Breakfast, or Vegan/Vegetarian meal sets during booking."
-                    : "Bütün beynəlxalq reyslərimizdə isti və soyuq içkilər pulsuzdur. Bilet sifarişi zamanı zövqünüzə uyğun olaraq Lüks Standart menyu, İsti Səhər yeməyi və ya Vegetarian/Vegan menyusu sifariş edə bilərsiniz.",
+                    ? $"During checkout you can choose a meal for each passenger: standard snack (free), hot breakfast ({FormatFee(AncillaryPricing.BreakfastMealFee)} AZN), vegetarian menu ({FormatFee(AncillaryPricing.VegetarianMealFee)} AZN) or halal menu ({FormatFee(AncillaryPricing.HalalMealFee)} AZN)."
+                    : $"Bilet alarkən hər sərnişin üçün yemək seçə bilərsiniz: standart qəlyanaltı (pulsuz), isti səhər yeməyi ({FormatFee(AncillaryPricing.BreakfastMealFee)} ₼), vegetarian menyu ({FormatFee(AncillaryPricing.VegetarianMealFee)} ₼) və ya halal menyu ({FormatFee(AncillaryPricing.HalalMealFee)} ₼).",
                 SuggestedQuestions = isEnglish
                     ? ["Is special meal free of charge?", "What are the baggage allowances?", "How to track flight?"]
                     : ["Xüsusi yemək üçün əlavə ödəniş varmı?", "Baqaj qaydaları nələrdir?", "Uçuşu canlı necə izləyim?"]
@@ -283,6 +285,8 @@ public class AiAssistantService : IAiAssistantService
                 : ["Baqaj qaydaları nələrdir?", "Bileti ləğv etsəm pul necə qayıdır?", "10 dəqiqəlik oturacaq kilidi necə işləyir?"]
         };
     }
+
+    private static string FormatFee(decimal fee) => fee.ToString("0.##", CultureInfo.InvariantCulture);
 
     private async Task<(IReadOnlyCollection<int>? DepartureIds, IReadOnlyCollection<int>? ArrivalIds)> ExtractRouteAirportIdsAsync(
         string normalizedText,

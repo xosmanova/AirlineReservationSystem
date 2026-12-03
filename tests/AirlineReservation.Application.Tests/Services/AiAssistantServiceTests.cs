@@ -336,6 +336,52 @@ public class AiAssistantServiceTests
     }
 
     [Theory]
+    [InlineData("az", "20 kq", "+20 kq — 25 ₼", "+32 kq — 45 ₼")]
+    [InlineData("en", "20 kg", "+20 kg for 25 AZN", "+32 kg for 45 AZN")]
+    public async Task ProcessQueryAsync_Baggage_MatchesCheckoutOptionsAndFees(string lang, string included, string heavy20, string heavy32)
+    {
+        var response = await _sut.ProcessQueryAsync(lang == "en" ? "baggage allowance" : "baqaj qaydaları", lang);
+
+        Assert.Equal("Baggage", response.Category);
+        Assert.Contains(included, response.Answer);
+        Assert.Contains(heavy20, response.Answer);
+        Assert.Contains(heavy32, response.Answer);
+        Assert.DoesNotContain("23 k", response.Answer);
+        Assert.DoesNotContain("8 k", response.Answer);
+    }
+
+    [Theory]
+    [InlineData("az", "isti səhər yeməyi (15 ₼)", "vegetarian menyu (18 ₼)", "halal menyu (15 ₼)")]
+    [InlineData("en", "hot breakfast (15 AZN)", "vegetarian menu (18 AZN)", "halal menu (15 AZN)")]
+    public async Task ProcessQueryAsync_Meals_MatchesCheckoutOptionsAndFees(string lang, string breakfast, string vegetarian, string halal)
+    {
+        var response = await _sut.ProcessQueryAsync(lang == "en" ? "meal options" : "yemək seçimləri", lang);
+
+        Assert.Equal("Meals", response.Category);
+        Assert.Contains(breakfast, response.Answer);
+        Assert.Contains(vegetarian, response.Answer);
+        Assert.Contains(halal, response.Answer);
+        Assert.DoesNotContain("Vegan", response.Answer, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Gourmet", response.Answer, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("baqaj qaydaları", "az")]
+    [InlineData("baggage allowance", "en")]
+    [InlineData("yemək seçimləri", "az")]
+    [InlineData("meal options", "en")]
+    public async Task ProcessQueryAsync_BaggageAndMealSuggestions_LeadToAnsweredTopics(string message, string lang)
+    {
+        var response = await _sut.ProcessQueryAsync(message, lang);
+
+        foreach (var suggestion in response.SuggestedQuestions)
+        {
+            var followUp = await _sut.ProcessQueryAsync(suggestion, lang);
+            Assert.NotEqual("General", followUp.Category);
+        }
+    }
+
+    [Theory]
     [InlineData("baqajın qiyməti nə qədərdir", "az", "Baggage")]
     [InlineData("yeməyin qiyməti", "az", "Meals")]
     [InlineData("extra baggage price", "en", "Baggage")]
