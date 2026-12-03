@@ -40,6 +40,9 @@ public static class ApplicationServiceRegistration
         // Register ITrackingService for real-time flight position and great-circle telemetry calculations
         services.AddSingleton<ITrackingService, TrackingService>();
 
+        // Register ICheapestFlightFinder (shared by the assistant and the popular route prices query)
+        services.AddScoped<ICheapestFlightFinder, CheapestFlightFinder>();
+
         // Register IAiAssistantService for bilingual intelligent FAQ and concierge assistant
         services.AddScoped<IAiAssistantService, AiAssistantService>();
 

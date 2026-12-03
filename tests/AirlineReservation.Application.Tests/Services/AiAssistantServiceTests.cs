@@ -26,7 +26,11 @@ public class AiAssistantServiceTests
     {
         _businessTime = new BusinessTimeService(_clock, TimeZoneHelper.ResolveTimeZone("Asia/Baku"));
         var uow = new FakeUnitOfWork(_flightRepository, _airportRepository);
-        _sut = new AiAssistantService(uow, _businessTime, new PricingService(new PricingSettings(), _clock), _clock);
+        _sut = new AiAssistantService(
+            uow,
+            _businessTime,
+            new CheapestFlightFinder(uow, new PricingService(new PricingSettings(), _clock)),
+            _clock);
     }
 
     [Theory]

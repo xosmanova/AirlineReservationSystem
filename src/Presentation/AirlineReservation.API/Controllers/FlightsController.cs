@@ -15,6 +15,7 @@ using AirlineReservation.Application.Features.Flights.Queries.GetFlightRoutes;
 using AirlineReservation.Application.Features.Flights.Queries.GetFlightById;
 using AirlineReservation.Application.Features.Flights.Queries.GetFlightCateringReport;
 using AirlineReservation.Application.Features.Flights.Queries.GetFlightSeatMap;
+using AirlineReservation.Application.Features.Flights.Queries.GetRouteStartingPrices;
 using AirlineReservation.Application.Features.Flights.Queries.SearchFlights;
 using AirlineReservation.Application.Features.Seats.Commands.BlockFlightSeat;
 using AirlineReservation.Application.Features.Seats.Commands.CreateSeatHold;
@@ -53,6 +54,19 @@ public class FlightsController : BaseApiController
     public async Task<IActionResult> GetRoutes()
     {
         var result = await Mediator.Send(new GetFlightRoutesQuery());
+        return StatusCode(result.StatusCode, result);
+    }
+
+    /// <summary>
+    /// Starting prices of the cheapest upcoming flights from one airport to several destinations
+    /// (e.g. ?from=GYD&amp;to=IST,DXB). Destinations without an upcoming flight are left out.
+    /// </summary>
+    [HttpGet("route-prices")]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<RouteStartingPriceDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetRouteStartingPrices([FromQuery] string? from, [FromQuery] string? to)
+    {
+        var result = await Mediator.Send(new GetRouteStartingPricesQuery(from ?? string.Empty, to ?? string.Empty));
         return StatusCode(result.StatusCode, result);
     }
 

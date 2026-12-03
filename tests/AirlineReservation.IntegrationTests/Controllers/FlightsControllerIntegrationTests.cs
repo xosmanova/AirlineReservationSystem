@@ -645,4 +645,43 @@ public class FlightsControllerIntegrationTests : IClassFixture<CustomWebApplicat
         var notFoundResp = await adminClient.GetAsync("/api/v1/flights/999999/catering");
         Assert.Equal(HttpStatusCode.NotFound, notFoundResp.StatusCode);
     }
+
+    [Fact]
+    public async Task RoutePrices_ReturnsCheapestUpcomingFlightPerDestination_AndSkipsRoutesWithoutFlights()
+    {
+        var previousNow = _factory.Clock.GetUtcNow();
+        _factory.Clock.SetUtcNow(new DateTimeOffset(2026, 11, 10, 0, 0, 0, TimeSpan.Zero));
+        try
+        {
+            // GYD -> IST has scheduled flights at 08:00Z (cheapest BasePrice 150, J2-101, 1 free seat);
+            // GYD -> SAW has none
+            var response = await _client.GetAsync("/api/v1/flights/route-prices?from=GYD&to=IST,SAW");
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var result = await response.Content.ReadFromJsonAsync<ApiResponse<List<RouteStartingPriceDto>>>(JsonOptions);
+            Assert.NotNull(result);
+            Assert.True(result.Success);
+
+            var ist = Assert.Single(result.Data!);
+            Assert.Equal("GYD", ist.DepartureAirportIata);
+            Assert.Equal("IST", ist.ArrivalAirportIata);
+            Assert.Equal(_factory.TestFlight1Id, ist.FlightId);
+            // Departure within the 3-day last-minute window: 150 x 1.2
+            Assert.Equal(180m, ist.StartingPrice);
+            Assert.Equal(180, ist.DurationMinutes);
+            Assert.Equal(0, ist.Stops);
+        }
+        finally
+        {
+            _factory.Clock.SetUtcNow(previousNow);
+        }
+    }
+
+    [Fact]
+    public async Task RoutePrices_InvalidAirportCode_ReturnsBadRequest()
+    {
+        var response = await _client.GetAsync("/api/v1/flights/route-prices?from=GYD&to=ISTANBUL");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
 }
