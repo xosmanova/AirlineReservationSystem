@@ -345,7 +345,7 @@ class FlightResultsApp {
           : `${totalCount} reys tapıldı`;
       }
 
-      const prices = items.map(f => f.economyPrice || f.basePrice || 0).filter(p => p > 0);
+      const prices = items.map(f => f.startingPrice ?? f.basePrice ?? 0).filter(p => p > 0);
       const minPrice = prices.length ? Math.min(...prices) : 0;
       this.lastAnnouncement = minPrice > 0
         ? `${totalCount} uçuş tapıldı. Ən ucuz bilet ${Math.round(minPrice)} manatdır.`
@@ -450,15 +450,17 @@ class FlightResultsApp {
       ? `<div class="seats-warning">⚠️ Yalnız ${seatsLeft} yer qalıb!</div>`
       : `<div class="price-subtext" style="margin-bottom: var(--space-2);">${seatsLeft} yer mövcuddur</div>`;
 
-    const singlePrice = flight.basePrice || 0;
+    // Lowest seat price computed by the backend PricingService (standard economy seat,
+    // last-minute demand included); the seat map adds window/aisle fees and class multipliers
+    const singlePrice = flight.startingPrice ?? flight.basePrice ?? 0;
     const totalPrice = singlePrice * this.state.passengersCount;
     const priceDisplay = this.state.passengersCount > 1
       ? `${totalPrice.toFixed(2)} ₼`
       : `${singlePrice.toFixed(2)} ₼`;
 
     const priceSubtext = this.state.passengersCount > 1
-      ? `${singlePrice.toFixed(2)} ₼ × ${this.state.passengersCount} sərnişin`
-      : 'adam başına';
+      ? `ən aşağı: ${singlePrice.toFixed(2)} ₼ × ${this.state.passengersCount} sərnişin`
+      : 'ən aşağı qiymət, adam başına';
 
     const segmentBadgeHtml = segmentLabel
       ? `<span style="background: ${segmentLabel.includes('Gediş') ? '#e0f2fe' : '#dcfce7'}; color: ${segmentLabel.includes('Gediş') ? '#0284c7' : '#15803d'}; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 9999px; margin-left: 8px;">${segmentLabel}</span>`
