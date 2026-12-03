@@ -204,10 +204,12 @@ export class SkyAssistantComponent {
     el.className = 'sky-msg is-assistant';
 
     let actionHtml = '';
-    if (data.actionUrl && data.actionTitle) {
+    // Only relative links (e.g. "faq.html#hold"): any ":" means a scheme (javascript:, https:, also
+    // "java<tab>script:" since browsers strip tabs), so such a link is not rendered
+    if (data.actionUrl && data.actionTitle && !String(data.actionUrl).includes(':')) {
       actionHtml = `
         <div class="sky-msg-action">
-          <a href="${data.actionUrl}" class="sky-msg-action-btn">
+          <a href="${escapeHtml(data.actionUrl)}" class="sky-msg-action-btn">
             <span>🔗</span>
             <span>${escapeHtml(data.actionTitle)}</span>
           </a>

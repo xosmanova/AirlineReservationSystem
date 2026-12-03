@@ -369,7 +369,7 @@ class FlightResultsApp {
       const outBanner = document.createElement('div');
       outBanner.style.cssText = 'display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; padding:12px 18px; background:linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border:1px solid #bae6fd; border-radius:12px;';
       outBanner.innerHTML = `
-        <span style="font-weight:700; color:#0369a1; font-size:15px;">🛫 1. Gediş Uçuşu: ${origin?.city || 'Bakı'} ➔ ${dest?.city || 'İstanbul'} (${this.formatDisplayDate(this.state.departureDate)})</span>
+        <span style="font-weight:700; color:#0369a1; font-size:15px;">🛫 1. Gediş Uçuşu: ${escapeHtml(origin?.city || 'Bakı')} ➔ ${escapeHtml(dest?.city || 'İstanbul')} (${escapeHtml(this.formatDisplayDate(this.state.departureDate))})</span>
         <span style="font-size:12.5px; color:#0284c7; font-weight:700; background:#ffffff; padding:2px 10px; border-radius:9999px;">${items.length} reys</span>
       `;
       this.resultsContainer.appendChild(outBanner);
@@ -391,7 +391,7 @@ class FlightResultsApp {
       const retBanner = document.createElement('div');
       retBanner.style.cssText = 'display:flex; align-items:center; justify-content:space-between; margin:28px 0 14px; padding:12px 18px; background:linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); border:1px solid #a7f3d0; border-radius:12px;';
       retBanner.innerHTML = `
-        <span style="font-weight:700; color:#047857; font-size:15px;">🛬 2. Qayıdış Uçuşu: ${dest?.city || 'İstanbul'} ➔ ${origin?.city || 'Bakı'} (${this.formatDisplayDate(this.state.returnDate || this.state.departureDate)})</span>
+        <span style="font-weight:700; color:#047857; font-size:15px;">🛬 2. Qayıdış Uçuşu: ${escapeHtml(dest?.city || 'İstanbul')} ➔ ${escapeHtml(origin?.city || 'Bakı')} (${escapeHtml(this.formatDisplayDate(this.state.returnDate || this.state.departureDate))})</span>
         <span style="font-size:12.5px; color:#059669; font-weight:700; background:#ffffff; padding:2px 10px; border-radius:9999px;">${returnItems.length} reys</span>
       `;
       this.resultsContainer.appendChild(retBanner);

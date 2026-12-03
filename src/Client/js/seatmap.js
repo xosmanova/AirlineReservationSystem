@@ -14,6 +14,16 @@ import {
   getTimeZoneNoteInline
 } from './utils/timezone.js';
 
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 class SeatMapApp {
   constructor() {
     this.urlParams = new URLSearchParams(window.location.search);
@@ -273,7 +283,7 @@ class SeatMapApp {
           btn.setAttribute('aria-label', `Oturacaq ${seatNumber}, ${classAz} sinif, Məşğul yer (${occLabel})`);
           btn.innerHTML = `
             <span class="seat-occupant-icon" aria-hidden="true">${occIcon}</span>
-            <span class="seat-tooltip" role="tooltip">${seatNumber} • ${occLabel} • ${classAz}</span>
+            <span class="seat-tooltip" role="tooltip">${escapeHtml(seatNumber)} • ${escapeHtml(occLabel)} • ${classAz}</span>
           `;
         } else if (statusStr === 'Held') {
           if (this.selectedSeats.has(seatId)) {
@@ -323,8 +333,8 @@ class SeatMapApp {
     if (btn.querySelector('.seat-number-label')) return;
 
     btn.innerHTML = `
-      <span class="seat-number-label">${seatNumber}</span>
-      <span class="seat-tooltip" role="tooltip">${seatNumber} • ${classAz} • ${price.toFixed(2)} ₼</span>
+      <span class="seat-number-label">${escapeHtml(seatNumber)}</span>
+      <span class="seat-tooltip" role="tooltip">${escapeHtml(seatNumber)} • ${classAz} • ${price.toFixed(2)} ₼</span>
     `;
   }
 
@@ -765,12 +775,12 @@ class SeatMapApp {
     if (isOccupied) {
       btn.innerHTML = `
         <span class="seat-occupant-icon" aria-hidden="true">${occupantIcon}</span>
-        <span class="seat-tooltip" role="tooltip">${seat.seatNumber} • ${occupantLabel} • ${classAz}</span>
+        <span class="seat-tooltip" role="tooltip">${escapeHtml(seat.seatNumber)} • ${escapeHtml(occupantLabel)} • ${classAz}</span>
       `;
     } else {
       btn.innerHTML = `
-        <span class="seat-number-label">${seat.seatNumber}</span>
-        <span class="seat-tooltip" role="tooltip">${seat.seatNumber} • ${classAz} • ${seat.price.toFixed(2)} ₼</span>
+        <span class="seat-number-label">${escapeHtml(seat.seatNumber)}</span>
+        <span class="seat-tooltip" role="tooltip">${escapeHtml(seat.seatNumber)} • ${classAz} • ${seat.price.toFixed(2)} ₼</span>
       `;
     }
 
@@ -849,7 +859,7 @@ class SeatMapApp {
 
           pill.innerHTML = `
             <div style="display: flex; align-items: center; gap: var(--space-2);">
-              <span class="selected-seat-id">${seat.seatNumber}</span>
+              <span class="selected-seat-id">${escapeHtml(seat.seatNumber)}</span>
               <span class="badge ${isBiz ? 'badge-warning' : 'badge-subtle'}" style="font-size: 10px; padding: 2px 6px;">
                 ${classAz}
               </span>
@@ -860,7 +870,7 @@ class SeatMapApp {
                 type="button"
                 class="selected-seat-remove"
                 data-seat-id="${seat.id}"
-                aria-label="Oturacaq ${seat.seatNumber} seçimini ləğv et"
+                aria-label="Oturacaq ${escapeHtml(seat.seatNumber)} seçimini ləğv et"
                 title="Seçimi ləğv et"
               >✕</button>
             </div>

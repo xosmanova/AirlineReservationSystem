@@ -190,7 +190,7 @@ function renderTelemetry(data, isInitial) {
   if (!depMarker) {
     const depIcon = L.divIcon({
       className: 'airport-marker-icon',
-      html: `<div class="airport-pin dep" title="${escapeHtml(data.departureAirportName)}">${data.departureAirportCode}</div>`,
+      html: `<div class="airport-pin dep" title="${escapeHtml(data.departureAirportName)}">${escapeHtml(data.departureAirportCode)}</div>`,
       iconSize: [36, 36],
       iconAnchor: [18, 18]
     });
@@ -202,7 +202,7 @@ function renderTelemetry(data, isInitial) {
   if (!arrMarker) {
     const arrIcon = L.divIcon({
       className: 'airport-marker-icon',
-      html: `<div class="airport-pin arr" title="${escapeHtml(data.arrivalAirportName)}">${data.arrivalAirportCode}</div>`,
+      html: `<div class="airport-pin arr" title="${escapeHtml(data.arrivalAirportName)}">${escapeHtml(data.arrivalAirportCode)}</div>`,
       iconSize: [36, 36],
       iconAnchor: [18, 18]
     });
