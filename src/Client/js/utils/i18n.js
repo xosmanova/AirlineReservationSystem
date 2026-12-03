@@ -30,7 +30,6 @@ export const translations = {
     'nav.voiceTitleMuted': 'Səsli köməkçi səssizdir (Aktiv etmək üçün klikləyin)',
 
     // Landing Hero
-    'hero.badge': '✈️ AZƏRBAYCANIN İLK SƏSLİ AVİASİYA SİSTEMİ',
     'hero.titlePrefix': 'Uçuşunuzu ',
     'hero.titleGradient': 'Səsinizlə',
     'hero.titleSuffix': ' Kəşf Edin',
@@ -293,7 +292,7 @@ export const translations = {
     'terms.m5.text': 'İstifadəçi "Biletlərim" bölməsi vasitəsilə uçuşa ən azı 24 saat qalmış biletini ləğv etmək hüququna malikdir. Ləğv edilmiş biletin məbləği 3–5 iş günü ərzində ödənişin edildiyi bank kartına tam geri qaytarılır. Uçuşa 24 saatdan az müddət qaldıqda ləğvetmə qaydaları müvafiq tarif sinfinə görə tənzimlənir.',
     'terms.m6.badge': 'Maddə 6',
     'terms.m6.title': 'Məxfilik və Fərdi Məlumatların Qorunması',
-    'terms.m6.text': 'SkyReserve İstifadəçinin fərdi məlumatlarını yalnız biletin rəsmiləşdirilməsi və PNR kodunun təqdim olunması məqsədilə toplayır. Fərdi məlumatlar üçüncü şəxslərə ötürülmür və "Fərdi məlumatlar haqqında" Azərbaycan Respublikasının Qanununa tam uyğun qorunur.',
+    'terms.m6.text': 'SkyReserve İstifadəçinin fərdi məlumatlarını yalnız biletin rəsmiləşdirilməsi və PNR kodunun təqdim olunması məqsədilə toplayır. Fərdi məlumatlar üçüncü şəxslərə ötürülmür. Bu, tədris (demo) layihəsidir: platforma "Fərdi məlumatlar haqqında" Azərbaycan Respublikasının Qanununa uyğunluq baxımından rəsmi yoxlamadan keçməyib.',
 
     // FAQ Items
     'faq.q1': 'Səsli axtarış necə işləyir?',
@@ -459,7 +458,6 @@ export const translations = {
     'nav.voiceTitleMuted': 'Voice Assistant is muted (Click to enable)',
 
     // Landing Hero
-    'hero.badge': "✈️ AZERBAIJAN'S FIRST VOICE-ENABLED AIRLINE SYSTEM",
     'hero.titlePrefix': 'Explore Flights with ',
     'hero.titleGradient': 'Your Voice',
     'hero.titleSuffix': '',
@@ -722,7 +720,7 @@ export const translations = {
     'terms.m5.text': 'Users have the right to cancel their ticket through the "My Trips" dashboard at least 24 hours prior to scheduled departure. Refunded amounts are returned in full to the original payment card within 3–5 business days. Cancellations within 24 hours of departure are subject to tariff class rules.',
     'terms.m6.badge': 'Clause 6',
     'terms.m6.title': 'Privacy & Personal Data Protection',
-    'terms.m6.text': 'SkyReserve collects personal information strictly for passenger ticketing and PNR generation. Personal data is never shared with third parties and is protected under national and international data privacy regulations.',
+    'terms.m6.text': 'SkyReserve collects personal information only to issue tickets and PNR codes. Personal data is not shared with third parties. This is an educational (demo) project: the platform has not been formally reviewed for compliance with data protection laws.',
 
     // FAQ Items
     'faq.q1': 'How does voice search work?',

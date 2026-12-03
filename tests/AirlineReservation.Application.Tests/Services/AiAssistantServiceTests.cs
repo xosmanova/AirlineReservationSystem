@@ -394,6 +394,18 @@ public class AiAssistantServiceTests
     }
 
     [Theory]
+    [InlineData("reysi canlı izləmək olar?", "az", "simulyasiyadır", "peyk koordinatları")]
+    [InlineData("Can I track a flight live?", "en", "simulated", "satellite coordinates")]
+    public async Task ProcessQueryAsync_Tracking_SaysPositionsAreSimulated(string message, string lang, string expected, string forbidden)
+    {
+        var response = await _sut.ProcessQueryAsync(message, lang);
+
+        Assert.Equal("Tracking", response.Category);
+        Assert.Contains(expected, response.Answer);
+        Assert.DoesNotContain(forbidden, response.Answer);
+    }
+
+    [Theory]
     [InlineData("baqajın qiyməti nə qədərdir", "az", "Baggage")]
     [InlineData("yeməyin qiyməti", "az", "Meals")]
     [InlineData("extra baggage price", "en", "Baggage")]

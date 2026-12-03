@@ -131,8 +131,8 @@ public class AiAssistantService : IAiAssistantService
                 ActionUrl = "tracking.html",
                 ActionTitle = isEnglish ? "Open Live Flight Map" : "Canlı Xəritəni Aç",
                 Answer = isEnglish
-                    ? "You can track active flights in real time on our interactive Leaflet radar map. We calculate spherical Great Circle arc trajectories, current coordinates, speed (860 km/h), cruise altitude (10,500 m), and heading angles with 5-second updates and voice announcements."
-                    : "Sistemimizdə 'Canlı İzləmə' səhifəsi vasitəsilə havada olan təyyarələri interaktiv dünya xəritəsində canlı izləyə bilərsiniz. Təyyarənin cari mövqeyi, uçuş bucağı, hündürlüyü (10,500 m) və sürəti hər 5 saniyədən bir peyk koordinatları ilə yenilənir və səslə oxunur.",
+                    ? "On the Live Tracking page you can see flights that are in the air on a map. The position is simulated, not real satellite or radar data: it is calculated from the flight's scheduled times along the great-circle route between the two airports. Altitude, speed and heading come from the same model and refresh every 5 seconds."
+                    : "'Canlı İzləmə' səhifəsində havada olan reysləri xəritədə görə bilərsiniz. Mövqe simulyasiyadır, real peyk və ya radar məlumatı deyil: reysin cədvəl vaxtlarına görə iki aeroport arasındakı böyük dairə marşrutu üzrə hesablanır. Hündürlük, sürət və istiqamət də bu modeldən çıxır və hər 5 saniyədən bir yenilənir.",
                 SuggestedQuestions = isEnglish
                     ? ["How fast do commercial planes fly?", "How to center the map on plane?", "How to download boarding pass?"]
                     : ["Təyyarə hansı hündürlükdə uçur?", "Xəritəni necə təyyarəyə fokuslayım?", "Biletlərimə necə baxım?"]
