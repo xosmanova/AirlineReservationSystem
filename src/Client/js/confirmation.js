@@ -560,10 +560,10 @@ class ConfirmationApp {
     navigator.clipboard
       .writeText(this.pnrCode)
       .then(() => {
-        if (this.copyTextEl) this.copyTextEl.textContent = 'Kopyalandı! ✓';
+        if (this.copyTextEl) this.copyTextEl.textContent = i18n.t('confirm.copied');
         toast.success(`PNR kodu kopyalandı: ${this.pnrCode}`);
         setTimeout(() => {
-          if (this.copyTextEl) this.copyTextEl.textContent = 'Kopyala';
+          if (this.copyTextEl) this.copyTextEl.textContent = i18n.t('confirm.copyText');
         }, 2000);
       })
       .catch((err) => {

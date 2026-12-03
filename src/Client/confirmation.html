@@ -32,18 +32,18 @@
   <section class="checkout-header-bar confirmation-progress-bar">
     <div class="container confirmation-header-container">
       <div class="confirmation-steps-wrapper" role="navigation" aria-label="Rezervasiya addımları">
-        <span class="step-done">✓ 1. Axtarış</span>
+        <span class="step-done" data-i18n="confirm.stepSearch">✓ 1. Axtarış</span>
         <span class="step-arrow">→</span>
-        <span class="step-done">✓ 2. Reys</span>
+        <span class="step-done" data-i18n="confirm.stepFlight">✓ 2. Reys</span>
         <span class="step-arrow">→</span>
-        <span class="step-done">✓ 3. Yer seçimi</span>
+        <span class="step-done" data-i18n="confirm.stepSeat">✓ 3. Yer seçimi</span>
         <span class="step-arrow">→</span>
-        <span class="step-done">✓ 4. Ödəniş</span>
+        <span class="step-done" data-i18n="confirm.stepPayment">✓ 4. Ödəniş</span>
         <span class="step-arrow">→</span>
-        <span class="step-current">5. Təsdiq & Bilet</span>
+        <span class="step-current" data-i18n="confirm.stepDone">5. Təsdiq & Bilet</span>
       </div>
       <div class="confirmation-home-link">
-        <a href="index.html" class="btn-ghost-home">Ana Səhifə</a>
+        <a href="index.html" class="btn-ghost-home" data-i18n="confirm.homeLink">Ana Səhifə</a>
       </div>
     </div>
   </section>
@@ -83,16 +83,16 @@
       <!-- 2. PNR Highlight Card -->
       <section class="pnr-card" aria-label="Rezervasiya Kodu">
         <div class="pnr-meta">
-          <span class="pnr-label">Rezervasiya nömrəsi (PNR)</span>
+          <span class="pnr-label" data-i18n="confirm.pnrLabel">Rezervasiya nömrəsi (PNR)</span>
           <div class="pnr-code-wrapper">
             <span class="pnr-code-text" id="pnr-code-display">------</span>
             <button type="button" class="btn-copy-pnr" id="btn-copy-pnr" title="PNR kodunu kopyala">
               <span id="copy-icon">📋</span>
-              <span id="copy-text">Kopyala</span>
+              <span id="copy-text" data-i18n="confirm.copyText">Kopyala</span>
             </button>
             <button type="button" class="btn-copy-pnr btn-speak-pnr" id="btn-speak-pnr" title="PNR kodunu hərf-hərf səslə dinlə" aria-label="PNR kodunu hərf-hərf səslə dinlə">
               <span id="speak-icon">🔊</span>
-              <span id="speak-text">Dinlə</span>
+              <span id="speak-text" data-i18n="confirm.speakText">Dinlə</span>
             </button>
           </div>
         </div>
@@ -253,6 +253,6 @@
   <div id="toast-container"></div>
 
   <!-- JavaScript Modules -->
-  <script type="module" src="js/confirmation.js"></script>
+  <script type="module" src="js/confirmation.js?v=0.2"></script>
 </body>
 </html>
