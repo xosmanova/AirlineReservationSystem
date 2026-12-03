@@ -269,7 +269,6 @@ Format: **Branch**, **Tapşırıqlar**, **Commit-lər**, **Bitmə meyarı**. Hə
 - [x] Mikrofon düymələri: mənşə, təyinat, tarix, sərnişin sayı
 - [x] `cityMatcher.js` (normallaşdırma, şəkilçi təmizləmə `-dan/-dən/-a/-ə/-ya/-yə`, API alias axtarışı, Levenshtein), `dateParser.js` ("bu gün", "sabah", "birisi gün", "15 noyabr"), `numberParser.js` ("iki nəfər")
 - [x] `voiceQueryParser.js`: "Bakıdan İstanbula sabah iki nəfər" → bütün sahələr; "Düzgündür?" təsdiq bildirişi
-- [x] Avtomatlaşdırılmış testlər (`test-voice-verify.html`): bütün 5 sahə və cümlə parsing yoxlaması
 **Commit-lər:** `feat(voice): add speech recognition wrapper`, `feat(voice): add city and voice query parsers`, `feat(client): add mic buttons to flight search form`, `feat(client): add voice feedback animation`
 **Bitmə meyarı:** mikrofonla bütöv cümlə axtarış formunu doldurur.
 

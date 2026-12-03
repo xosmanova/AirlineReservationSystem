@@ -8,7 +8,6 @@ import { initNavbar } from './components/navbar.js';
 import { http } from './api/http.js';
 import { API_CONFIG } from './api/config.js';
 import { speechService } from './utils/speechSynthesis.js';
-import { i18n } from './utils/i18n.js';
 import { toast } from './components/toast.js';
 
 const POLL_INTERVAL = 5000; // 5 seconds polling interval as per PLAN.md
@@ -93,8 +92,35 @@ function updateMapTheme() {
   }).addTo(map);
 }
 
+// Selector shows flights that are in the air or depart within this window
+const UPCOMING_WINDOW_MS = 3 * 60 * 60 * 1000;
+// Flights that landed this recently are still listed
+const LANDED_GRACE_MS = 30 * 60 * 1000;
+
 /**
- * Loads available active flights into selector.
+ * True when the flight is airborne, departs within UPCOMING_WINDOW_MS or landed within LANDED_GRACE_MS.
+ */
+function isTrackableNow(flight, now) {
+  if (flight.status === 'Cancelled') return false;
+  const dep = new Date(flight.departureTimeUtc).getTime();
+  const arr = new Date(flight.arrivalTimeUtc).getTime();
+  if (Number.isNaN(dep) || Number.isNaN(arr)) return false;
+  return dep <= now + UPCOMING_WINDOW_MS && arr >= now - LANDED_GRACE_MS;
+}
+
+function showNoFlightsOption(select, text) {
+  select.innerHTML = '';
+  const opt = document.createElement('option');
+  opt.value = '';
+  opt.textContent = text;
+  opt.disabled = true;
+  opt.selected = true;
+  select.appendChild(opt);
+}
+
+/**
+ * Loads flights that can be tracked now into the selector.
+ * A flight opened via ?flightId= is kept in the list even outside the time window.
  */
 async function loadFlightOptions() {
   const select = document.getElementById('flight-select');
@@ -104,12 +130,15 @@ async function loadFlightOptions() {
     const res = await http.get(`${API_CONFIG.BASE_URL}/api/v1/flights/all`);
     const rawList = Array.isArray(res) ? res : (res?.items || res?.data || []);
 
-    // Prioritize live demo flight SKY-777 first, then remaining flights
-    const flights = [...rawList].sort((a, b) => {
-      if (a.flightNumber === 'SKY-777' && b.flightNumber !== 'SKY-777') return -1;
-      if (b.flightNumber === 'SKY-777' && a.flightNumber !== 'SKY-777') return 1;
-      return 0;
-    });
+    const now = Date.now();
+    const flights = rawList
+      .filter(f => isTrackableNow(f, now) || f.id === selectedFlightId)
+      .sort((a, b) => {
+        // Live demo flight SKY-777 first, then by departure time
+        if (a.flightNumber === 'SKY-777' && b.flightNumber !== 'SKY-777') return -1;
+        if (b.flightNumber === 'SKY-777' && a.flightNumber !== 'SKY-777') return 1;
+        return new Date(a.departureTimeUtc) - new Date(b.departureTimeUtc);
+      });
 
     select.innerHTML = '';
 
@@ -124,11 +153,12 @@ async function loadFlightOptions() {
         select.appendChild(opt);
       });
     } else {
-      select.innerHTML = `<option value="1">J2-101 (GYD ➔ IST - Demo)</option>`;
+      showNoFlightsOption(select, 'Hazırda izlənə bilən uçuş yoxdur');
     }
   } catch (err) {
     console.warn('[Tracking] Failed to load flight list:', err);
-    select.innerHTML = `<option value="1">J2-101 (GYD ➔ IST - Canlı Demo)</option>`;
+    showNoFlightsOption(select, 'Uçuş siyahısı yüklənmədi');
+    toast.error('Uçuş siyahısını yükləmək mümkün olmadı. Səhifəni yeniləyin.');
   }
 }
 
