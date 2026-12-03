@@ -581,9 +581,9 @@
             &copy; 2026 SkyReserve. <span class="footer-demo-tag" data-i18n="footer.demoBadge">Code Academy final layihəsi (demo)</span>
           </p>
           <div class="footer-links-dev">
-            <a href="http://localhost:5000/scalar/v1" target="_blank" rel="noopener noreferrer" class="footer-dev-link" data-i18n="footer.apiDocs">API Sənədləri (Scalar)</a>
+            <a href="http://localhost:5000/scalar/v1" id="footer-scalar-link" target="_blank" rel="noopener noreferrer" class="footer-dev-link" data-i18n="footer.apiDocs">API Sənədləri (Scalar)</a>
             <span class="footer-sep" aria-hidden="true">•</span>
-            <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="footer-dev-link" data-i18n="footer.github">GitHub Repozitoriyası</a>
+            <a href="https://github.com/xosmanova/AirlineReservationSystem" target="_blank" rel="noopener noreferrer" class="footer-dev-link" data-i18n="footer.github">GitHub Repozitoriyası</a>
           </div>
         </div>
         <p class="footer-tech-text" data-i18n="footer.subtitle">Web Speech API &amp; Təmiz Arxitektura</p>
@@ -610,6 +610,12 @@
 
     // Initialize Internationalization
     i18n.init();
+
+    // API docs link follows the configured API origin; the href in the HTML is only a fallback
+    const footerScalarLink = document.getElementById('footer-scalar-link');
+    if (footerScalarLink) {
+      footerScalarLink.href = `${API_CONFIG.BASE_URL.replace(/\/+$/, '')}/scalar/v1`;
+    }
 
     // Helper: tomorrow's date YYYY-MM-DD in Asia/Baku timezone via Intl.DateTimeFormat
     function getTomorrowBakuStr() {
