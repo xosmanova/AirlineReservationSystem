@@ -221,8 +221,8 @@ public class GetFlightSeatMapQueryHandlerTests
                 OccupiedSeatPassengerTypes: occupiedTypes));
         }
 
-        public Task<(IReadOnlyList<FlightDto> Items, int TotalCount)> SearchFlightsAsync(int d, int a, DateTime st, DateTime en, DateTime now, int pc = 1, decimal? minP = null, decimal? maxP = null, int? al = null, int? stp = null, string? sb = null, string? sd = null, int p = 1, int ps = 10, CancellationToken ct = default)
-            => Task.FromResult<(IReadOnlyList<FlightDto> Items, int TotalCount)>(([], 0));
+        public Task<IReadOnlyList<FlightDto>> SearchFlightsAsync(int departureAirportId, int arrivalAirportId, DateTime startUtc, DateTime endUtc, DateTime nowUtc, int passengersCount = 1, int? airlineId = null, int? maxStops = null, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<FlightDto>>([]);
 
         public Task<IReadOnlyList<Flight>> GetUpcomingFlightsAsync(int count = 10, CancellationToken ct = default)
             => Task.FromResult<IReadOnlyList<Flight>>([]);

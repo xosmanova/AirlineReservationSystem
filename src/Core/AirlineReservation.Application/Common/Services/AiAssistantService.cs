@@ -15,6 +15,7 @@ namespace AirlineReservation.Application.Common.Services;
 public class AiAssistantService : IAiAssistantService
 {
     private const int UpcomingSearchWindowDays = 30;
+    private const int CheapestCandidateBatchSize = 10;
 
     private static readonly KeywordRule ExplicitCheapestRule = new(
         ExactWords: ["cheap", "cheapest", "cheaper"],
@@ -57,15 +58,18 @@ public class AiAssistantService : IAiAssistantService
 
     private readonly IUnitOfWork _unitOfWork;
     private readonly IBusinessTime _businessTime;
+    private readonly IPricingService _pricingService;
     private readonly TimeProvider _timeProvider;
 
     public AiAssistantService(
         IUnitOfWork unitOfWork,
         IBusinessTime businessTime,
+        IPricingService pricingService,
         TimeProvider timeProvider)
     {
         _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         _businessTime = businessTime ?? throw new ArgumentNullException(nameof(businessTime));
+        _pricingService = pricingService ?? throw new ArgumentNullException(nameof(pricingService));
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
     }
 
@@ -237,7 +241,7 @@ public class AiAssistantService : IAiAssistantService
         var (departureAirportIds, arrivalAirportIds) =
             await ExtractRouteAirportIdsAsync(normalizedText, words, cancellationToken);
 
-        var cheapestFlight = await _unitOfWork.Flights.GetCheapestUpcomingFlightAsync(
+        var (cheapestFlight, startingPrice) = await FindCheapestUpcomingFlightAsync(
             nowUtc,
             untilUtc,
             departureAirportIds,
@@ -267,7 +271,7 @@ public class AiAssistantService : IAiAssistantService
 
         var departureBaku = _businessTime.ToLocal(cheapestFlight.DepartureTimeUtc);
         var formattedDate = departureBaku.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture);
-        var formattedPrice = cheapestFlight.BasePrice.ToString("0.00", CultureInfo.InvariantCulture);
+        var formattedPrice = startingPrice.ToString("0.00", CultureInfo.InvariantCulture);
 
         return new AiChatResponseDto
         {
@@ -281,6 +285,66 @@ public class AiAssistantService : IAiAssistantService
                 ? ["What are the baggage allowances?", "How does cancellation refund work?", "How does the 10-minute seat hold work?"]
                 : ["Baqaj qaydaları nələrdir?", "Bileti ləğv etsəm pul necə qayıdır?", "10 dəqiqəlik oturacaq kilidi necə işləyir?"]
         };
+    }
+
+    /// <summary>
+    /// Finds the flight with the lowest starting price (PricingService, standard economy seat) without
+    /// loading every upcoming flight. Candidates arrive in BasePrice order, in small batches.
+    /// PricingService never prices a standard economy seat below its BasePrice (no position fee, and
+    /// PricingSettings rejects a demand multiplier below 1.0), so once a candidate's BasePrice reaches
+    /// the best starting price found so far, no later candidate can be cheaper and the search stops.
+    /// </summary>
+    private async Task<(Flight? Flight, decimal StartingPrice)> FindCheapestUpcomingFlightAsync(
+        DateTime nowUtc,
+        DateTime untilUtc,
+        IReadOnlyCollection<int>? departureAirportIds,
+        IReadOnlyCollection<int>? arrivalAirportIds,
+        CancellationToken cancellationToken)
+    {
+        Flight? best = null;
+        decimal bestPrice = 0m;
+        int skip = 0;
+
+        while (true)
+        {
+            var batch = await _unitOfWork.Flights.GetUpcomingFlightsByBasePriceAsync(
+                nowUtc,
+                untilUtc,
+                skip,
+                CheapestCandidateBatchSize,
+                departureAirportIds,
+                arrivalAirportIds,
+                cancellationToken);
+
+            foreach (var flight in batch)
+            {
+                if (best is not null && flight.BasePrice >= bestPrice)
+                {
+                    return (best, bestPrice);
+                }
+
+                var price = _pricingService.CalculateSeatPrice(new SeatPricingInput(
+                    FlightBasePrice: flight.BasePrice,
+                    SeatMultiplier: 1.0m,
+                    IsWindow: false,
+                    IsAisle: false,
+                    DepartureTimeUtc: flight.DepartureTimeUtc)).FinalPrice;
+
+                // Strictly lower only: on equal prices the earlier candidate (earlier departure) wins
+                if (best is null || price < bestPrice)
+                {
+                    best = flight;
+                    bestPrice = price;
+                }
+            }
+
+            if (batch.Count < CheapestCandidateBatchSize)
+            {
+                return (best, bestPrice);
+            }
+
+            skip += CheapestCandidateBatchSize;
+        }
     }
 
     private async Task<(IReadOnlyCollection<int>? DepartureIds, IReadOnlyCollection<int>? ArrivalIds)> ExtractRouteAirportIdsAsync(

@@ -23,21 +23,15 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
     {
     }
 
-    public async Task<(IReadOnlyList<FlightDto> Items, int TotalCount)> SearchFlightsAsync(
+    public async Task<IReadOnlyList<FlightDto>> SearchFlightsAsync(
         int departureAirportId,
         int arrivalAirportId,
         DateTime startUtc,
         DateTime endUtc,
         DateTime nowUtc,
         int passengersCount = 1,
-        decimal? minPrice = null,
-        decimal? maxPrice = null,
         int? airlineId = null,
         int? maxStops = null,
-        string? sortBy = null,
-        string? sortDirection = null,
-        int page = 1,
-        int pageSize = 10,
         CancellationToken cancellationToken = default)
     {
         // Base query with sargable filters, sellable statuses (Scheduled + Delayed), and future departure
@@ -48,18 +42,6 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
                         && f.DepartureTimeUtc < endUtc
                         && f.DepartureTimeUtc > nowUtc
                         && SellableStatuses.Contains(f.Status));
-
-        // Optional filter: Min price
-        if (minPrice.HasValue && minPrice.Value >= 0)
-        {
-            baseQuery = baseQuery.Where(f => f.BasePrice >= minPrice.Value);
-        }
-
-        // Optional filter: Max price
-        if (maxPrice.HasValue && maxPrice.Value > 0)
-        {
-            baseQuery = baseQuery.Where(f => f.BasePrice <= maxPrice.Value);
-        }
 
         // Optional filter: Airline ID
         if (airlineId.HasValue && airlineId.Value > 0)
@@ -83,34 +65,12 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
                  f.SeatBlocks.AsQueryable().Count(b => !b.IsDeleted)) >= passengersCount);
         }
 
-        // 1. TotalCount query executing in SQL with the EXACT SAME filters
-        int totalCount = await baseQuery.CountAsync(cancellationToken);
+        // Price filter, sort and paging happen in SearchFlightsQueryHandler on the starting price
+        // computed by PricingService; one route on one day is a small set.
+        var orderedQuery = baseQuery.OrderBy(f => f.DepartureTimeUtc).ThenBy(f => f.Id);
 
-        // Sorting (departure, price, duration)
-        bool isDescending = string.Equals(sortDirection, "desc", StringComparison.OrdinalIgnoreCase);
-
-        IOrderedQueryable<Flight> sortedQuery = sortBy?.ToLowerInvariant() switch
-        {
-            "price" => isDescending
-                ? baseQuery.OrderByDescending(f => f.BasePrice).ThenBy(f => f.Id)
-                : baseQuery.OrderBy(f => f.BasePrice).ThenBy(f => f.Id),
-            "duration" => isDescending
-                ? baseQuery.OrderByDescending(f => EF.Functions.DateDiffMinute(f.DepartureTimeUtc, f.ArrivalTimeUtc)).ThenBy(f => f.Id)
-                : baseQuery.OrderBy(f => EF.Functions.DateDiffMinute(f.DepartureTimeUtc, f.ArrivalTimeUtc)).ThenBy(f => f.Id),
-            _ => isDescending
-                ? baseQuery.OrderByDescending(f => f.DepartureTimeUtc).ThenBy(f => f.Id)
-                : baseQuery.OrderBy(f => f.DepartureTimeUtc).ThenBy(f => f.Id)
-        };
-
-        // Pagination
-        IQueryable<Flight> pagedQuery = sortedQuery;
-        if (page > 0 && pageSize > 0)
-        {
-            pagedQuery = sortedQuery.Skip((page - 1) * pageSize).Take(pageSize);
-        }
-
-        // 2. Projected data query with AsNoTracking (no Ticket entity tracking, zero N+1)
-        var items = await pagedQuery
+        // Projected data query with AsNoTracking (no Ticket entity tracking, zero N+1)
+        return await orderedQuery
             .Select(f => new FlightDto
             {
                 Id = f.Id,
@@ -161,8 +121,6 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
             })
             .AsNoTracking()
             .ToListAsync(cancellationToken);
-
-        return (items, totalCount);
     }
 
     public async Task<Flight?> GetFlightWithDetailsAsync(int flightId, CancellationToken cancellationToken = default)
@@ -371,9 +329,11 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
             .ToList();
     }
 
-    public async Task<Flight?> GetCheapestUpcomingFlightAsync(
+    public async Task<IReadOnlyList<Flight>> GetUpcomingFlightsByBasePriceAsync(
         DateTime nowUtc,
         DateTime untilUtc,
+        int skip,
+        int take,
         IReadOnlyCollection<int>? departureAirportIds = null,
         IReadOnlyCollection<int>? arrivalAirportIds = null,
         CancellationToken cancellationToken = default)
@@ -407,7 +367,9 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
             .OrderBy(f => f.BasePrice)
             .ThenBy(f => f.DepartureTimeUtc)
             .ThenBy(f => f.Id)
-            .FirstOrDefaultAsync(cancellationToken);
+            .Skip(skip)
+            .Take(take)
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<FlightCateringSummaryData?> GetFlightCateringSummaryAsync(

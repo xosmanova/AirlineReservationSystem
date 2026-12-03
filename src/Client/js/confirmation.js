@@ -20,6 +20,17 @@ import {
 } from './utils/timezone.js';
 import { getBaggageLabel, getMealLabel } from './utils/ticketOptions.js';
 
+/**
+ * Booking status (backend BookingStatus enum name) -> badge label, badge colour modifier and voice intro.
+ */
+const BOOKING_STATUS_VIEW = {
+  Confirmed: { labelKey: 'confirm.statusConfirmed', modifier: '', voiceKey: 'confirm.voiceIntroConfirmed', titleKey: 'confirm.heroTitle', subtitleKey: 'confirm.heroSubtitle', icon: '✓' },
+  Pending: { labelKey: 'confirm.statusPending', modifier: 'is-pending', voiceKey: 'confirm.voiceIntroPending', titleKey: 'confirm.heroTitlePending', subtitleKey: 'confirm.heroSubtitlePending', icon: '⏳' },
+  Cancelled: { labelKey: 'confirm.statusCancelled', modifier: 'is-cancelled', voiceKey: 'confirm.voiceIntroCancelled', titleKey: 'confirm.heroTitleCancelled', subtitleKey: 'confirm.heroSubtitleCancelled', icon: '✕' },
+  Expired: { labelKey: 'confirm.statusExpired', modifier: 'is-cancelled', voiceKey: 'confirm.voiceIntroExpired', titleKey: 'confirm.heroTitleExpired', subtitleKey: 'confirm.heroSubtitleExpired', icon: '⌛' },
+  Completed: { labelKey: 'confirm.statusCompleted', modifier: 'is-completed', voiceKey: 'confirm.voiceIntroCompleted', titleKey: 'confirm.heroTitleCompleted', subtitleKey: 'confirm.heroSubtitleCompleted', icon: '✓' }
+};
+
 class ConfirmationApp {
   constructor() {
     this.pnrCode = '';
@@ -39,6 +50,9 @@ class ConfirmationApp {
     this.btnSpeakPnrEl = document.getElementById('btn-speak-pnr');
     this.copyTextEl = document.getElementById('copy-text');
     this.pnrStatusBadgeEl = document.getElementById('pnr-status-badge');
+    this.heroTitleEl = document.querySelector('.confirmation-title');
+    this.heroIconEl = document.querySelector('.success-badge-circle');
+    this.heroSubtitleEl = document.querySelector('.confirmation-subtitle');
     this.pnrCreatedDateEl = document.getElementById('pnr-created-date');
 
     // Itinerary
@@ -74,12 +88,17 @@ class ConfirmationApp {
     // Print & Download Buttons
     this.btnPrintTicketEl = document.getElementById('btn-print-ticket');
     this.btnDownloadBoardingPassEl = document.getElementById('btn-download-boarding-pass');
+    this.boardingPassHeaderEl = document.getElementById('passengers-boarding-pass-header');
   }
 
   async init() {
     initNavbar('#navbar-container');
     i18n.init();
-    window.addEventListener('languagechange', () => i18n.applyTranslations());
+    window.addEventListener('languagechange', () => {
+      i18n.applyTranslations();
+      // Status badges are filled from booking data, not data-i18n, so redraw them in the new language
+      if (this.bookingData) this.renderStatusBadges(this.bookingData);
+    });
 
     const params = new URLSearchParams(window.location.search);
     this.pnrCode = (params.get('pnr') || '').trim().toUpperCase();
@@ -268,21 +287,20 @@ class ConfirmationApp {
 
     // 1. PNR Details
     if (this.pnrCodeDisplayEl) this.pnrCodeDisplayEl.textContent = b.pnrCode;
-    if (this.pnrStatusBadgeEl) {
-      const statusText = b.status === 'Confirmed' ? 'Təsdiqləndi' : b.status;
-      this.pnrStatusBadgeEl.textContent = statusText;
-    }
 
-    // Automatically spell out PNR if voice assistant is active
+    // Automatically spell out PNR if voice assistant is active; the intro follows the booking status
     if (speechService.isEnabled() && b.pnrCode) {
+      const status = BOOKING_STATUS_VIEW[b.status];
+      const isEnglish = i18n.getLanguage() === 'en';
       speechService.speakSpellOut(b.pnrCode, {
-        intro: 'Rezervasiyanız uğurla təsdiqləndi. Sizin PNR kodunuz:'
+        intro: i18n.t(status ? status.voiceKey : 'confirm.voiceIntroDefault'),
+        lang: isEnglish ? 'en-US' : 'az-AZ'
       });
     }
 
-    const createdDate = b.createdAtUtc ? new Date(b.createdAtUtc) : new Date();
+    const createdDate = parseUtcDate(b.createdAtUtc);
     if (this.pnrCreatedDateEl) {
-      this.pnrCreatedDateEl.textContent = `Sifariş tarixi: ${this.formatDateTime(createdDate)}`;
+      this.pnrCreatedDateEl.textContent = createdDate ? `Sifariş tarixi: ${this.formatDateTime(createdDate)}` : '';
     }
 
     // 2. Flight / Itinerary
@@ -318,6 +336,15 @@ class ConfirmationApp {
       this.itineraryDurationEl.textContent = `${hours} saat ${minutes} dəq`;
     }
 
+    // Ticket actions follow the backend rules: boarding passes only for Confirmed bookings and a signed-in
+    // owner (otherwise the API answers 400 / 401); printing only for Confirmed or Completed bookings
+    const canDownloadBoardingPass = b.status === 'Confirmed' && auth.isAuthenticated();
+    const canPrintTicket = b.status === 'Confirmed' || b.status === 'Completed';
+
+    if (this.btnDownloadBoardingPassEl) this.btnDownloadBoardingPassEl.classList.toggle('hidden', !canDownloadBoardingPass);
+    if (this.btnPrintTicketEl) this.btnPrintTicketEl.classList.toggle('hidden', !canPrintTicket);
+    if (this.boardingPassHeaderEl) this.boardingPassHeaderEl.classList.toggle('hidden', !canDownloadBoardingPass);
+
     // 3. Passengers & Seats Table
     if (this.passengersTableBodyEl) {
       this.passengersTableBodyEl.innerHTML = '';
@@ -325,8 +352,8 @@ class ConfirmationApp {
       const tickets = b.tickets || [];
       tickets.forEach((ticket, idx) => {
         const tr = document.createElement('tr');
-        const classAz = ticket.seatClass === 'Business' ? 'Biznes' : 'Ekonom';
-        const priceStr = Number(ticket.price || 0).toFixed(2);
+        const classAz = ticket.seatClass === 'Business' ? 'Biznes' : ticket.seatClass === 'Economy' ? 'Ekonom' : '---';
+        const priceStr = ticket.price == null ? '—' : `${Number(ticket.price).toFixed(2)} AZN`;
 
         tr.innerHTML = `
           <td><strong>${idx + 1}</strong></td>
@@ -343,25 +370,23 @@ class ConfirmationApp {
           </td>
           <td>${classAz}</td>
           <td style="font-family: var(--font-mono, monospace); font-size: var(--text-xs); color: var(--color-text-muted);">
-            ${this.escapeHtml(ticket.ticketNumber || `${b.pnrCode}-${idx + 1}`)}
+            ${this.escapeHtml(ticket.ticketNumber || '—')}
           </td>
           <td style="text-align: right; font-weight: var(--font-weight-bold);">
-            ${priceStr} AZN
+            ${priceStr}
           </td>
-          <td style="text-align: center;">
-            <button type="button" class="btn btn-ghost btn-sm btn-ticket-boarding-pass" data-ticket-id="${ticket.ticketId}" title="Boarding Pass (PDF)">
+          ${canDownloadBoardingPass ? `<td style="text-align: center;">${ticket.isCancelled || !ticket.ticketId
+            ? '<span style="color: var(--color-text-muted);">—</span>'
+            : `<button type="button" class="btn btn-ghost btn-sm btn-ticket-boarding-pass" data-ticket-id="${ticket.ticketId}" title="Boarding Pass (PDF)">
               🎫 PDF
-            </button>
-          </td>
+            </button>`}</td>` : ''}
         `;
         this.passengersTableBodyEl.appendChild(tr);
       });
     }
 
     // 4. Payment & Contact Summary
-    if (this.paymentStatusDisplayEl) {
-      this.paymentStatusDisplayEl.textContent = 'Ödənildi ✓';
-    }
+    this.renderStatusBadges(b);
 
     if (this.paymentMethodDisplayEl) {
       const method = b.payment?.paymentMethod || 'Bank Kartı (Visa/Mastercard)';
@@ -369,7 +394,7 @@ class ConfirmationApp {
     }
 
     if (this.paymentRefDisplayEl) {
-      const ref = b.payment?.transactionReference || `TXN-${b.pnrCode}`;
+      const ref = b.payment?.transactionReference || '—';
       this.paymentRefDisplayEl.textContent = ref;
     }
 
@@ -392,6 +417,89 @@ class ConfirmationApp {
     }
   }
 
+  /**
+   * Fills the status badges from booking data in the current language.
+   */
+  renderStatusBadges(b) {
+    const status = BOOKING_STATUS_VIEW[b.status];
+
+    // Hero title and subtitle follow the status; data-i18n is switched too so applyTranslations keeps the right text
+    if (this.heroTitleEl) {
+      const titleKey = status ? status.titleKey : 'confirm.heroTitleDefault';
+      this.heroTitleEl.setAttribute('data-i18n', titleKey);
+      this.heroTitleEl.textContent = i18n.t(titleKey);
+    }
+
+    if (this.heroSubtitleEl) {
+      const subtitleKey = status ? status.subtitleKey : 'confirm.heroSubtitleDefault';
+      this.heroSubtitleEl.setAttribute('data-i18n', subtitleKey);
+      this.heroSubtitleEl.textContent = i18n.t(subtitleKey);
+    }
+
+    if (this.heroIconEl) {
+      this.heroIconEl.textContent = status ? status.icon : 'ℹ';
+      const modifier = status ? status.modifier : 'is-completed';
+      this.heroIconEl.className = `success-badge-circle${modifier ? ` ${modifier}` : ''}`;
+    }
+
+    if (this.pnrStatusBadgeEl) {
+      // Unknown status: show the raw value rather than a misleading "Confirmed"
+      this.pnrStatusBadgeEl.textContent = status ? i18n.t(status.labelKey) : (b.status || '---');
+      this.pnrStatusBadgeEl.className = `pnr-status-badge${status?.modifier ? ` ${status.modifier}` : ''}`;
+    }
+
+    if (this.paymentStatusDisplayEl) {
+      const view = this.getPaymentStatusView(b);
+      this.paymentStatusDisplayEl.textContent = i18n.tf(view.key, view.params);
+      this.paymentStatusDisplayEl.className = `badge ${view.badgeClass}`;
+    }
+  }
+
+  /**
+   * Payment badge from the backend payment status (Pending / Success / Failed / Refunded),
+   * taking the booking status into account; falls back to the booking status when no payment exists.
+   * Returns an i18n key, its placeholders and the badge colour class.
+   */
+  getPaymentStatusView(b) {
+    // GET by PNR returns payment.status; GET /bookings/my returns a flat paymentStatus
+    const paymentStatus = b.payment?.status || b.paymentStatus || '';
+    const bookingStatus = b.status || '';
+
+    if (paymentStatus === 'Refunded') {
+      const refund = Number(b.refundAmount);
+      return refund > 0
+        ? { key: 'confirm.paymentRefundedAmount', params: { amount: refund.toFixed(2) }, badgeClass: 'badge-info' }
+        : { key: 'confirm.paymentRefunded', badgeClass: 'badge-info' };
+    }
+
+    if (bookingStatus === 'Cancelled') {
+      // Cancelled without a refund (e.g. non-refundable fare): the payment was taken, the booking is void
+      return paymentStatus === 'Success'
+        ? { key: 'confirm.paymentPaidBookingCancelled', badgeClass: 'badge-warning' }
+        : { key: 'confirm.paymentBookingCancelled', badgeClass: 'badge-danger' };
+    }
+
+    switch (paymentStatus) {
+      case 'Success':
+        return { key: 'confirm.paymentPaid', badgeClass: 'badge-success' };
+      case 'Pending':
+        return { key: 'confirm.paymentPending', badgeClass: 'badge-warning' };
+      case 'Failed':
+        return { key: 'confirm.paymentFailed', badgeClass: 'badge-danger' };
+      default:
+        break;
+    }
+
+    if (bookingStatus === 'Expired') return { key: 'confirm.paymentUnpaidExpired', badgeClass: 'badge-danger' };
+    if (bookingStatus === 'Pending') return { key: 'confirm.paymentPending', badgeClass: 'badge-warning' };
+    return { key: 'confirm.paymentUnknown', badgeClass: 'badge-warning' };
+  }
+
+  /**
+   * Last-resort view built from what checkout stored in sessionStorage, used only when the booking
+   * cannot be loaded from the API. Shows only values the backend or the booking flow actually produced:
+   * no invented airline/airport names, ticket numbers or per-ticket prices.
+   */
   renderFromSessionData(session) {
     if (!session) return;
 
@@ -399,40 +507,46 @@ class ConfirmationApp {
     const depAirport = flight.departureAirport || {};
     const arrAirport = flight.arrivalAirport || {};
 
+    // heldSeats carries seat number, class and id per held seat; passengers reference them by seatId
+    const seatsById = new Map((session.heldSeats || []).map((seat) => [seat.seatId, seat]));
+
     this.bookingData = {
+      id: session.bookingId,
       pnrCode: session.pnrCode,
-      status: 'Confirmed',
+      status: session.status || 'Confirmed',
       totalAmount: session.totalAmount,
       contactEmail: session.contact?.email || '',
-      contactPhone: session.contact?.phone || '',
-      createdAtUtc: session.timestamp || new Date().toISOString(),
-      airlineName: flight.airline?.name || 'Azerbaijan Airlines (AZAL)',
+      contactPhone: session.contact?.phoneNumber || '',
+      createdAtUtc: session.createdAtUtc,
+      airlineName: flight.airline?.name || '',
       flightNumber: flight.flightNumber || '---',
       aircraftModel: flight.aircraftModel || '',
-      departureAirportCode: depAirport.iataCode || depAirport.code || 'GYD',
-      departureAirportName: depAirport.name || 'Heydar Aliyev International Airport',
-      departureCity: depAirport.city || 'Baku',
+      departureAirportCode: depAirport.iataCode || '---',
+      departureAirportName: depAirport.name || '',
+      departureCity: depAirport.city || '',
       departureTimeZone: depAirport.timezone || '',
-      arrivalAirportCode: arrAirport.iataCode || arrAirport.code || 'IST',
-      arrivalAirportName: arrAirport.name || 'Istanbul Airport',
-      arrivalCity: arrAirport.city || 'Istanbul',
+      arrivalAirportCode: arrAirport.iataCode || '---',
+      arrivalAirportName: arrAirport.name || '',
+      arrivalCity: arrAirport.city || '',
       arrivalTimeZone: arrAirport.timezone || '',
       departureTimeUtc: flight.departureTimeUtc,
       arrivalTimeUtc: flight.arrivalTimeUtc,
-      tickets: (session.passengers || []).map((p, idx) => ({
-        ticketNumber: `${session.pnrCode}-${idx + 1}`,
-        passengerFirstName: p.firstName,
-        passengerLastName: p.lastName,
-        passportNumber: p.passportNumber,
-        seatNumber: p.seatNumber || `Seat ${idx + 1}`,
-        seatClass: 'Economy',
-        baggageOption: p.baggageOption || 'Standard',
-        mealOption: p.mealOption || 'Standard',
-        price: session.totalAmount / (session.passengers.length || 1)
-      })),
+      tickets: (session.passengers || []).map((p) => {
+        const seat = seatsById.get(p.seatId);
+        return {
+          // ticketId, ticketNumber and the per-ticket price exist only on the server
+          passengerFirstName: p.firstName,
+          passengerLastName: p.lastName,
+          passportNumber: p.passportNumber,
+          seatNumber: seat?.seatNumber || '---',
+          seatClass: seat?.seatClass || '',
+          baggageOption: p.baggageOption || 'Standard',
+          mealOption: p.mealOption || 'Standard',
+          price: null
+        };
+      }),
       payment: {
         paymentMethod: 'Bank Kartı',
-        transactionReference: `TXN-${session.pnrCode}`,
         status: 'Success'
       }
     };
