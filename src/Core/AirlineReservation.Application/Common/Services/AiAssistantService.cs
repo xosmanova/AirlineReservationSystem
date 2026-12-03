@@ -148,8 +148,8 @@ public class AiAssistantService : IAiAssistantService
                 ActionUrl = "faq.html#hold",
                 ActionTitle = isEnglish ? "Read Hold Policy" : "10 Dəqiqəlik Hold Haqqında",
                 Answer = isEnglish
-                    ? "When you select a seat on the cabin map, it is immediately locked exclusively for your session for exactly 10 minutes. During this period, no other user can book or purchase that seat. If checkout is not completed within 10 minutes, the lock expires automatically."
-                    : "Oturacaq xəritəsində yer seçdiyiniz anda həmin yer 10 dəqiqə müddətinə yalnız sizin üçün qorunur (Hold statusu). Bu 10 dəqiqə ərzində başqa heç bir istifadəçi o yeri ala bilməz. Vaxt bitdikdə yer avtomatik olaraq digər sərnişinlər üçün yenidən açılır.",
+                    ? "After you select seats on the seat map and press \"Continue and Hold Seat\", those seats are held for you for 10 minutes. During this time no other user can hold or buy them. Just selecting a seat does not lock it. If payment is not completed within 10 minutes, the hold expires and the seats are released automatically."
+                    : "Oturacaq xəritəsində yerləri seçib \"Davam et və Yeri Kilidlə\" düyməsini basdığınız andan həmin yerlər 10 dəqiqə yalnız sizin üçün saxlanılır. Bu müddətdə başqa istifadəçi onları tuta və ya ala bilməz. Sadəcə yer seçmək onu kilidləmir. 10 dəqiqə ərzində ödəniş tamamlanmasa, yerlər avtomatik azad olunur.",
                 SuggestedQuestions = isEnglish
                     ? ["Can two people book the same seat?", "What payment methods are supported?", "How to download boarding pass?"]
                     : ["İki nəfər eyni yeri ala bilərmi?", "Hansı kartlar qəbul olunur?", "Bileti necə ləğv edim?"]

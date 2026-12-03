@@ -382,6 +382,18 @@ public class AiAssistantServiceTests
     }
 
     [Theory]
+    [InlineData("10 dəqiqəlik kilid necə işləyir?", "az", "Davam et və Yeri Kilidlə")]
+    [InlineData("How does the seat hold work?", "en", "Continue and Hold Seat")]
+    public async Task ProcessQueryAsync_Hold_SaysTheHoldStartsWithTheContinueButton(string message, string lang, string buttonLabel)
+    {
+        var response = await _sut.ProcessQueryAsync(message, lang);
+
+        Assert.Equal("Hold", response.Category);
+        Assert.Contains(buttonLabel, response.Answer);
+        Assert.Contains("10", response.Answer);
+    }
+
+    [Theory]
     [InlineData("baqajın qiyməti nə qədərdir", "az", "Baggage")]
     [InlineData("yeməyin qiyməti", "az", "Meals")]
     [InlineData("extra baggage price", "en", "Baggage")]
