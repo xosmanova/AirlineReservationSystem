@@ -666,6 +666,7 @@ public class FlightsControllerIntegrationTests : IClassFixture<CustomWebApplicat
             Assert.Equal("GYD", ist.DepartureAirportIata);
             Assert.Equal("IST", ist.ArrivalAirportIata);
             Assert.Equal(_factory.TestFlight1Id, ist.FlightId);
+            Assert.Equal(new DateOnly(2026, 11, 10), ist.DepartureDateLocal);
             // Departure within the 3-day last-minute window: 150 x 1.2
             Assert.Equal(180m, ist.StartingPrice);
             Assert.Equal(180, ist.DurationMinutes);

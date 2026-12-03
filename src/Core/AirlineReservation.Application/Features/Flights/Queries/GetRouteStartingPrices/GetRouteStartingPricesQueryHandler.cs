@@ -17,15 +17,18 @@ public class GetRouteStartingPricesQueryHandler
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICheapestFlightFinder _cheapestFlightFinder;
+    private readonly IBusinessTime _businessTime;
     private readonly TimeProvider _timeProvider;
 
     public GetRouteStartingPricesQueryHandler(
         IUnitOfWork unitOfWork,
         ICheapestFlightFinder cheapestFlightFinder,
+        IBusinessTime businessTime,
         TimeProvider timeProvider)
     {
         _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         _cheapestFlightFinder = cheapestFlightFinder ?? throw new ArgumentNullException(nameof(cheapestFlightFinder));
+        _businessTime = businessTime ?? throw new ArgumentNullException(nameof(businessTime));
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
     }
 
@@ -72,6 +75,7 @@ public class GetRouteStartingPricesQueryHandler
                     DepartureAirportIata: departure.IataCode,
                     ArrivalAirportIata: arrival.IataCode,
                     FlightId: flight.Id,
+                    DepartureDateLocal: DateOnly.FromDateTime(_businessTime.ToLocal(flight.DepartureTimeUtc)),
                     StartingPrice: startingPrice,
                     DurationMinutes: (int)Math.Round(flight.Duration.TotalMinutes),
                     Stops: flight.Stops));

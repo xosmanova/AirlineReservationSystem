@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using AirlineReservation.Application.Common.Helpers;
 using AirlineReservation.Application.Common.Models;
 using AirlineReservation.Application.Common.Services;
 using AirlineReservation.Application.Contracts.Persistence;
@@ -29,7 +30,8 @@ public class GetRouteStartingPricesQueryHandlerTests
     {
         var uow = new FakeUnitOfWork(_flights, new FakeAirportRepository(Gyd, Ist, Dxb, Lhr));
         var finder = new CheapestFlightFinder(uow, new PricingService(new PricingSettings(), _clock));
-        _sut = new GetRouteStartingPricesQueryHandler(uow, finder, _clock);
+        var businessTime = new BusinessTimeService(_clock, TimeZoneHelper.ResolveTimeZone("Asia/Baku"));
+        _sut = new GetRouteStartingPricesQueryHandler(uow, finder, businessTime, _clock);
     }
 
     [Fact]
@@ -56,6 +58,19 @@ public class GetRouteStartingPricesQueryHandlerTests
         Assert.Equal(280m, lhr.StartingPrice);
         Assert.Equal(460, lhr.DurationMinutes);
         Assert.Equal(1, lhr.Stops);
+    }
+
+    [Fact]
+    public async Task Handle_ReturnsDepartureDateInBakuLocalDay()
+    {
+        // 21:00Z is 01:00 the next day in Baku (UTC+4): the flight search lists it on that local day
+        var departureUtc = new DateTime(2026, 11, 15, 21, 0, 0, DateTimeKind.Utc);
+        _flights.Seed(CreateFlight(1, Gyd, Ist, departureUtc, basePrice: 160m));
+
+        var result = await _sut.Handle(new GetRouteStartingPricesQuery("GYD", "IST"), CancellationToken.None);
+
+        var ist = Assert.Single(result.Data!);
+        Assert.Equal(new DateOnly(2026, 11, 16), ist.DepartureDateLocal);
     }
 
     [Fact]
