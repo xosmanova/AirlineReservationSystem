@@ -15,15 +15,18 @@ public class SearchFlightsQueryHandler : IRequestHandler<SearchFlightsQuery, Api
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IBusinessTime _businessTime;
+    private readonly IPricingService _pricingService;
     private readonly TimeProvider _timeProvider;
 
     public SearchFlightsQueryHandler(
         IUnitOfWork unitOfWork,
         IBusinessTime businessTime,
+        IPricingService pricingService,
         TimeProvider? timeProvider = null)
     {
         _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         _businessTime = businessTime ?? throw new ArgumentNullException(nameof(businessTime));
+        _pricingService = pricingService ?? throw new ArgumentNullException(nameof(pricingService));
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
@@ -52,6 +55,18 @@ public class SearchFlightsQueryHandler : IRequestHandler<SearchFlightsQuery, Api
             request.Page,
             request.PageSize,
             cancellationToken);
+
+        // "From" price shown on result cards: the same pricing engine the seat map uses,
+        // for the cheapest seat type (standard economy, no position fee)
+        foreach (var flight in items)
+        {
+            flight.StartingPrice = _pricingService.CalculateSeatPrice(new SeatPricingInput(
+                FlightBasePrice: flight.BasePrice,
+                SeatMultiplier: 1.0m,
+                IsWindow: false,
+                IsAisle: false,
+                DepartureTimeUtc: flight.DepartureTimeUtc)).FinalPrice;
+        }
 
         var pagedResult = new PagedResult<FlightDto>(items, totalCount, request.Page, request.PageSize);
 

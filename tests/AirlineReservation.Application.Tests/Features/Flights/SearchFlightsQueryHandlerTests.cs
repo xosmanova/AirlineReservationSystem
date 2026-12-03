@@ -3,6 +3,7 @@ using AirlineReservation.Application.Common.Exceptions;
 using AirlineReservation.Application.Common.Helpers;
 using AirlineReservation.Application.Common.Interfaces;
 using AirlineReservation.Application.Common.Mappings;
+using AirlineReservation.Application.Common.Models;
 using AirlineReservation.Application.Common.Services;
 using AirlineReservation.Application.Contracts.Persistence;
 using AirlineReservation.Application.DTOs.Flight;
@@ -20,6 +21,12 @@ public class SearchFlightsQueryHandlerTests
     private static readonly TimeZoneInfo BakuTimeZone = TimeZoneHelper.ResolveTimeZone("Asia/Baku");
     private readonly IBusinessTime _businessTime = new BusinessTimeService(TimeProvider.System, BakuTimeZone);
     private readonly AirlineMappingProfile _mapper = new();
+    private readonly IPricingService _pricingService = new PricingService(new PricingSettings(), TimeProvider.System);
+
+    private sealed class FakeClock(DateTimeOffset utcNow) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => utcNow;
+    }
 
     private static (Flight, Aircraft) CreateSampleFlight(int flightId = 1, int totalSeats = 142)
     {
@@ -69,7 +76,7 @@ public class SearchFlightsQueryHandlerTests
         var (flight, _) = CreateSampleFlight(totalSeats: 142);
         var fakeRepo = new FakeFlightRepository([flight]);
         var fakeUow = new FakeUnitOfWork(fakeRepo);
-        var handler = new SearchFlightsQueryHandler(fakeUow, _businessTime, TimeProvider.System);
+        var handler = new SearchFlightsQueryHandler(fakeUow, _businessTime, _pricingService, TimeProvider.System);
 
         var query = new SearchFlightsQuery(
             DepartureAirportId: 1,
@@ -102,7 +109,7 @@ public class SearchFlightsQueryHandlerTests
         var (flight, _) = CreateSampleFlight(totalSeats: 142);
         var fakeRepo = new FakeFlightRepository([flight]);
         var fakeUow = new FakeUnitOfWork(fakeRepo);
-        var handler = new SearchFlightsQueryHandler(fakeUow, _businessTime, TimeProvider.System);
+        var handler = new SearchFlightsQueryHandler(fakeUow, _businessTime, _pricingService, TimeProvider.System);
 
         var query = new SearchFlightsQuery(
             DepartureAirportId: 1,
@@ -132,7 +139,7 @@ public class SearchFlightsQueryHandlerTests
 
         var fakeRepo = new FakeFlightRepository([flight]);
         var fakeUow = new FakeUnitOfWork(fakeRepo);
-        var handler = new SearchFlightsQueryHandler(fakeUow, _businessTime, TimeProvider.System);
+        var handler = new SearchFlightsQueryHandler(fakeUow, _businessTime, _pricingService, TimeProvider.System);
 
         var query = new SearchFlightsQuery(
             DepartureAirportId: 1,
@@ -183,6 +190,27 @@ public class SearchFlightsQueryHandlerTests
     }
 
     // --- Fakes for in-memory testing without DB dependency ---
+
+    [Theory]
+    [InlineData(10, 180.00)]  // 10 days before departure: no demand multiplier, StartingPrice == BasePrice
+    [InlineData(2, 216.00)]   // inside the 3-day last-minute window: 180 * 1.2
+    public async Task Handle_SetsStartingPrice_FromPricingServiceForStandardEconomySeat(int daysBeforeDeparture, double expected)
+    {
+        var (flight, _) = CreateSampleFlight(totalSeats: 142);
+        var departureUtc = new DateTimeOffset(flight.DepartureTimeUtc, TimeSpan.Zero);
+        var clock = new FakeClock(departureUtc.AddDays(-daysBeforeDeparture));
+        var pricingService = new PricingService(new PricingSettings(), clock);
+        var handler = new SearchFlightsQueryHandler(
+            new FakeUnitOfWork(new FakeFlightRepository([flight])), _businessTime, pricingService, clock);
+
+        var result = await handler.Handle(
+            new SearchFlightsQuery(DepartureAirportId: 1, ArrivalAirportId: 2, DepartureDate: new DateTime(2026, 11, 10)),
+            CancellationToken.None);
+
+        var dto = Assert.Single(result.Data!.Items);
+        Assert.Equal(180.00m, dto.BasePrice);
+        Assert.Equal((decimal)expected, dto.StartingPrice);
+    }
 
     private sealed class FakeUnitOfWork : IUnitOfWork
     {

@@ -22,6 +22,13 @@ public class FlightDto
     public DateTime ArrivalTimeUtc { get; set; }
     public int Stops { get; set; }
     public decimal BasePrice { get; set; }
+
+    /// <summary>
+    /// Lowest price a seat on this flight can have, computed by <c>IPricingService</c> for a standard
+    /// economy seat (multiplier 1.0, no window/aisle fee), including the last-minute demand multiplier.
+    /// Set by flight search only; null in other responses.
+    /// </summary>
+    public decimal? StartingPrice { get; set; }
     public FlightStatus Status { get; set; }
 
     // Computed properties for frontend and mobile convenience
