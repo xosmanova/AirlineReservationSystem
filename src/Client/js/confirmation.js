@@ -88,6 +88,7 @@ class ConfirmationApp {
     // Print & Download Buttons
     this.btnPrintTicketEl = document.getElementById('btn-print-ticket');
     this.btnDownloadBoardingPassEl = document.getElementById('btn-download-boarding-pass');
+    this.boardingPassHeaderEl = document.getElementById('passengers-boarding-pass-header');
   }
 
   async init() {
@@ -335,6 +336,15 @@ class ConfirmationApp {
       this.itineraryDurationEl.textContent = `${hours} saat ${minutes} dəq`;
     }
 
+    // Ticket actions follow the backend rules: boarding passes only for Confirmed bookings and a signed-in
+    // owner (otherwise the API answers 400 / 401); printing only for Confirmed or Completed bookings
+    const canDownloadBoardingPass = b.status === 'Confirmed' && auth.isAuthenticated();
+    const canPrintTicket = b.status === 'Confirmed' || b.status === 'Completed';
+
+    if (this.btnDownloadBoardingPassEl) this.btnDownloadBoardingPassEl.classList.toggle('hidden', !canDownloadBoardingPass);
+    if (this.btnPrintTicketEl) this.btnPrintTicketEl.classList.toggle('hidden', !canPrintTicket);
+    if (this.boardingPassHeaderEl) this.boardingPassHeaderEl.classList.toggle('hidden', !canDownloadBoardingPass);
+
     // 3. Passengers & Seats Table
     if (this.passengersTableBodyEl) {
       this.passengersTableBodyEl.innerHTML = '';
@@ -365,11 +375,11 @@ class ConfirmationApp {
           <td style="text-align: right; font-weight: var(--font-weight-bold);">
             ${priceStr} AZN
           </td>
-          <td style="text-align: center;">
-            <button type="button" class="btn btn-ghost btn-sm btn-ticket-boarding-pass" data-ticket-id="${ticket.ticketId}" title="Boarding Pass (PDF)">
+          ${canDownloadBoardingPass ? `<td style="text-align: center;">${ticket.isCancelled
+            ? '<span style="color: var(--color-text-muted);">—</span>'
+            : `<button type="button" class="btn btn-ghost btn-sm btn-ticket-boarding-pass" data-ticket-id="${ticket.ticketId}" title="Boarding Pass (PDF)">
               🎫 PDF
-            </button>
-          </td>
+            </button>`}</td>` : ''}
         `;
         this.passengersTableBodyEl.appendChild(tr);
       });
