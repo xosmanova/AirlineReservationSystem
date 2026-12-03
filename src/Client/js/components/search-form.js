@@ -20,8 +20,7 @@ export class FlightSearchForm {
     this.form = document.querySelector(formSelector);
     if (!this.form) return;
 
-    // Retain instance reference on form element for testing / verification
-    this.form.__flightSearchForm = this;
+    // flights.js reads this instance to prefill the modify-search form
     window.__flightSearchForm = this;
 
     this.init();
