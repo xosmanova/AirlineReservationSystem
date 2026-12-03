@@ -17,7 +17,6 @@ export const translations = {
     'page.title': 'SkyReserve | Səsli və Rahat Uçuş Rezervasiyası',
 
     // Navbar & Common
-    'nav.mainAria': 'Əsas naviqasiya',
     'nav.flights': 'Uçuşlar',
     'nav.tracking': 'Canlı İzləmə',
     'nav.myTrips': 'Biletlərim',
@@ -30,19 +29,12 @@ export const translations = {
     'nav.voiceTitleMuted': 'Səsli köməkçi səssizdir (Aktiv etmək üçün klikləyin)',
 
     // Landing Hero
-    'hero.titlePrefix': 'Uçuşunuzu ',
-    'hero.titleGradient': 'Səsinizlə',
-    'hero.titleSuffix': ' Kəşf Edin',
-    'hero.subtitle': 'Müasir Web Speech API texnologiyası ilə Azərbaycan dilində səsli axtarış, real-vaxt kabin xəritəsi və 10 dəqiqəlik zəmanətli rezervasiya platforması.',
-    'hero.btnBook': 'Bilet Axtarışına Başla',
-    'hero.btnVoice': 'Səslə Axtarış',
     'hero.scrollDown': 'Təhlükəsizlik və üstünlüklər bölməsinə keçid',
     'hero.scrollDownTitle': 'Aşağı keç',
 
     // Search Card
     'search.tripOneWay': 'Tək istiqamət',
     'search.tripRound': 'Gediş-Dönüş',
-    'search.tabFlights': 'Uçuş Biletləri',
     'search.tabGuarantee': '10 Dəqiqəlik Zəmanətli Rezerv',
     'search.labelOrigin': 'Haradan (Çıxış)',
     'search.placeholderOrigin': 'Bakı (GYD), Şəhər...',
@@ -448,7 +440,6 @@ export const translations = {
     'contact.warnFields': 'Zəhmət olmasa bütün tələb olunan xanaları doldurun.',
 
     // Theme Switcher
-    'nav.themeToggle': 'Tema: Ağ / Qara',
     'nav.themeLight': 'Ağ Tema',
     'nav.themeDark': 'Qara Tema',
     'nav.themeLightBtn': 'Ağ',
@@ -474,8 +465,6 @@ export const translations = {
     'trips.tabUpcoming': 'Gələcək Uçuşlar',
     'trips.tabPast': 'Keçmiş Uçuşlar',
     'trips.tabCancelled': 'Ləğv Edilmiş',
-    'trips.emptyTitle': 'Hələ heç bir biletiniz yoxdur',
-    'trips.emptyDesc': 'Yeni uçuş axtararaq səyahətinizi planlaşdıra bilərsiniz.',
 
     // Checkout Page
     'checkout.backToSeatmap': '← Oturacaq seçimi',
@@ -519,8 +508,6 @@ export const translations = {
     'confirm.copyText': 'Kopyala',
     'confirm.speakText': 'Dinlə',
     'confirm.statusConfirmed': 'Təsdiqləndi',
-    'confirm.btnPrint': 'Bileti Çap Et',
-    'confirm.btnMyTrips': 'Biletlərimə Keç',
     'confirm.paymentPaid': 'Ödənildi ✓',
     'confirm.paymentPending': 'Ödəniş gözlənilir',
     'confirm.paymentFailed': 'Ödəniş uğursuz oldu',
@@ -557,7 +544,6 @@ export const translations = {
     'page.title': 'SkyReserve | Voice-Enabled Seamless Flight Booking',
 
     // Navbar & Common
-    'nav.mainAria': 'Main navigation',
     'nav.flights': 'Flights',
     'nav.tracking': 'Live Tracking',
     'nav.myTrips': 'My Trips',
@@ -570,19 +556,12 @@ export const translations = {
     'nav.voiceTitleMuted': 'Voice Assistant is muted (Click to enable)',
 
     // Landing Hero
-    'hero.titlePrefix': 'Explore Flights with ',
-    'hero.titleGradient': 'Your Voice',
-    'hero.titleSuffix': '',
-    'hero.subtitle': 'Next-generation flight search with modern Web Speech API, real-time cabin seat map, and 10-minute guaranteed hold reservation platform.',
-    'hero.btnBook': 'Start Flight Search',
-    'hero.btnVoice': 'Voice Search',
     'hero.scrollDown': 'Go to the security and benefits section',
     'hero.scrollDownTitle': 'Scroll down',
 
     // Search Card
     'search.tripOneWay': 'One-way',
     'search.tripRound': 'Round-trip',
-    'search.tabFlights': 'Flight Tickets',
     'search.tabGuarantee': '10-Minute Guaranteed Reservation',
     'search.labelOrigin': 'From (Departure)',
     'search.placeholderOrigin': 'Baku (GYD), City...',
@@ -988,7 +967,6 @@ export const translations = {
     'contact.warnFields': 'Please fill in all required fields.',
 
     // Theme Switcher
-    'nav.themeToggle': 'Theme: Light / Dark',
     'nav.themeLight': 'Light Mode',
     'nav.themeDark': 'Dark Mode',
     'nav.themeLightBtn': 'Light',
@@ -1014,8 +992,6 @@ export const translations = {
     'trips.tabUpcoming': 'Upcoming Flights',
     'trips.tabPast': 'Past Flights',
     'trips.tabCancelled': 'Cancelled',
-    'trips.emptyTitle': 'No bookings found',
-    'trips.emptyDesc': 'Search for flights to plan your next journey.',
 
     // Checkout Page
     'checkout.backToSeatmap': '← Seat Selection',
@@ -1059,8 +1035,6 @@ export const translations = {
     'confirm.copyText': 'Copy',
     'confirm.speakText': 'Listen',
     'confirm.statusConfirmed': 'Confirmed',
-    'confirm.btnPrint': 'Print Ticket',
-    'confirm.btnMyTrips': 'Go to My Trips',
     'confirm.paymentPaid': 'Paid ✓',
     'confirm.paymentPending': 'Payment pending',
     'confirm.paymentFailed': 'Payment failed',

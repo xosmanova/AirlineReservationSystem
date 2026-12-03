@@ -8,7 +8,6 @@ import { initNavbar } from './components/navbar.js';
 import { http } from './api/http.js';
 import { API_CONFIG } from './api/config.js';
 import { speechService } from './utils/speechSynthesis.js';
-import { i18n } from './utils/i18n.js';
 import { toast } from './components/toast.js';
 
 const POLL_INTERVAL = 5000; // 5 seconds polling interval as per PLAN.md
