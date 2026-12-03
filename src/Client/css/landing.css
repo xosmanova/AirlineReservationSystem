@@ -567,6 +567,7 @@ body.landing-page .navbar {
    ========================================================================== */
 .section-popular {
   padding: 40px 0 20px;
+  scroll-margin-top: 70px; /* footer link index.html#popular lands below the sticky navbar */
 }
 
 .section-header {
