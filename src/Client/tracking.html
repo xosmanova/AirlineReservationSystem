@@ -54,50 +54,48 @@
     <aside class="tracking-hud" aria-label="Uçuş telemetriyası">
       <div class="tracking-hud-header">
         <div class="flight-badge-pill">
-          <span id="hud-flight-number">J2-101</span>
+          <span id="hud-flight-number">—</span>
           <span style="opacity: 0.6;">•</span>
-          <span id="hud-airline" style="font-weight: 500; font-size: 11px;">AZAL</span>
+          <span id="hud-airline" style="font-weight: 500; font-size: 11px;">—</span>
         </div>
-        <div id="hud-status" class="tracking-status-badge status-enroute">
-          ✈️ Havada
-        </div>
+        <div id="hud-status" class="tracking-status-badge">—</div>
       </div>
 
       <!-- Route Header -->
       <div class="tracking-route">
         <div class="route-endpoint">
-          <span class="airport-code" id="hud-dep-code">GYD</span>
-          <span class="airport-city" id="hud-dep-city">Bakı</span>
+          <span class="airport-code" id="hud-dep-code">—</span>
+          <span class="airport-city" id="hud-dep-city"></span>
         </div>
         <div class="route-arrow">➔</div>
         <div class="route-endpoint right">
-          <span class="airport-code" id="hud-arr-code">IST</span>
-          <span class="airport-city" id="hud-arr-city">İstanbul</span>
+          <span class="airport-code" id="hud-arr-code">—</span>
+          <span class="airport-city" id="hud-arr-city"></span>
         </div>
       </div>
 
       <!-- Progress bar -->
       <div class="flight-progress-bar-wrap" title="Uçuşun tamamlanma faizi">
-        <div class="flight-progress-bar-fill" id="hud-progress-fill" style="width: 50%;"></div>
+        <div class="flight-progress-bar-fill" id="hud-progress-fill" style="width: 0%;"></div>
       </div>
 
       <!-- Telemetry Metrics Grid -->
       <div class="telemetry-grid">
         <div class="telemetry-card">
           <div class="telemetry-label">Hündürlük</div>
-          <div class="telemetry-value" id="hud-altitude">10,500 m</div>
+          <div class="telemetry-value" id="hud-altitude">—</div>
         </div>
         <div class="telemetry-card">
           <div class="telemetry-label">Sürət</div>
-          <div class="telemetry-value" id="hud-speed">860 km/s</div>
+          <div class="telemetry-value" id="hud-speed">—</div>
         </div>
         <div class="telemetry-card">
           <div class="telemetry-label">Qalan Vaxt</div>
-          <div class="telemetry-value" id="hud-remaining-time">45 dəqiqə</div>
+          <div class="telemetry-value" id="hud-remaining-time">—</div>
         </div>
         <div class="telemetry-card">
           <div class="telemetry-label">Qalan Məsafə</div>
-          <div class="telemetry-value" id="hud-remaining-dist">880 km</div>
+          <div class="telemetry-value" id="hud-remaining-dist">—</div>
         </div>
       </div>
 
@@ -113,6 +111,6 @@
     </aside>
   </main>
 
-  <script type="module" src="js/tracking.js"></script>
+  <script type="module" src="js/tracking.js?v=0.2"></script>
 </body>
 </html>
