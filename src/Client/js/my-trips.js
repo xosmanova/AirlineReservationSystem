@@ -254,6 +254,29 @@ class MyTripsApp {
     });
   }
 
+  /**
+   * Real flight duration from departure/arrival times; "—" when a time is missing.
+   */
+  formatTripDuration(depDate, arrDate) {
+    if (!depDate || !arrDate) return '—';
+    const totalMinutes = Math.max(0, Math.floor((arrDate - depDate) / (1000 * 60)));
+    return i18n.tf('trips.duration', { h: Math.floor(totalMinutes / 60), m: totalMinutes % 60 });
+  }
+
+  /**
+   * "Non-stop" / "N stops" from the booked flight's real Stops value; nothing when it is unknown.
+   */
+  renderStopsLabel(stops, style) {
+    if (stops === null || stops === undefined) return '';
+    const count = Number(stops);
+    if (!Number.isFinite(count) || count < 0) return '';
+    const text = count === 0
+      ? i18n.t('trips.direct')
+      : (count === 1 ? i18n.t('trips.stopsOne') : i18n.tf('trips.stopsMany', { count }));
+    const color = count === 0 ? 'var(--color-success)' : 'var(--color-warning)';
+    return `<div style="${style} color: ${color};">${this.escapeHtml(text)}</div>`;
+  }
+
   createTripCardElement(trip) {
     const card = document.createElement('div');
     card.className = 'trip-card';
@@ -264,14 +287,7 @@ class MyTripsApp {
     const depTzNote = getTimeZoneNote(trip.departureTimeZone, lang);
     const arrTzNote = getTimeZoneNote(trip.arrivalTimeZone, lang);
 
-    let durationText = '2 saat 30 dəq';
-    if (depDate && arrDate) {
-      const diffMs = arrDate - depDate;
-      const totalMinutes = Math.max(0, Math.floor(diffMs / (1000 * 60)));
-      const hours = Math.floor(totalMinutes / 60);
-      const minutes = totalMinutes % 60;
-      durationText = `${hours} saat ${minutes} dəq`;
-    }
+    const durationText = this.formatTripDuration(depDate, arrDate);
 
     // Status Pill
     const isCancelled = trip.status === 'Cancelled';
@@ -321,8 +337,8 @@ class MyTripsApp {
         <div class="route-point">
           <div class="route-point-time">${depDate ? formatTimeInTimeZone(depDate, trip.departureTimeZone) : '--:--'}</div>
           <div style="font-size: 10.5px; color: var(--color-text-muted); margin-bottom: 2px;">${this.escapeHtml(depTzNote)}</div>
-          <div class="route-point-code">${this.escapeHtml(trip.departureAirportCode || 'GYD')}</div>
-          <div class="route-point-city">${this.escapeHtml(trip.departureCity || 'Bakı')}</div>
+          <div class="route-point-code">${this.escapeHtml(trip.departureAirportCode || '—')}</div>
+          <div class="route-point-city">${this.escapeHtml(trip.departureCity || '—')}</div>
           <div class="route-point-date">${depDate ? formatDateInTimeZone(depDate, trip.departureTimeZone, lang) : '---'}</div>
         </div>
 
@@ -332,17 +348,15 @@ class MyTripsApp {
           <div class="flight-travel-line">
             <span class="flight-travel-icon">✈</span>
           </div>
-          <div style="font-size: var(--text-xs); color: var(--color-success); font-weight: 600; margin-top: 2px;">
-            Birbaşa uçuş
-          </div>
+          ${this.renderStopsLabel(trip.stops, 'font-size: var(--text-xs); font-weight: 600; margin-top: 2px;')}
         </div>
 
         <!-- Arrival Endpoint -->
         <div class="route-point" style="text-align: right;">
           <div class="route-point-time">${arrDate ? formatTimeInTimeZone(arrDate, trip.arrivalTimeZone) : '--:--'}</div>
           <div style="font-size: 10.5px; color: var(--color-text-muted); margin-bottom: 2px;">${this.escapeHtml(arrTzNote)}</div>
-          <div class="route-point-code">${this.escapeHtml(trip.arrivalAirportCode || 'IST')}</div>
-          <div class="route-point-city">${this.escapeHtml(trip.arrivalCity || 'İstanbul')}</div>
+          <div class="route-point-code">${this.escapeHtml(trip.arrivalAirportCode || '—')}</div>
+          <div class="route-point-city">${this.escapeHtml(trip.arrivalCity || '—')}</div>
           <div class="route-point-date">${arrDate ? formatDateInTimeZone(arrDate, trip.arrivalTimeZone, lang) : '---'}</div>
         </div>
       </div>
@@ -466,14 +480,7 @@ class MyTripsApp {
     const depTzNote = getTimeZoneNote(trip.departureTimeZone, lang);
     const arrTzNote = getTimeZoneNote(trip.arrivalTimeZone, lang);
 
-    let durationText = '2 saat 55 dəq';
-    if (depDate && arrDate) {
-      const diffMs = arrDate - depDate;
-      const totalMinutes = Math.max(0, Math.floor(diffMs / (1000 * 60)));
-      const hours = Math.floor(totalMinutes / 60);
-      const minutes = totalMinutes % 60;
-      durationText = `${hours} saat ${minutes} dəq`;
-    }
+    const durationText = this.formatTripDuration(depDate, arrDate);
 
     const isCancelled = trip.status === 'Cancelled';
     const isPast = depDate && depDate <= new Date() && !isCancelled;
@@ -574,7 +581,7 @@ class MyTripsApp {
               <div style="height: 2px; background: var(--color-border); position: relative; display: flex; align-items: center; justify-content: center;">
                 <span style="background: var(--color-bg-subtle); padding: 0 4px; font-size: var(--text-xs); color: var(--color-primary);">✈</span>
               </div>
-              <div style="font-size: 11px; color: var(--color-success); font-weight: 600; margin-top: 2px;">Birbaşa</div>
+              ${this.renderStopsLabel(trip.stops, 'font-size: 11px; font-weight: 600; margin-top: 2px;')}
             </div>
 
             <div style="text-align: right;">

@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="css/toast.css?v=0.2">
   <link rel="stylesheet" href="css/autocomplete.css?v=0.2">
   <link rel="stylesheet" href="css/voice.css?v=0.2">
-  <link rel="stylesheet" href="css/landing.css?v=0.7">
+  <link rel="stylesheet" href="css/landing.css?v=0.8">
   <script>
     (function() {
       try {
@@ -96,8 +96,8 @@
         <div class="trust-item">
           <div class="trust-icon-box">🔒</div>
           <div class="trust-text">
-            <h4 class="trust-title" data-i18n="trust.secureTitle">100% Təhlükəsiz Ödəniş</h4>
-            <p class="trust-desc" data-i18n="trust.secureDesc">SSL Şifrələmə və PCI-DSS Standartı</p>
+            <h4 class="trust-title" data-i18n="trust.secureTitle">Təhlükəsiz test ödənişi</h4>
+            <p class="trust-desc" data-i18n="trust.secureDesc">Real pul çıxılmır, kart nömrəsi və CVV saxlanmır</p>
           </div>
         </div>
         <div class="trust-item">
@@ -110,7 +110,7 @@
         <div class="trust-item">
           <div class="trust-icon-box">🎙️</div>
           <div class="trust-text">
-            <h4 class="trust-title" data-i18n="trust.aiTitle">Süni İntellektlə Səsli Rezervasiya</h4>
+            <h4 class="trust-title" data-i18n="trust.aiTitle">Səsli Rezervasiya</h4>
             <p class="trust-desc" data-i18n="trust.aiDesc">Azərbaycan və İngilis dillərində səsli axtarış</p>
           </div>
         </div>
@@ -124,7 +124,7 @@
       <div class="section-header">
         <span class="section-tag" data-i18n="popular.tag">Populyar İstiqamətlər</span>
         <h2 class="section-title" data-i18n="popular.title">Kəşf Ediləcək Ən Gözəl Şəhərlər</h2>
-        <p class="section-subtitle" data-i18n="popular.subtitle">Dünyanın ən çox ziyarət edilən mərkəzlərinə sərfəli və birbaşa uçuşlar</p>
+        <p class="section-subtitle" data-i18n="popular.subtitle">Bakıdan populyar şəhərlərə uçuşlar. Qiymət yaxın 30 gündəki ən ucuz reysə görədir.</p>
       </div>
 
       <div class="popular-grid">
@@ -134,15 +134,15 @@
           <div class="popular-card-overlay"></div>
           <div class="popular-card-header">
             <span class="popular-badge-code">✈️ IST</span>
-            <span class="popular-badge-direct" data-i18n="direct.istanbul">Birbaşa • 2s 45d</span>
+            <span class="popular-badge-direct hidden" data-route-meta></span>
           </div>
           <div class="popular-card-body">
             <h3 class="popular-city-name" data-i18n="dest.istanbul">İstanbul</h3>
             <div class="popular-country-name" data-i18n="country.turkey">🇹🇷 Türkiyə</div>
             <div class="popular-card-footer">
-              <div class="popular-price-block">
-                <span class="popular-price-label" data-i18n="popular.priceLabel">Qiymət</span>
-                <span class="popular-price-val">185 AZN</span>
+              <div class="popular-price-block hidden" data-route-price>
+                <span class="popular-price-label" data-i18n="popular.priceLabel">Ən ucuz reys</span>
+                <span class="popular-price-val" data-route-price-val></span>
               </div>
               <button type="button" class="btn-select-route" data-dest-id="2" data-dest-code="IST" data-dest-city="Istanbul" data-i18n="popular.btnSelect">
                 Bilet Seç ➔
@@ -157,15 +157,15 @@
           <div class="popular-card-overlay"></div>
           <div class="popular-card-header">
             <span class="popular-badge-code">✈️ DXB</span>
-            <span class="popular-badge-direct" data-i18n="direct.dubai">Birbaşa • 3s 10d</span>
+            <span class="popular-badge-direct hidden" data-route-meta></span>
           </div>
           <div class="popular-card-body">
             <h3 class="popular-city-name" data-i18n="dest.dubai">Dubay</h3>
             <div class="popular-country-name" data-i18n="country.uae">🇦🇪 Birləşmiş Ərəb Əmirlikləri</div>
             <div class="popular-card-footer">
-              <div class="popular-price-block">
-                <span class="popular-price-label" data-i18n="popular.priceLabel">Qiymət</span>
-                <span class="popular-price-val">240 AZN</span>
+              <div class="popular-price-block hidden" data-route-price>
+                <span class="popular-price-label" data-i18n="popular.priceLabel">Ən ucuz reys</span>
+                <span class="popular-price-val" data-route-price-val></span>
               </div>
               <button type="button" class="btn-select-route" data-dest-id="4" data-dest-code="DXB" data-dest-city="Dubai" data-i18n="popular.btnSelect">
                 Bilet Seç ➔
@@ -180,15 +180,15 @@
           <div class="popular-card-overlay"></div>
           <div class="popular-card-header">
             <span class="popular-badge-code">✈️ LHR</span>
-            <span class="popular-badge-direct" data-i18n="direct.london">Birbaşa • 5s 30d</span>
+            <span class="popular-badge-direct hidden" data-route-meta></span>
           </div>
           <div class="popular-card-body">
             <h3 class="popular-city-name" data-i18n="dest.london">London</h3>
             <div class="popular-country-name" data-i18n="country.uk">🇬🇧 Böyük Britaniya</div>
             <div class="popular-card-footer">
-              <div class="popular-price-block">
-                <span class="popular-price-label" data-i18n="popular.priceLabel">Qiymət</span>
-                <span class="popular-price-val">420 AZN</span>
+              <div class="popular-price-block hidden" data-route-price>
+                <span class="popular-price-label" data-i18n="popular.priceLabel">Ən ucuz reys</span>
+                <span class="popular-price-val" data-route-price-val></span>
               </div>
               <button type="button" class="btn-select-route" data-dest-id="6" data-dest-code="LHR" data-dest-city="London" data-i18n="popular.btnSelect">
                 Bilet Seç ➔
@@ -203,15 +203,15 @@
           <div class="popular-card-overlay"></div>
           <div class="popular-card-header">
             <span class="popular-badge-code">✈️ FRA</span>
-            <span class="popular-badge-direct" data-i18n="direct.frankfurt">Birbaşa • 4s 50d</span>
+            <span class="popular-badge-direct hidden" data-route-meta></span>
           </div>
           <div class="popular-card-body">
             <h3 class="popular-city-name" data-i18n="dest.frankfurt">Frankfurt</h3>
             <div class="popular-country-name" data-i18n="country.germany">🇩🇪 Almaniya</div>
             <div class="popular-card-footer">
-              <div class="popular-price-block">
-                <span class="popular-price-label" data-i18n="popular.priceLabel">Qiymət</span>
-                <span class="popular-price-val">360 AZN</span>
+              <div class="popular-price-block hidden" data-route-price>
+                <span class="popular-price-label" data-i18n="popular.priceLabel">Ən ucuz reys</span>
+                <span class="popular-price-val" data-route-price-val></span>
               </div>
               <button type="button" class="btn-select-route" data-dest-id="7" data-dest-code="FRA" data-dest-city="Frankfurt" data-i18n="popular.btnSelect">
                 Bilet Seç ➔
@@ -260,7 +260,7 @@
           <div class="feature-badge-icon icon-emerald-grad" aria-hidden="true">⏱️</div>
           <h3 class="feature-title" data-i18n="features.holdTitle">10 dəqiqəlik təhlükəsiz tutma</h3>
           <p class="feature-desc" data-i18n="features.holdDesc">
-            Yer seçəndə o, 10 dəqiqə yalnız sizə ayrılır. Başqası onu ala bilməz.
+            "Davam et və Yeri Kilidlə" düyməsini basanda seçdiyiniz yerlər 10 dəqiqə yalnız sizə ayrılır. Bu müddətdə başqası onları ala bilməz.
           </p>
         </div>
 
@@ -355,7 +355,7 @@
             <span class="faq-chevron" aria-hidden="true">▾</span>
           </summary>
           <div class="faq-content">
-            <p data-i18n="faqSection.a1">Oturacaq seçdiyiniz andan etibarən o, 10 dəqiqə ərzində yalnız sizin üçün kilidlənir. Bu müddətdə başqa heç bir istifadəçi həmin yeri ala və ya bloklaya bilməz.</p>
+            <p data-i18n="faqSection.a1">Oturacaq xəritəsində yerləri seçib "Davam et və Yeri Kilidlə" düyməsini basdığınız andan həmin yerlər 10 dəqiqə yalnız sizin üçün saxlanılır. Bu müddətdə başqa istifadəçi onları tuta və ya ala bilməz. Sadəcə yer seçmək (düyməni basmadan) onu kilidləmir.</p>
           </div>
         </details>
 
@@ -528,7 +528,7 @@
         <div class="footer-col footer-col-newsletter">
           <h4 class="footer-heading" data-i18n="footer.newsletter">Xəbər Bülleteni</h4>
           <p class="footer-newsletter-text" data-i18n="footer.newsletterDesc">
-            Xüsusi təklif və endirimlərdən ilk siz xəbərdar olmaq üçün bülletenimizə abunə olun.
+            Demo forma: e-poçt ünvanınız heç yerə göndərilmir və saxlanılmır.
           </p>
           <form class="footer-newsletter-pill" id="footer-newsletter-form" novalidate>
             <input 
@@ -817,13 +817,15 @@
         const destId = card.getAttribute('data-dest-id');
         const destCode = card.getAttribute('data-dest-code');
         const destCity = card.getAttribute('data-dest-city');
+        // Open the day of the cheapest flight shown on the card, so its price is in the list
+        const route = popularRoutePrices.find(r => r.arrivalAirportIata === destCode);
 
         const params = new URLSearchParams({
           departureAirportId: '1',
           originCode: 'GYD',
           arrivalAirportId: destId,
           destCode: destCode,
-          departureDate: getTomorrowStr(),
+          departureDate: route?.departureDateLocal || getTomorrowStr(),
           passengersCount: '1',
           tripType: 'oneway'
         });
@@ -831,6 +833,72 @@
         window.location.href = `flights.html?${params.toString()}`;
       });
     });
+
+    // Popular route cards: real starting price, duration and stops of the cheapest
+    // upcoming flight from Baku (backend). No data for a route -> its lines stay hidden.
+    let popularRoutePrices = [];
+
+    function formatRoutePrice(price) {
+      const value = Number(price);
+      return Number.isInteger(value) ? String(value) : value.toFixed(2);
+    }
+
+    function formatRouteMeta(route) {
+      const stops = Number(route.stops) || 0;
+      const stopsText = stops === 0
+        ? i18n.t('popular.direct')
+        : (stops === 1 ? i18n.t('popular.stopsOne') : i18n.tf('popular.stopsMany', { count: stops }));
+
+      const minutes = Number(route.durationMinutes) || 0;
+      if (minutes <= 0) return stopsText;
+      const durationText = i18n.tf('popular.duration', { h: Math.floor(minutes / 60), m: minutes % 60 });
+      return `${stopsText} • ${durationText}`;
+    }
+
+    function renderPopularRoutePrices() {
+      document.querySelectorAll('.popular-card').forEach((card) => {
+        const code = card.getAttribute('data-dest-code');
+        const route = popularRoutePrices.find(r => r.arrivalAirportIata === code);
+        const metaEl = card.querySelector('[data-route-meta]');
+        const priceBlockEl = card.querySelector('[data-route-price]');
+        const priceValEl = card.querySelector('[data-route-price-val]');
+
+        if (!route) {
+          metaEl?.classList.add('hidden');
+          priceBlockEl?.classList.add('hidden');
+          return;
+        }
+
+        if (metaEl) {
+          metaEl.textContent = formatRouteMeta(route);
+          metaEl.classList.remove('hidden');
+        }
+        if (priceBlockEl && priceValEl) {
+          priceValEl.textContent = i18n.tf('popular.priceFrom', { price: formatRoutePrice(route.startingPrice) });
+          priceBlockEl.classList.remove('hidden');
+        }
+      });
+    }
+
+    async function loadPopularRoutePrices() {
+      const codes = Array.from(document.querySelectorAll('.popular-card'))
+        .map(card => card.getAttribute('data-dest-code'))
+        .filter(Boolean);
+      if (codes.length === 0) return;
+
+      try {
+        const params = new URLSearchParams({ from: 'GYD', to: codes.join(',') });
+        const res = await http.get(`${API_CONFIG.ENDPOINTS.ROUTE_PRICES}?${params.toString()}`);
+        popularRoutePrices = Array.isArray(res) ? res : [];
+      } catch (err) {
+        console.warn('Popular route prices could not be loaded:', err);
+        popularRoutePrices = [];
+      }
+      renderPopularRoutePrices();
+    }
+
+    loadPopularRoutePrices();
+    window.addEventListener('languagechange', renderPopularRoutePrices);
 
     // Newsletter Subscription Handler
     const newsletterForm = document.getElementById('footer-newsletter-form');
@@ -853,16 +921,16 @@
           return;
         }
 
-        // Success state
+        // Demo form: nothing is sent or saved, so say so
         newsletterEmail.value = '';
         if (newsletterFeedback) {
-          newsletterFeedback.textContent = i18n.t('footer.subscribedSuccess');
-          newsletterFeedback.className = 'newsletter-feedback is-success';
+          newsletterFeedback.textContent = i18n.t('footer.newsletterDemo');
+          newsletterFeedback.className = 'newsletter-feedback';
           setTimeout(() => {
             if (newsletterFeedback) newsletterFeedback.textContent = '';
           }, 5000);
         }
-        toast.success(i18n.t('footer.subscribedSuccess'), 'SkyReserve');
+        toast.info(i18n.t('footer.newsletterDemo'), 'SkyReserve');
       });
     }
 
@@ -876,33 +944,6 @@
     const starPicker = document.getElementById('star-rating-picker');
     const ratingInput = document.getElementById('review-rating-value');
 
-    const sampleReviews = [
-      {
-        passengerName: "Elnur Qasımov",
-        flightNumber: "J2-101",
-        rating: 5,
-        comment: "Bakıdan İstanbula ilk dəfə SkyReserve ilə uçdum. 10 dəqiqəlik yer kilidi və səsli axtarış inanılmaz rahatdır. Xidmət və kabin komfortu əla səviyyədə idi!",
-        createdAt: "2026-11-20",
-        isSample: true
-      },
-      {
-        passengerName: "Nigar Məmmədova",
-        flightNumber: "TK-332",
-        rating: 5,
-        comment: "Canlı izləmə xəritəsindən ailəmin uçuşunu dəqiqəbədəqiqə izlədim. Uşaqla səyahət zamanı oturacaq və baqaj seçimi çox sadə və aydın təşkil olunub.",
-        createdAt: "2026-11-22",
-        isSample: true
-      },
-      {
-        passengerName: "Kamran Əliyev",
-        flightNumber: "LH-612",
-        rating: 5,
-        comment: "Biletin geri qaytarılmasında pilləli cərimə qaydası çox şəffafdır. Digər saytlardakı kimi gizli xərclər yoxdur. Hər kəsə tövsiyə edirəm!",
-        createdAt: "2026-11-25",
-        isSample: true
-      }
-    ];
-
     function escapeHtml(str) {
       if (!str) return '';
       return String(str)
@@ -913,28 +954,42 @@
         .replace(/'/g, '&#39;');
     }
 
+    // Only real approved reviews are shown; no reviews (or a failed request) -> a short message
+    let reviewsLoadFailed = false;
+    let approvedReviews = [];
+
     async function loadReviews() {
       if (!reviewsContainer) return;
       try {
         const res = await http.get(API_CONFIG.ENDPOINTS.REVIEWS_APPROVED);
-        const approved = Array.isArray(res) ? res : (res?.data || []);
-        const list = approved.length > 0 ? approved : sampleReviews;
-        renderReviewsList(list);
+        approvedReviews = Array.isArray(res) ? res : (res?.data || []);
+        reviewsLoadFailed = false;
       } catch (e) {
-        renderReviewsList(sampleReviews);
+        console.warn('Approved reviews could not be loaded:', e);
+        approvedReviews = [];
+        reviewsLoadFailed = true;
       }
+      renderReviewsList(approvedReviews);
     }
 
     function renderReviewsList(reviews) {
       if (!reviewsContainer) return;
       reviewsContainer.innerHTML = '';
+      if (reviews.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'reviews-empty';
+        empty.style.cssText = 'grid-column: 1 / -1; text-align: center; color: var(--color-text-muted); margin: 0;';
+        empty.textContent = i18n.t(reviewsLoadFailed ? 'reviews.loadError' : 'reviews.empty');
+        reviewsContainer.appendChild(empty);
+        return;
+      }
       reviews.forEach(r => {
         const card = document.createElement('div');
         card.className = 'review-card';
         const initials = escapeHtml((r.passengerName || 'S').substring(0, 1).toUpperCase());
         const rating = Math.min(5, Math.max(1, Number(r.rating) || 5));
         const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
-        const badgeText = r.isSample ? '✦ Nümunə Rəy' : '✓ Bilet Sahibi';
+        const badgeText = '✓ Bilet Sahibi';
         card.innerHTML = `
           <div class="review-card-top">
             <div class="review-author">
@@ -962,8 +1017,8 @@
         btnOpenReview.disabled = true;
         btnOpenReview.style.opacity = '0.65';
         btnOpenReview.style.cursor = 'not-allowed';
-        btnOpenReview.innerHTML = '<span>🚫</span><span>Admin hesabı ilə bilet alına bilməz</span>';
-        auth.renderAdminRestrictionNotice(reviewAdminNotice);
+        btnOpenReview.innerHTML = `<span>🚫</span><span>${i18n.t('reviews.adminButton')}</span>`;
+        auth.renderAdminRestrictionNotice(reviewAdminNotice, i18n.t('reviews.adminNotice'));
         return;
       }
 
@@ -985,8 +1040,10 @@
     updateReviewButtonState();
     window.addEventListener('auth:login', updateReviewButtonState);
     window.addEventListener('auth:logout', updateReviewButtonState);
+    window.addEventListener('languagechange', updateReviewButtonState);
 
     loadReviews();
+    window.addEventListener('languagechange', () => renderReviewsList(approvedReviews));
 
     if (btnOpenReview && reviewModal) {
       btnOpenReview.addEventListener('click', () => {
@@ -996,7 +1053,7 @@
           return;
         }
         if (auth.isAdmin()) {
-          toast.warning(auth.ADMIN_BOOKING_RESTRICTION_MSG, 'Admin Məhdudiyyəti');
+          toast.warning(i18n.t('reviews.adminNotice'), 'Admin Məhdudiyyəti');
           return;
         }
         if (reviewFormError) {
@@ -1041,7 +1098,7 @@
           return;
         }
         if (auth.isAdmin()) {
-          toast.warning(auth.ADMIN_BOOKING_RESTRICTION_MSG, 'Admin Məhdudiyyəti');
+          toast.warning(i18n.t('reviews.adminNotice'), 'Admin Məhdudiyyəti');
           return;
         }
         if (reviewFormError) {

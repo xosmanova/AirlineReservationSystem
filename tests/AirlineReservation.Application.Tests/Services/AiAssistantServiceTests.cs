@@ -26,7 +26,11 @@ public class AiAssistantServiceTests
     {
         _businessTime = new BusinessTimeService(_clock, TimeZoneHelper.ResolveTimeZone("Asia/Baku"));
         var uow = new FakeUnitOfWork(_flightRepository, _airportRepository);
-        _sut = new AiAssistantService(uow, _businessTime, new PricingService(new PricingSettings(), _clock), _clock);
+        _sut = new AiAssistantService(
+            uow,
+            _businessTime,
+            new CheapestFlightFinder(uow, new PricingService(new PricingSettings(), _clock)),
+            _clock);
     }
 
     [Theory]
@@ -329,6 +333,76 @@ public class AiAssistantServiceTests
         Assert.Contains("J2-075", response.Answer);
         Assert.Contains("139.00 ₼", response.Answer);
         Assert.Contains("14.11.2026 13:15", response.Answer);
+    }
+
+    [Theory]
+    [InlineData("az", "20 kq", "+20 kq — 25 ₼", "+32 kq — 45 ₼")]
+    [InlineData("en", "20 kg", "+20 kg for 25 AZN", "+32 kg for 45 AZN")]
+    public async Task ProcessQueryAsync_Baggage_MatchesCheckoutOptionsAndFees(string lang, string included, string heavy20, string heavy32)
+    {
+        var response = await _sut.ProcessQueryAsync(lang == "en" ? "baggage allowance" : "baqaj qaydaları", lang);
+
+        Assert.Equal("Baggage", response.Category);
+        Assert.Contains(included, response.Answer);
+        Assert.Contains(heavy20, response.Answer);
+        Assert.Contains(heavy32, response.Answer);
+        Assert.DoesNotContain("23 k", response.Answer);
+        Assert.DoesNotContain("8 k", response.Answer);
+    }
+
+    [Theory]
+    [InlineData("az", "isti səhər yeməyi (15 ₼)", "vegetarian menyu (18 ₼)", "halal menyu (15 ₼)")]
+    [InlineData("en", "hot breakfast (15 AZN)", "vegetarian menu (18 AZN)", "halal menu (15 AZN)")]
+    public async Task ProcessQueryAsync_Meals_MatchesCheckoutOptionsAndFees(string lang, string breakfast, string vegetarian, string halal)
+    {
+        var response = await _sut.ProcessQueryAsync(lang == "en" ? "meal options" : "yemək seçimləri", lang);
+
+        Assert.Equal("Meals", response.Category);
+        Assert.Contains(breakfast, response.Answer);
+        Assert.Contains(vegetarian, response.Answer);
+        Assert.Contains(halal, response.Answer);
+        Assert.DoesNotContain("Vegan", response.Answer, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Gourmet", response.Answer, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("baqaj qaydaları", "az")]
+    [InlineData("baggage allowance", "en")]
+    [InlineData("yemək seçimləri", "az")]
+    [InlineData("meal options", "en")]
+    public async Task ProcessQueryAsync_BaggageAndMealSuggestions_LeadToAnsweredTopics(string message, string lang)
+    {
+        var response = await _sut.ProcessQueryAsync(message, lang);
+
+        foreach (var suggestion in response.SuggestedQuestions)
+        {
+            var followUp = await _sut.ProcessQueryAsync(suggestion, lang);
+            Assert.NotEqual("General", followUp.Category);
+        }
+    }
+
+    [Theory]
+    [InlineData("10 dəqiqəlik kilid necə işləyir?", "az", "Davam et və Yeri Kilidlə")]
+    [InlineData("How does the seat hold work?", "en", "Continue and Hold Seat")]
+    public async Task ProcessQueryAsync_Hold_SaysTheHoldStartsWithTheContinueButton(string message, string lang, string buttonLabel)
+    {
+        var response = await _sut.ProcessQueryAsync(message, lang);
+
+        Assert.Equal("Hold", response.Category);
+        Assert.Contains(buttonLabel, response.Answer);
+        Assert.Contains("10", response.Answer);
+    }
+
+    [Theory]
+    [InlineData("reysi canlı izləmək olar?", "az", "simulyasiyadır", "peyk koordinatları")]
+    [InlineData("Can I track a flight live?", "en", "simulated", "satellite coordinates")]
+    public async Task ProcessQueryAsync_Tracking_SaysPositionsAreSimulated(string message, string lang, string expected, string forbidden)
+    {
+        var response = await _sut.ProcessQueryAsync(message, lang);
+
+        Assert.Equal("Tracking", response.Category);
+        Assert.Contains(expected, response.Answer);
+        Assert.DoesNotContain(forbidden, response.Answer);
     }
 
     [Theory]

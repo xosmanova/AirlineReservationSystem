@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="css/components.css?v=0.2">
   <link rel="stylesheet" href="css/navbar.css?v=0.3">
   <link rel="stylesheet" href="css/toast.css?v=0.2">
-  <link rel="stylesheet" href="css/seatmap.css?v=0.7">
+  <link rel="stylesheet" href="css/seatmap.css?v=0.8">
   <script>
     (function() {
       try {
@@ -183,6 +183,10 @@
               <span class="legend-box legend-occupied legend-occupied-child" style="display: inline-flex; align-items: center; justify-content: center; font-size: 11px;">🧒</span>
               <span data-i18n="seatmap.legendOccupiedChild">🧒 Uşaq sərnişin</span>
             </li>
+            <li class="legend-item">
+              <span class="legend-box legend-occupied legend-occupied-unknown"></span>
+              <span data-i18n="seatmap.legendOccupied">Məşğul yer (Satılıb)</span>
+            </li>
           </ul>
         </div>
       </aside>
@@ -200,6 +204,6 @@
   <div id="toast-container" aria-live="polite"></div>
 
   <!-- Scripts -->
-  <script type="module" src="js/seatmap.js?v=0.10"></script>
+  <script type="module" src="js/seatmap.js?v=0.11"></script>
 </body>
 </html>

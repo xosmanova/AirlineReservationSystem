@@ -296,7 +296,7 @@ function ensureSkyAssistantLoaded() {
       link.href = 'css/skyAssistant.css?v=0.1';
       document.head.appendChild(link);
     }
-    import('./skyAssistant.js').then(module => {
+    import('./skyAssistant.js?v=0.2').then(module => {
       module.initSkyAssistant();
     }).catch(err => {
       console.warn('SkyAssistant initialization deferred:', err);

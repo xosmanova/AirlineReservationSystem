@@ -202,9 +202,12 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
         {
             if (!occupiedPassengerTypes.ContainsKey(ticket.SeatId))
             {
-                string occupantType;
-                var age = ticket.DateOfBirth != DateTime.MinValue ? (currentYear - ticket.DateOfBirth.Year) : 30;
-                if (age < 12 || string.Equals(ticket.Gender, "Child", StringComparison.OrdinalIgnoreCase))
+                // Only real passenger data: unknown date of birth is not treated as an adult age,
+                // and an unknown or "Other" gender gets no type (no occupant icon)
+                string? occupantType = null;
+                var hasDateOfBirth = ticket.DateOfBirth != DateTime.MinValue;
+                if ((hasDateOfBirth && currentYear - ticket.DateOfBirth.Year < 12)
+                    || string.Equals(ticket.Gender, "Child", StringComparison.OrdinalIgnoreCase))
                 {
                     occupantType = "Child";
                 }
@@ -212,11 +215,15 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
                 {
                     occupantType = "Female";
                 }
-                else
+                else if (string.Equals(ticket.Gender, "Male", StringComparison.OrdinalIgnoreCase))
                 {
                     occupantType = "Male";
                 }
-                occupiedPassengerTypes[ticket.SeatId] = occupantType;
+
+                if (occupantType is not null)
+                {
+                    occupiedPassengerTypes[ticket.SeatId] = occupantType;
+                }
             }
         }
 

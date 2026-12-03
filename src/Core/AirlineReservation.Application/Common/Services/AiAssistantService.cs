@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using AirlineReservation.Application.Common.Constants;
 using AirlineReservation.Application.Common.Interfaces;
 using AirlineReservation.Application.Contracts.Persistence;
 using AirlineReservation.Application.DTOs.Ai;
@@ -14,9 +15,6 @@ namespace AirlineReservation.Application.Common.Services;
 /// </summary>
 public class AiAssistantService : IAiAssistantService
 {
-    private const int UpcomingSearchWindowDays = 30;
-    private const int CheapestCandidateBatchSize = 10;
-
     private static readonly KeywordRule ExplicitCheapestRule = new(
         ExactWords: ["cheap", "cheapest", "cheaper"],
         PrefixStems: ["ucuz"]);
@@ -58,18 +56,18 @@ public class AiAssistantService : IAiAssistantService
 
     private readonly IUnitOfWork _unitOfWork;
     private readonly IBusinessTime _businessTime;
-    private readonly IPricingService _pricingService;
+    private readonly ICheapestFlightFinder _cheapestFlightFinder;
     private readonly TimeProvider _timeProvider;
 
     public AiAssistantService(
         IUnitOfWork unitOfWork,
         IBusinessTime businessTime,
-        IPricingService pricingService,
+        ICheapestFlightFinder cheapestFlightFinder,
         TimeProvider timeProvider)
     {
         _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         _businessTime = businessTime ?? throw new ArgumentNullException(nameof(businessTime));
-        _pricingService = pricingService ?? throw new ArgumentNullException(nameof(pricingService));
+        _cheapestFlightFinder = cheapestFlightFinder ?? throw new ArgumentNullException(nameof(cheapestFlightFinder));
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
     }
 
@@ -95,14 +93,15 @@ public class AiAssistantService : IAiAssistantService
             return new AiChatResponseDto
             {
                 Category = "Baggage",
-                ActionUrl = "faq.html#baggage",
-                ActionTitle = isEnglish ? "View Baggage Policies" : "Baqaj Qaydalarına Bax",
+                ActionUrl = "flights.html",
+                ActionTitle = isEnglish ? "Search Flights" : "Uçuşları Axtar",
+                // Same options and fees as checkout (AncillaryPricing is the single source)
                 Answer = isEnglish
-                    ? "On SkyReserve flights, every passenger is entitled to 1 complimentary cabin bag up to 8 kg (55x40x23 cm). Standard checked baggage is 23 kg for Economy and 32 kg for Business class. Extra weight allowance can be pre-booked during checkout starting from 25 AZN."
-                    : "SkyReserve reyslərində hər sərnişin üçün 1 ədəd 8 kq-lıq əl yükü (55x40x23 sm) pulsuzdur. Qeydiyyatdan keçən standart baqaj 23 kq (Ekonom sinif) və 32 kq (Biznes sinif) təşkil edir. Əlavə baqaj çəkisini bilet sifarişi zamanı 25 ₼-dən başlayan sərfəli qiymətlərlə əlavə edə bilərsiniz.",
+                    ? $"Every ticket includes standard checked baggage (20 kg). During checkout you can add extra baggage for each passenger: +20 kg for {FormatFee(AncillaryPricing.Heavy20BaggageFee)} AZN or +32 kg for {FormatFee(AncillaryPricing.Heavy32BaggageFee)} AZN."
+                    : $"Hər biletə standart qeydiyyat baqajı (20 kq) daxildir. Bilet alarkən hər sərnişin üçün əlavə baqaj seçə bilərsiniz: +20 kq — {FormatFee(AncillaryPricing.Heavy20BaggageFee)} ₼, +32 kq — {FormatFee(AncillaryPricing.Heavy32BaggageFee)} ₼.",
                 SuggestedQuestions = isEnglish
-                    ? ["Can I carry a laptop bag?", "How much does extra baggage cost?", "What items are prohibited?"]
-                    : ["Noutbuk çantasını salona apara bilərəm?", "Əlavə baqaj qiyməti nə qədərdir?", "Bileti necə ləğv edə bilərəm?"]
+                    ? ["What meal options are there?", "How does cancellation refund work?", "How does the 10-minute seat hold work?"]
+                    : ["Hansı yeməklər var?", "Bileti necə ləğv edə bilərəm?", "10 dəqiqəlik oturacaq kilidi necə işləyir?"]
             };
         }
 
@@ -132,8 +131,8 @@ public class AiAssistantService : IAiAssistantService
                 ActionUrl = "tracking.html",
                 ActionTitle = isEnglish ? "Open Live Flight Map" : "Canlı Xəritəni Aç",
                 Answer = isEnglish
-                    ? "You can track active flights in real time on our interactive Leaflet radar map. We calculate spherical Great Circle arc trajectories, current coordinates, speed (860 km/h), cruise altitude (10,500 m), and heading angles with 5-second updates and voice announcements."
-                    : "Sistemimizdə 'Canlı İzləmə' səhifəsi vasitəsilə havada olan təyyarələri interaktiv dünya xəritəsində canlı izləyə bilərsiniz. Təyyarənin cari mövqeyi, uçuş bucağı, hündürlüyü (10,500 m) və sürəti hər 5 saniyədən bir peyk koordinatları ilə yenilənir və səslə oxunur.",
+                    ? "On the Live Tracking page you can see flights that are in the air on a map. The position is simulated, not real satellite or radar data: it is calculated from the flight's scheduled times along the great-circle route between the two airports. Altitude, speed and heading come from the same model and refresh every 5 seconds."
+                    : "'Canlı İzləmə' səhifəsində havada olan reysləri xəritədə görə bilərsiniz. Mövqe simulyasiyadır, real peyk və ya radar məlumatı deyil: reysin cədvəl vaxtlarına görə iki aeroport arasındakı böyük dairə marşrutu üzrə hesablanır. Hündürlük, sürət və istiqamət də bu modeldən çıxır və hər 5 saniyədən bir yenilənir.",
                 SuggestedQuestions = isEnglish
                     ? ["How fast do commercial planes fly?", "How to center the map on plane?", "How to download boarding pass?"]
                     : ["Təyyarə hansı hündürlükdə uçur?", "Xəritəni necə təyyarəyə fokuslayım?", "Biletlərimə necə baxım?"]
@@ -149,8 +148,8 @@ public class AiAssistantService : IAiAssistantService
                 ActionUrl = "faq.html#hold",
                 ActionTitle = isEnglish ? "Read Hold Policy" : "10 Dəqiqəlik Hold Haqqında",
                 Answer = isEnglish
-                    ? "When you select a seat on the cabin map, it is immediately locked exclusively for your session for exactly 10 minutes. During this period, no other user can book or purchase that seat. If checkout is not completed within 10 minutes, the lock expires automatically."
-                    : "Oturacaq xəritəsində yer seçdiyiniz anda həmin yer 10 dəqiqə müddətinə yalnız sizin üçün qorunur (Hold statusu). Bu 10 dəqiqə ərzində başqa heç bir istifadəçi o yeri ala bilməz. Vaxt bitdikdə yer avtomatik olaraq digər sərnişinlər üçün yenidən açılır.",
+                    ? "After you select seats on the seat map and press \"Continue and Hold Seat\", those seats are held for you for 10 minutes. During this time no other user can hold or buy them. Just selecting a seat does not lock it. If payment is not completed within 10 minutes, the hold expires and the seats are released automatically."
+                    : "Oturacaq xəritəsində yerləri seçib \"Davam et və Yeri Kilidlə\" düyməsini basdığınız andan həmin yerlər 10 dəqiqə yalnız sizin üçün saxlanılır. Bu müddətdə başqa istifadəçi onları tuta və ya ala bilməz. Sadəcə yer seçmək onu kilidləmir. 10 dəqiqə ərzində ödəniş tamamlanmasa, yerlər avtomatik azad olunur.",
                 SuggestedQuestions = isEnglish
                     ? ["Can two people book the same seat?", "What payment methods are supported?", "How to download boarding pass?"]
                     : ["İki nəfər eyni yeri ala bilərmi?", "Hansı kartlar qəbul olunur?", "Bileti necə ləğv edim?"]
@@ -183,8 +182,8 @@ public class AiAssistantService : IAiAssistantService
                 ActionUrl = "flights.html",
                 ActionTitle = isEnglish ? "Search Flights" : "Uçuşlara Bax",
                 Answer = isEnglish
-                    ? "All international flights include complimentary premium coffee, tea, and refreshments. You can customize your dining preferences by choosing Gourmet Standard, Hot Breakfast, or Vegan/Vegetarian meal sets during booking."
-                    : "Bütün beynəlxalq reyslərimizdə isti və soyuq içkilər pulsuzdur. Bilet sifarişi zamanı zövqünüzə uyğun olaraq Lüks Standart menyu, İsti Səhər yeməyi və ya Vegetarian/Vegan menyusu sifariş edə bilərsiniz.",
+                    ? $"During checkout you can choose a meal for each passenger: standard snack (free), hot breakfast ({FormatFee(AncillaryPricing.BreakfastMealFee)} AZN), vegetarian menu ({FormatFee(AncillaryPricing.VegetarianMealFee)} AZN) or halal menu ({FormatFee(AncillaryPricing.HalalMealFee)} AZN)."
+                    : $"Bilet alarkən hər sərnişin üçün yemək seçə bilərsiniz: standart qəlyanaltı (pulsuz), isti səhər yeməyi ({FormatFee(AncillaryPricing.BreakfastMealFee)} ₼), vegetarian menyu ({FormatFee(AncillaryPricing.VegetarianMealFee)} ₼) və ya halal menyu ({FormatFee(AncillaryPricing.HalalMealFee)} ₼).",
                 SuggestedQuestions = isEnglish
                     ? ["Is special meal free of charge?", "What are the baggage allowances?", "How to track flight?"]
                     : ["Xüsusi yemək üçün əlavə ödəniş varmı?", "Baqaj qaydaları nələrdir?", "Uçuşu canlı necə izləyim?"]
@@ -236,12 +235,12 @@ public class AiAssistantService : IAiAssistantService
         CancellationToken cancellationToken)
     {
         var nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
-        var untilUtc = nowUtc.AddDays(UpcomingSearchWindowDays);
+        var untilUtc = nowUtc.AddDays(CheapestFlightFinder.UpcomingSearchWindowDays);
 
         var (departureAirportIds, arrivalAirportIds) =
             await ExtractRouteAirportIdsAsync(normalizedText, words, cancellationToken);
 
-        var (cheapestFlight, startingPrice) = await FindCheapestUpcomingFlightAsync(
+        var (cheapestFlight, startingPrice) = await _cheapestFlightFinder.FindAsync(
             nowUtc,
             untilUtc,
             departureAirportIds,
@@ -287,65 +286,7 @@ public class AiAssistantService : IAiAssistantService
         };
     }
 
-    /// <summary>
-    /// Finds the flight with the lowest starting price (PricingService, standard economy seat) without
-    /// loading every upcoming flight. Candidates arrive in BasePrice order, in small batches.
-    /// PricingService never prices a standard economy seat below its BasePrice (no position fee, and
-    /// PricingSettings rejects a demand multiplier below 1.0), so once a candidate's BasePrice reaches
-    /// the best starting price found so far, no later candidate can be cheaper and the search stops.
-    /// </summary>
-    private async Task<(Flight? Flight, decimal StartingPrice)> FindCheapestUpcomingFlightAsync(
-        DateTime nowUtc,
-        DateTime untilUtc,
-        IReadOnlyCollection<int>? departureAirportIds,
-        IReadOnlyCollection<int>? arrivalAirportIds,
-        CancellationToken cancellationToken)
-    {
-        Flight? best = null;
-        decimal bestPrice = 0m;
-        int skip = 0;
-
-        while (true)
-        {
-            var batch = await _unitOfWork.Flights.GetUpcomingFlightsByBasePriceAsync(
-                nowUtc,
-                untilUtc,
-                skip,
-                CheapestCandidateBatchSize,
-                departureAirportIds,
-                arrivalAirportIds,
-                cancellationToken);
-
-            foreach (var flight in batch)
-            {
-                if (best is not null && flight.BasePrice >= bestPrice)
-                {
-                    return (best, bestPrice);
-                }
-
-                var price = _pricingService.CalculateSeatPrice(new SeatPricingInput(
-                    FlightBasePrice: flight.BasePrice,
-                    SeatMultiplier: 1.0m,
-                    IsWindow: false,
-                    IsAisle: false,
-                    DepartureTimeUtc: flight.DepartureTimeUtc)).FinalPrice;
-
-                // Strictly lower only: on equal prices the earlier candidate (earlier departure) wins
-                if (best is null || price < bestPrice)
-                {
-                    best = flight;
-                    bestPrice = price;
-                }
-            }
-
-            if (batch.Count < CheapestCandidateBatchSize)
-            {
-                return (best, bestPrice);
-            }
-
-            skip += CheapestCandidateBatchSize;
-        }
-    }
+    private static string FormatFee(decimal fee) => fee.ToString("0.##", CultureInfo.InvariantCulture);
 
     private async Task<(IReadOnlyCollection<int>? DepartureIds, IReadOnlyCollection<int>? ArrivalIds)> ExtractRouteAirportIdsAsync(
         string normalizedText,

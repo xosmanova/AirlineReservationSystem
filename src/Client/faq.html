@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="css/components.css?v=0.2">
   <link rel="stylesheet" href="css/navbar.css?v=0.3">
   <link rel="stylesheet" href="css/toast.css?v=0.2">
-  <link rel="stylesheet" href="css/landing.css?v=0.7">
+  <link rel="stylesheet" href="css/landing.css?v=0.8">
   <link rel="stylesheet" href="css/info-pages.css?v=0.1">
   <script>
     (function() {
@@ -71,7 +71,7 @@
         <div class="accordion-list">
           <div class="accordion-item is-open">
             <button type="button" class="accordion-header">
-              <span data-i18n="faq.q1">Süni intellektlə səsli axtarış və sifariş necə işləyir?</span>
+              <span data-i18n="faq.q1">Səsli axtarış necə işləyir?</span>
               <span class="accordion-arrow">▼</span>
             </button>
             <div class="accordion-body" data-i18n="faq.a1">
@@ -85,7 +85,7 @@
               <span class="accordion-arrow">▼</span>
             </button>
             <div class="accordion-body" data-i18n="faq.a2">
-              Xeyr, uçuşları axtarmaq və qiymətlərlə tanış olmaq üçün qeydiyyat tələb olunmur. Lakin biletinizi təsdiqləmək, 6 simvollu PNR kodunuzu saxlamaq və istənilən vaxt "Biletlərim" bölməsindən idarə etmək üçün qeydiyyatdan keçməyiniz və ya daxil olmağınız tövsiyə olunur.
+              Uçuşları axtarmaq və qiymətlərə baxmaq üçün qeydiyyat tələb olunmur. Bilet almaq üçün isə hesabınıza daxil olmalısınız: rezervasiya hesabınıza bağlanır və onu "Səfərlərim" bölməsindən idarə edirsiniz. Biletinizə PNR kodu və soyadınızla daxil olmadan da baxa bilərsiniz.
             </div>
           </div>
 
@@ -119,16 +119,9 @@
         </div>
 
         <div class="info-card">
-          <h3 class="info-card-title" data-i18n="faq.sslTitle">🛡️ 256-bit SSL Şifrələmə və PCI-DSS Uyğunluğu</h3>
+          <h3 class="info-card-title" data-i18n="faq.sslTitle">🛡️ Ödəniş və Məlumat Təhlükəsizliyi</h3>
           <p class="info-card-text" data-i18n="faq.sslText">
-            SkyReserve platformasında bütün maliyyə əməliyyatları beynəlxalq PCI-DSS Level 1 standartlarına uyğun həyata keçirilir. Bank kartı məlumatlarınız heç vaxt serverlərimizdə saxlanılmır və birbaşa lisenziyalı bank prosessinq mərkəzinə şifrələnmiş kanalla ötürülür.
-          </p>
-        </div>
-
-        <div class="info-card">
-          <h3 class="info-card-title" data-i18n="faq.secure3dTitle">💳 3D Secure Doğrulama</h3>
-          <p class="info-card-text" data-i18n="faq.secure3dText">
-            Bütün Visa və MasterCard ödənişləri zamanı bankınız tərəfindən telefonunuza birdəfəlik SMS şifrə (3D Secure OTP) göndərilir. Şifrə təsdiqlənmədən hesabınızdan heç bir vəsait çıxılmır.
+            Bu demo layihədə ödəniş test xidməti ilə simulyasiya olunur və kartınızdan real pul çıxılmır. Kart nömrəsi və CVV kodu verilənlər bazasında saxlanılmır, server jurnallarında isə kart nömrəsi gizlədilir. Parollar açıq mətn kimi deyil, hash şəklində saxlanılır. Hesaba giriş JWT tokeni ilə qorunur: biletlər və şəxsi məlumatlar yalnız daxil olmuş istifadəçiyə açıqdır.
           </p>
         </div>
       </section>
@@ -148,9 +141,9 @@
         </div>
 
         <div class="info-card">
-          <h3 class="info-card-title" data-i18n="faq.refundDurationTitle">⏱️ Vəsaitin Geri Qaytarılması Müddəti</h3>
+          <h3 class="info-card-title" data-i18n="faq.refundDurationTitle">⏱️ Geri Qaytarılan Məbləğ</h3>
           <p class="info-card-text" data-i18n="faq.refundDurationText">
-            Ləğvetmə təsdiqləndikdən sonra ödədiyiniz məbləğ bankınızdan asılı olaraq 3–5 iş günü ərzində ödəniş etdiyiniz karta tam qaytarılır.
+            Ləğvdən əvvəl "Səfərlərim" bölməsində geri qaytarılacaq məbləğ göstərilir və ləğv təsdiqlənən kimi qeyd olunur. Bu demo sistemdə ödəniş simulyasiya olduğu üçün real karta pul köçürülmür.
           </p>
         </div>
       </section>
@@ -165,7 +158,7 @@
         <div class="info-card">
           <h3 class="info-card-title" data-i18n="faq.holdRacingTitle">🎯 Eyni Oturacağa Yarışların 100% Qarşısının Alınması</h3>
           <p class="info-card-text" data-i18n="faq.holdRacingText">
-            Təyyarə salonundan istədiyiniz oturacağı (Biznes, Premium və ya Standart) seçdiyiniz andan etibarən server səviyyəsində paylanmış kilid (Distributed Hold Lock) işə düşür. Həmin oturacaq dərhal 10 dəqiqə müddətinə digər bütün istifadəçilər üçün bloklanır.
+            "Davam et və Yeri Kilidlə" düyməsini basanda server hər seçilmiş yer üçün verilənlər bazasında 10 dəqiqəlik tutma qeydi yaradır. Bazadakı unikal məhdudiyyət eyni reysdə eyni yer üçün ikinci qeydə icazə vermir, ona görə iki istifadəçi eyni yeri eyni anda tuta bilməz.
           </p>
         </div>
 
@@ -221,7 +214,7 @@
         <div class="footer-col footer-col-newsletter">
           <h4 class="footer-heading" data-i18n="footer.newsletter">Xəbər Bülleteni</h4>
           <p class="footer-newsletter-text" data-i18n="footer.newsletterDesc">
-            Xüsusi təklif və endirimlərdən ilk siz xəbərdar olmaq üçün bülletenimizə abunə olun.
+            Demo forma: e-poçt ünvanınız heç yerə göndərilmir və saxlanılmır.
           </p>
           <form class="footer-newsletter-pill" id="footer-newsletter-form" novalidate>
             <input type="email" class="newsletter-input" id="newsletter-email" placeholder="E-poçt ünvanınızı daxil edin" data-i18n-placeholder="footer.newsletterPlaceholder" aria-label="E-poçt ünvanı" required />
@@ -280,7 +273,7 @@
     if (nForm) {
       nForm.addEventListener('submit', (e) => {
         e.preventDefault();
-        toast.success(i18n.t('footer.subscribedSuccess'), 'SkyReserve');
+        toast.info(i18n.t('footer.newsletterDemo'), 'SkyReserve');
         nForm.reset();
       });
     }

@@ -201,11 +201,11 @@ public class GetFlightSeatMapQueryHandlerTests
                 .Select(t => t.SeatId)
                 .ToHashSet();
 
+            // Like FlightRepository: only seats with a known passenger type get one
             var occupiedTypes = _flight.Tickets
                 .Where(TicketSpecifications.IsActiveCompiled)
-                .ToDictionary(
-                    t => t.SeatId,
-                    t => t.Passenger != null && !string.IsNullOrEmpty(t.Passenger.Gender) ? t.Passenger.Gender : "Male");
+                .Where(t => t.Passenger != null && !string.IsNullOrEmpty(t.Passenger.Gender))
+                .ToDictionary(t => t.SeatId, t => t.Passenger!.Gender);
 
             return Task.FromResult<FlightSeatMapData?>(new FlightSeatMapData(
                 _flight.Id,
@@ -274,4 +274,19 @@ public class GetFlightSeatMapQueryHandlerTests
     }
 
     #endregion
+
+    [Fact]
+    public async Task Handle_OccupiedSeatWithoutPassengerType_HasNoOccupantType()
+    {
+        // Seat 102 is occupied, but its passenger has no gender: no invented type (102 % 3 used to give "Child")
+        var flight = CreateFlightWithSeats(1);
+        flight.Tickets.Single(t => t.SeatId == 102).Passenger!.Gender = string.Empty;
+        var handler = new GetFlightSeatMapQueryHandler(new FakeUnitOfWork(new FakeFlightRepository(flight)), CreatePricingService());
+
+        var result = await handler.Handle(new GetFlightSeatMapQuery(1), CancellationToken.None);
+
+        var seat1C = result.Data!.Rows[0].Seats.First(s => s.SeatNumber == "1C");
+        Assert.Equal(SeatStatus.Occupied, seat1C.Status);
+        Assert.Null(seat1C.OccupantType);
+    }
 }

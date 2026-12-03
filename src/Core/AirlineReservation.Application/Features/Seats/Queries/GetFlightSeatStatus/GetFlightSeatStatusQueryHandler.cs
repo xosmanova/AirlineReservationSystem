@@ -48,15 +48,8 @@ public class GetFlightSeatStatusQueryHandler : IRequestHandler<GetFlightSeatStat
                 string? occupantType = null;
                 if (r.Status == SeatStatus.Occupied)
                 {
-                    if (seatMapData.OccupiedSeatPassengerTypes.TryGetValue(s.Id, out var pType))
-                    {
-                        occupantType = pType;
-                    }
-                    else
-                    {
-                        var mod = Math.Abs(s.Id % 3);
-                        occupantType = mod == 0 ? "Male" : (mod == 1 ? "Female" : "Child");
-                    }
+                    // Only a real passenger type; no data -> null (the client then shows a plain occupied seat)
+                    occupantType = seatMapData.OccupiedSeatPassengerTypes.GetValueOrDefault(s.Id);
                 }
                 return new SeatStatusItemDto(r.SeatId, r.Status, r.HeldByMe, occupantType);
             })

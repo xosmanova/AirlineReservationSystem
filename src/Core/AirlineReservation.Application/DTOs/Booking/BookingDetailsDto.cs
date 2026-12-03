@@ -32,6 +32,9 @@ public class BookingDetailsDto
     public DateTime ArrivalTimeUtc { get; set; }
     public string FlightStatus { get; set; } = string.Empty;
 
+    /// <summary>Number of stops of the booked flight (0 = non-stop); null when the flight is unknown.</summary>
+    public int? Stops { get; set; }
+
     // Tickets & Passengers
     public IReadOnlyList<BookingTicketDto> Tickets { get; set; } = [];
 

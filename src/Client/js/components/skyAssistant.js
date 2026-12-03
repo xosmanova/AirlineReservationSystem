@@ -1,7 +1,7 @@
 /**
- * SkyReserve - SkyAssistant AI Concierge Client Component
- * Provides an intelligent conversational assistant for FAQ, baggage policies,
- * flight cancellation tiers, live tracking, and quick navigation.
+ * SkyReserve - SkyAssistant client component
+ * Keyword-based FAQ helper (no AI model): baggage, meals, cancellation tiers,
+ * live tracking, cheapest flight lookup and quick navigation.
  */
 
 import { http } from '../api/http.js';
@@ -34,9 +34,10 @@ export class SkyAssistantComponent {
 
   render() {
     const isEn = i18n.getLanguage() === 'en';
-    const fabLabel = isEn ? 'SkyAssistant' : 'SkyKöməkçi';
-    const title = 'SkyAssistant AI';
-    const subtitle = isEn ? 'Intelligent Concierge' : 'Ağıllı Köməkçi';
+    const fabLabel = i18n.t('assistant.fabLabel');
+    const title = i18n.t('assistant.title');
+    const subtitle = i18n.t('assistant.subtitle');
+    const panelAria = i18n.t('assistant.panelAria');
     const placeholder = isEn ? 'Ask a question...' : 'Sualınızı yazın...';
 
     this.root.innerHTML = `
@@ -47,7 +48,7 @@ export class SkyAssistantComponent {
       </button>
 
       <!-- Chat Drawer Panel -->
-      <aside class="sky-assistant-panel" id="sky-assistant-panel" aria-label="SkyAssistant AI Söhbət Pəncərəsi" role="dialog" aria-hidden="true">
+      <aside class="sky-assistant-panel" id="sky-assistant-panel" aria-label="${panelAria}" role="dialog" aria-hidden="true">
         <header class="sky-assistant-header">
           <div class="sky-assistant-title-group">
             <div class="sky-assistant-avatar" aria-hidden="true">✈️</div>

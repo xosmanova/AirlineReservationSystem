@@ -17,6 +17,7 @@ export const API_CONFIG = {
 
     // Flights & Search
     FLIGHTS_SEARCH: `${API_BASE_URL}/api/v1/flights/search`,
+    ROUTE_PRICES: `${API_BASE_URL}/api/v1/flights/route-prices`,
     FLIGHTS: `${API_BASE_URL}/api/v1/flights`,
     FLIGHT_DETAILS: (id) => `${API_BASE_URL}/api/v1/flights/${id}`,
     SEAT_MAP: (id) => `${API_BASE_URL}/api/v1/flights/${id}/seatmap`,
