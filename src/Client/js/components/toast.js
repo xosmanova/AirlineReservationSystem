@@ -3,6 +3,9 @@
  * Programmatic toast dispatch with auto-dismiss and accessibility support.
  */
 
+// More than this and the stack grows down over the page content
+const MAX_VISIBLE_TOASTS = 3;
+
 class ToastService {
   constructor() {
     this.container = null;
@@ -60,10 +63,15 @@ class ToastService {
     };
 
     closeBtn.addEventListener('click', dismiss);
+    toast.dismiss = dismiss;
 
     if (durationMs > 0) {
       setTimeout(dismiss, durationMs);
     }
+
+    // Drop the oldest toasts so at most MAX_VISIBLE_TOASTS stay visible
+    const visible = Array.from(this.container.querySelectorAll('.toast:not(.is-leaving)'));
+    visible.slice(0, Math.max(0, visible.length - MAX_VISIBLE_TOASTS + 1)).forEach(old => old.dismiss?.());
 
     this.container.appendChild(toast);
     return toast;
