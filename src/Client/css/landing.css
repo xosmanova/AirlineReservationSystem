@@ -779,6 +779,7 @@ body.landing-page .navbar {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  margin-left: auto; /* stays right when the price block is hidden */
 }
 
 .popular-card:hover .btn-select-route {
