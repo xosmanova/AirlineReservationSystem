@@ -86,6 +86,8 @@ export const translations = {
     // Reviews
     'reviews.empty': 'Hələ rəy yoxdur. İlk rəyi siz yaza bilərsiniz.',
     'reviews.loadError': 'Rəyləri yükləmək mümkün olmadı.',
+    'reviews.adminButton': 'Admin hesabı ilə rəy yazmaq olmaz',
+    'reviews.adminNotice': 'Rəyi yalnız təsdiqlənmiş bileti olan müştəri hesabı yaza bilər. Rəy yazmaq üçün müştəri hesabı ilə daxil olun.',
 
     // Popular Destinations
     'popular.tag': 'Populyar İstiqamətlər',
@@ -513,6 +515,8 @@ export const translations = {
     // Reviews
     'reviews.empty': 'No reviews yet. You can write the first one.',
     'reviews.loadError': 'Reviews could not be loaded.',
+    'reviews.adminButton': 'Admin accounts cannot write reviews',
+    'reviews.adminNotice': 'Only customer accounts with a confirmed booking can write reviews. Sign in with a customer account to write one.',
 
     // Popular Destinations
     'popular.tag': 'Popular Destinations',

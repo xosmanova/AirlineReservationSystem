@@ -122,8 +122,9 @@ export const auth = {
    * Renders a localized restriction alert instructing Admins to use a Customer account
    * alongside a direct link to the Admin Portal.
    * @param {HTMLElement|null} containerEl
+   * @param {string} [message] What the admin cannot do here (defaults to the booking restriction)
    */
-  renderAdminRestrictionNotice(containerEl) {
+  renderAdminRestrictionNotice(containerEl, message = this.ADMIN_BOOKING_RESTRICTION_MSG) {
     if (!containerEl) return;
 
     const adminUrl = API_CONFIG.ADMIN_URL || 'http://localhost:5068';
@@ -134,7 +135,7 @@ export const auth = {
 
     const msgSpan = document.createElement('div');
     msgSpan.style.fontWeight = '600';
-    msgSpan.textContent = `⚠️ ${this.ADMIN_BOOKING_RESTRICTION_MSG}`;
+    msgSpan.textContent = `⚠️ ${message}`;
 
     const link = document.createElement('a');
     link.href = adminUrl;

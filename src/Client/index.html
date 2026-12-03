@@ -1017,8 +1017,8 @@
         btnOpenReview.disabled = true;
         btnOpenReview.style.opacity = '0.65';
         btnOpenReview.style.cursor = 'not-allowed';
-        btnOpenReview.innerHTML = '<span>🚫</span><span>Admin hesabı ilə bilet alına bilməz</span>';
-        auth.renderAdminRestrictionNotice(reviewAdminNotice);
+        btnOpenReview.innerHTML = `<span>🚫</span><span>${i18n.t('reviews.adminButton')}</span>`;
+        auth.renderAdminRestrictionNotice(reviewAdminNotice, i18n.t('reviews.adminNotice'));
         return;
       }
 
@@ -1040,6 +1040,7 @@
     updateReviewButtonState();
     window.addEventListener('auth:login', updateReviewButtonState);
     window.addEventListener('auth:logout', updateReviewButtonState);
+    window.addEventListener('languagechange', updateReviewButtonState);
 
     loadReviews();
     window.addEventListener('languagechange', () => renderReviewsList(approvedReviews));
@@ -1052,7 +1053,7 @@
           return;
         }
         if (auth.isAdmin()) {
-          toast.warning(auth.ADMIN_BOOKING_RESTRICTION_MSG, 'Admin Məhdudiyyəti');
+          toast.warning(i18n.t('reviews.adminNotice'), 'Admin Məhdudiyyəti');
           return;
         }
         if (reviewFormError) {
@@ -1097,7 +1098,7 @@
           return;
         }
         if (auth.isAdmin()) {
-          toast.warning(auth.ADMIN_BOOKING_RESTRICTION_MSG, 'Admin Məhdudiyyəti');
+          toast.warning(i18n.t('reviews.adminNotice'), 'Admin Məhdudiyyəti');
           return;
         }
         if (reviewFormError) {
