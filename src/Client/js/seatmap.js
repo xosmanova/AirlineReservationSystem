@@ -271,18 +271,22 @@ class SeatMapApp {
             this.removeSeatSelection(seatId);
             toast.warning(`Oturacaq ${seatNumber} artıq satılıb və seçiminizdən çıxarıldı.`);
           }
-          const occType = nonAvailableItem.occupantType || (seatId % 3 === 0 ? 'Male' : (seatId % 3 === 1 ? 'Female' : 'Child'));
-          btn.dataset.occupantType = occType;
+          const occupant = this.getOccupantInfo(nonAvailableItem.occupantType);
+          if (occupant.type) {
+            btn.dataset.occupantType = occupant.type;
+          } else {
+            delete btn.dataset.occupantType;
+          }
           btn.dataset.status = 'Occupied';
-          const occIcon = occType === 'Female' ? '👩' : (occType === 'Child' ? '🧒' : '👨');
-          const occLabel = occType === 'Female' ? i18n.t('seatmap.occupantFemale') : (occType === 'Child' ? i18n.t('seatmap.occupantChild') : i18n.t('seatmap.occupantMale'));
+          const occIcon = occupant.icon;
+          const occLabel = occupant.label;
 
           btn.className = 'seat-btn seat-occupied';
           btn.disabled = true;
           btn.setAttribute('aria-pressed', 'false');
-          btn.setAttribute('aria-label', `Oturacaq ${seatNumber}, ${classAz} sinif, Məşğul yer (${occLabel})`);
+          btn.setAttribute('aria-label', `Oturacaq ${seatNumber}, ${classAz} sinif, ${occupant.type ? `Məşğul yer (${occLabel})` : 'Məşğul yer'}`);
           btn.innerHTML = `
-            <span class="seat-occupant-icon" aria-hidden="true">${occIcon}</span>
+            ${occIcon ? `<span class="seat-occupant-icon" aria-hidden="true">${occIcon}</span>` : ''}
             <span class="seat-tooltip" role="tooltip">${escapeHtml(seatNumber)} • ${escapeHtml(occLabel)} • ${classAz}</span>
           `;
         } else if (statusStr === 'Held') {
@@ -322,6 +326,23 @@ class SeatMapApp {
         }
       }
     });
+  }
+
+  /**
+   * Icon and label for an occupied seat. Only a real passenger type from the API gets an icon;
+   * without one the seat is shown as plainly occupied (no invented gender).
+   */
+  getOccupantInfo(occupantType) {
+    switch (occupantType) {
+      case 'Male':
+        return { type: 'Male', icon: '👨', label: i18n.t('seatmap.occupantMale') };
+      case 'Female':
+        return { type: 'Female', icon: '👩', label: i18n.t('seatmap.occupantFemale') };
+      case 'Child':
+        return { type: 'Child', icon: '🧒', label: i18n.t('seatmap.occupantChild') };
+      default:
+        return { type: null, icon: '', label: i18n.t('seatmap.occupantUnknown') };
+    }
   }
 
   /**
@@ -744,19 +765,13 @@ class SeatMapApp {
     let occupantLabel = '';
 
     if (isOccupied) {
-      const occType = seat.occupantType || (seat.id % 3 === 0 ? 'Male' : (seat.id % 3 === 1 ? 'Female' : 'Child'));
-      btn.dataset.occupantType = occType;
-      if (occType === 'Female') {
-        occupantIcon = '👩';
-        occupantLabel = i18n.t('seatmap.occupantFemale');
-      } else if (occType === 'Child') {
-        occupantIcon = '🧒';
-        occupantLabel = i18n.t('seatmap.occupantChild');
-      } else {
-        occupantIcon = '👨';
-        occupantLabel = i18n.t('seatmap.occupantMale');
+      const occupant = this.getOccupantInfo(seat.occupantType);
+      if (occupant.type) {
+        btn.dataset.occupantType = occupant.type;
       }
-      statusAz = `Məşğul yer (${occupantLabel})`;
+      occupantIcon = occupant.icon;
+      occupantLabel = occupant.label;
+      statusAz = occupant.type ? `Məşğul yer (${occupantLabel})` : 'Məşğul yer';
     } else if (isHeld) {
       statusAz = 'Başqası tərəfindən tutulan';
     } else if (isHeldByMe) {
@@ -774,7 +789,7 @@ class SeatMapApp {
     // Inner label & Tooltip
     if (isOccupied) {
       btn.innerHTML = `
-        <span class="seat-occupant-icon" aria-hidden="true">${occupantIcon}</span>
+        ${occupantIcon ? `<span class="seat-occupant-icon" aria-hidden="true">${occupantIcon}</span>` : ''}
         <span class="seat-tooltip" role="tooltip">${escapeHtml(seat.seatNumber)} • ${escapeHtml(occupantLabel)} • ${classAz}</span>
       `;
     } else {

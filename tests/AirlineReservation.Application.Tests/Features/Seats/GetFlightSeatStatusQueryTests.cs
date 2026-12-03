@@ -222,4 +222,19 @@ public class GetFlightSeatStatusQueryTests
             }
         }
     }
+
+    [Fact]
+    public async Task Handler_OccupiedSeatWithoutPassengerType_HasNoOccupantType()
+    {
+        // Sample data has no passenger types: seat 1 must not get an invented type (1 % 3 used to give "Female")
+        var data = CreateSampleSeatMapData();
+        var uow = new FakeUnitOfWork(new FakeFlightRepository(data), new FakeSeatHoldRepository([]));
+        var handler = new GetFlightSeatStatusQueryHandler(uow, new FakeClock(FixedUtcNow));
+
+        var result = await handler.Handle(new GetFlightSeatStatusQuery(100, TestUserId), CancellationToken.None);
+
+        var seat1 = Assert.Single(result.Data!.Seats, s => s.SeatId == 1);
+        Assert.Equal(SeatStatus.Occupied, seat1.Status);
+        Assert.Null(seat1.OccupantType);
+    }
 }

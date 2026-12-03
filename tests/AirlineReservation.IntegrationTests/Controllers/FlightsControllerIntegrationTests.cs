@@ -685,4 +685,28 @@ public class FlightsControllerIntegrationTests : IClassFixture<CustomWebApplicat
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
+
+    [Theory]
+    [InlineData("Male", "Male")]
+    [InlineData("Female", "Female")]
+    [InlineData("Other", null)]
+    [InlineData("", null)]
+    public async Task SeatMap_OccupantType_ComesOnlyFromRealPassengerGender(string gender, string? expectedType)
+    {
+        int flight1Id = _factory.TestFlight1Id;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var ticket = await context.Tickets.Include(t => t.Passenger).SingleAsync(t => t.FlightId == flight1Id);
+            ticket.Passenger.Gender = gender;
+            await context.SaveChangesAsync();
+        }
+
+        var response = await _client.GetAsync($"/api/v1/flights/{flight1Id}/seatmap");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var seatMap = (await response.Content.ReadFromJsonAsync<ApiResponse<SeatMapDto>>(JsonOptions))!.Data!;
+        var occupied = Assert.Single(seatMap.Rows.SelectMany(r => r.Seats), s => s.Status == SeatStatus.Occupied);
+        Assert.Equal(expectedType, occupied.OccupantType);
+    }
 }

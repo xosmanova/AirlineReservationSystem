@@ -223,6 +223,7 @@ export const translations = {
     'seatmap.occupantMale': 'Kişi sərnişin',
     'seatmap.occupantFemale': 'Qadın sərnişin',
     'seatmap.occupantChild': 'Uşaq sərnişin',
+    'seatmap.occupantUnknown': 'Dolu yer',
     'seatmap.exitRow': '◀ Təcili Çıxış',
     'seatmap.exitRowRight': 'Təcili Çıxış ▶',
 
@@ -649,6 +650,7 @@ export const translations = {
     'seatmap.occupantMale': 'Male passenger',
     'seatmap.occupantFemale': 'Female passenger',
     'seatmap.occupantChild': 'Child passenger',
+    'seatmap.occupantUnknown': 'Occupied seat',
     'seatmap.exitRow': '◀ Exit Row',
     'seatmap.exitRowRight': 'Exit Row ▶',
 
