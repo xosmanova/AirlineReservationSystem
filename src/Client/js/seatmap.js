@@ -241,11 +241,15 @@ class SeatMapApp {
 
       if (nonAvailableItem) {
         const isHeldByMe = Boolean(nonAvailableItem.heldByMe);
+        // Statuses arrive as strings (JsonStringEnumConverter); numeric values follow SeatStatus:
+        // Available = 0, Occupied = 1, Held = 2, Blocked = 3
         const statusStr = typeof nonAvailableItem.status === 'string'
           ? nonAvailableItem.status
-          : (nonAvailableItem.status === 2 ? 'Occupied' : (nonAvailableItem.status === 1 ? 'Held' : 'Blocked'));
+          : (['Available', 'Occupied', 'Held', 'Blocked'][nonAvailableItem.status] || 'Blocked');
 
         if (isHeldByMe) {
+          this.setSeatNumberContent(btn, seatNumber, classAz, price);
+          btn.dataset.status = 'Held';
           btn.className = 'seat-btn seat-selected';
           btn.setAttribute('aria-pressed', 'true');
           btn.setAttribute('aria-label', `Oturacaq ${seatNumber}, ${classAz} sinif, ${price.toFixed(2)} AZN, Sizin tərəfinizdən seçilmiş`);
@@ -259,6 +263,7 @@ class SeatMapApp {
           }
           const occType = nonAvailableItem.occupantType || (seatId % 3 === 0 ? 'Male' : (seatId % 3 === 1 ? 'Female' : 'Child'));
           btn.dataset.occupantType = occType;
+          btn.dataset.status = 'Occupied';
           const occIcon = occType === 'Female' ? '👩' : (occType === 'Child' ? '🧒' : '👨');
           const occLabel = occType === 'Female' ? i18n.t('seatmap.occupantFemale') : (occType === 'Child' ? i18n.t('seatmap.occupantChild') : i18n.t('seatmap.occupantMale'));
 
@@ -275,14 +280,31 @@ class SeatMapApp {
             this.removeSeatSelection(seatId);
             toast.warning(`Oturacaq ${seatNumber} başqa sərnişin tərəfindən tutuldu və seçiminizdən çıxarıldı.`);
           }
+          this.setSeatNumberContent(btn, seatNumber, classAz, price);
+          btn.dataset.status = 'Held';
           btn.className = 'seat-btn seat-held';
           btn.disabled = true;
           btn.setAttribute('aria-pressed', 'false');
           btn.setAttribute('aria-label', `Oturacaq ${seatNumber}, ${classAz} sinif, ${price.toFixed(2)} AZN, Başqası tərəfindən tutulan`);
+        } else {
+          // Blocked (e.g. by an admin): not selectable
+          if (this.selectedSeats.has(seatId)) {
+            this.removeSeatSelection(seatId);
+            toast.warning(`Oturacaq ${seatNumber} bloklandı və seçiminizdən çıxarıldı.`);
+          }
+          this.setSeatNumberContent(btn, seatNumber, classAz, price);
+          btn.dataset.status = 'Blocked';
+          btn.className = 'seat-btn seat-blocked';
+          btn.disabled = true;
+          btn.setAttribute('aria-pressed', 'false');
+          btn.setAttribute('aria-label', `Oturacaq ${seatNumber}, ${classAz} sinif, Bloklanmış yer`);
         }
       } else {
-        // Seat is Available
+        // Seat is Available (the status feed lists only non-available seats)
         if (!this.selectedSeats.has(seatId)) {
+          // A freed seat (e.g. a cancelled booking) must lose its passenger icon
+          this.setSeatNumberContent(btn, seatNumber, classAz, price);
+          btn.dataset.status = 'Available';
           btn.className = 'seat-btn seat-available';
           btn.disabled = this.isHoldActive;
           btn.setAttribute('aria-pressed', 'false');
@@ -290,6 +312,20 @@ class SeatMapApp {
         }
       }
     });
+  }
+
+  /**
+   * Shows the seat number and price tooltip (any non-occupied state) and drops occupant data.
+   * Skips the DOM write when the seat already shows its number, so polling does not churn the grid.
+   */
+  setSeatNumberContent(btn, seatNumber, classAz, price) {
+    delete btn.dataset.occupantType;
+    if (btn.querySelector('.seat-number-label')) return;
+
+    btn.innerHTML = `
+      <span class="seat-number-label">${seatNumber}</span>
+      <span class="seat-tooltip" role="tooltip">${seatNumber} • ${classAz} • ${price.toFixed(2)} ₼</span>
+    `;
   }
 
   async loadFlightAndSeatMap() {
@@ -715,6 +751,8 @@ class SeatMapApp {
       statusAz = 'Başqası tərəfindən tutulan';
     } else if (isHeldByMe) {
       statusAz = 'Sizin tərəfinizdən seçilmiş';
+    } else if (!isAvailable) {
+      statusAz = 'Bloklanmış yer';
     }
 
     btn.setAttribute(
