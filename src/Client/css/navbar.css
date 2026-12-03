@@ -304,6 +304,20 @@
   background-color: rgba(255, 255, 255, 0.1);
 }
 
+/* Outline buttons (Sign Out) sit on the navy navbar in both themes: the global
+   .btn-outline uses the dark body text colour, which is unreadable here (1.15:1) */
+.navbar .btn-outline {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+.navbar .btn-outline:hover:not(:disabled),
+.navbar .btn-outline:focus-visible {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.12);
+  border-color: #ffffff;
+}
+
 .btn-nav-theme .theme-icon {
   font-size: 13px;
   line-height: 1;
