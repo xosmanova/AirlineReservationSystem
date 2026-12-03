@@ -182,16 +182,16 @@ export const translations = {
     'seatmap.pageTitle': 'Oturacaq Seçimi | SkyReserve',
     'seatmap.back': '← Geri',
     'seatmap.loading': 'Oturacaq xəritəsi yüklənir...',
-    'seatmap.tabBusiness': '👑 Biznes Sinif',
-    'seatmap.tabBusinessRange': 'Cərgə 1–4',
-    'seatmap.tabPremium': '⭐ Premium Ekonom',
-    'seatmap.tabPremiumRange': 'Cərgə 5–14',
-    'seatmap.tabEconomy': '💺 Standart Ekonom',
-    'seatmap.tabEconomyRange': 'Cərgə 15–25',
-    'seatmap.badgeBusiness': '👑 BİZNES SİNİF (CƏRGƏ 1–4)',
-    'seatmap.badgePremium': '⭐ PREMİUM / ÖN EKONOM (CƏRGƏ 5–14)',
-    'seatmap.badgeEconomy': '💺 STANDART EKONOM (CƏRGƏ 15–25)',
-    'seatmap.showAllRows': '🌐 Bütün salonu (Cərgə 1–25) göstər',
+    'seatmap.tabFirst': 'Birinci Sinif',
+    'seatmap.tabBusiness': 'Biznes Sinif',
+    'seatmap.tabPremiumEconomy': 'Premium Ekonom',
+    'seatmap.tabEconomy': 'Ekonom Sinif',
+    'seatmap.rowRange': 'Cərgə {from}–{to}',
+    'seatmap.badgeFirst': '💎 BİRİNCİ SİNİF (CƏRGƏ {from}–{to})',
+    'seatmap.badgeBusiness': '👑 BİZNES SİNİF (CƏRGƏ {from}–{to})',
+    'seatmap.badgePremiumEconomy': '⭐ PREMİUM EKONOM (CƏRGƏ {from}–{to})',
+    'seatmap.badgeEconomy': '💺 EKONOM SİNİF (CƏRGƏ {from}–{to})',
+    'seatmap.showAllRows': '🌐 Bütün salonu (Cərgə {from}–{to}) göstər',
     'seatmap.showSectionRows': '✕ Bölmələrə qayıt (Yalnız seçilmiş sinfi göstər)',
     'seatmap.holdTimerHeading': 'Yerləriniz rezerv olundu',
     'seatmap.holdTimerSub': 'Ödənişi tamamlamaq üçün qalan vaxt',
@@ -566,16 +566,16 @@ export const translations = {
     'seatmap.pageTitle': 'Seat Selection | SkyReserve',
     'seatmap.back': '← Back',
     'seatmap.loading': 'Loading seat map...',
-    'seatmap.tabBusiness': '👑 Business Class',
-    'seatmap.tabBusinessRange': 'Rows 1–4',
-    'seatmap.tabPremium': '⭐ Premium Economy',
-    'seatmap.tabPremiumRange': 'Rows 5–14',
-    'seatmap.tabEconomy': '💺 Standard Economy',
-    'seatmap.tabEconomyRange': 'Rows 15–25',
-    'seatmap.badgeBusiness': '👑 BUSINESS CLASS (ROWS 1–4)',
-    'seatmap.badgePremium': '⭐ PREMIUM / FRONT ECONOMY (ROWS 5–14)',
-    'seatmap.badgeEconomy': '💺 STANDARD ECONOMY (ROWS 15–25)',
-    'seatmap.showAllRows': '🌐 Show all cabin rows (Rows 1–25)',
+    'seatmap.tabFirst': 'First Class',
+    'seatmap.tabBusiness': 'Business Class',
+    'seatmap.tabPremiumEconomy': 'Premium Economy',
+    'seatmap.tabEconomy': 'Economy Class',
+    'seatmap.rowRange': 'Rows {from}–{to}',
+    'seatmap.badgeFirst': '💎 FIRST CLASS (ROWS {from}–{to})',
+    'seatmap.badgeBusiness': '👑 BUSINESS CLASS (ROWS {from}–{to})',
+    'seatmap.badgePremiumEconomy': '⭐ PREMIUM ECONOMY (ROWS {from}–{to})',
+    'seatmap.badgeEconomy': '💺 ECONOMY CLASS (ROWS {from}–{to})',
+    'seatmap.showAllRows': '🌐 Show all cabin rows (Rows {from}–{to})',
     'seatmap.showSectionRows': '✕ Return to cabin classes (Show selected only)',
     'seatmap.holdTimerHeading': 'Your seats are held',
     'seatmap.holdTimerSub': 'Time remaining to complete payment',
@@ -835,6 +835,15 @@ class I18nManager {
   t(key, fallback = '') {
     const langDict = translations[this.currentLang] || translations[DEFAULT_LANGUAGE];
     return langDict[key] !== undefined ? langDict[key] : (fallback || key);
+  }
+
+  /**
+   * Translates a key and fills {name} placeholders, e.g. tf('seatmap.rowRange', { from: 1, to: 30 }).
+   */
+  tf(key, params = {}, fallback = '') {
+    return this.t(key, fallback).replace(/\{(\w+)\}/g, (match, name) =>
+      params[name] !== undefined ? String(params[name]) : match
+    );
   }
 
   applyTranslations(root = document) {

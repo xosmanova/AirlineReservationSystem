@@ -11,7 +11,7 @@ import { auth } from './auth.js';
 import { i18n } from './utils/i18n.js';
 import {
   formatDateTimeInTimeZone,
-  getTimeZoneNote
+  getTimeZoneNoteInline
 } from './utils/timezone.js';
 
 class SeatMapApp {
@@ -346,7 +346,7 @@ class SeatMapApp {
     if (this.summaryDateTimeEl && this.flight.departureTimeUtc) {
       const tz = this.flight.departureAirport?.timezone;
       const lang = i18n.getLanguage();
-      this.summaryDateTimeEl.textContent = `${formatDateTimeInTimeZone(this.flight.departureTimeUtc, tz, lang)} (${getTimeZoneNote(tz, lang)})`;
+      this.summaryDateTimeEl.textContent = `${formatDateTimeInTimeZone(this.flight.departureTimeUtc, tz, lang)} (${getTimeZoneNoteInline(tz, lang)})`;
     }
 
     if (this.summaryPassengersEl) {
@@ -366,42 +366,32 @@ class SeatMapApp {
     // 1. Column layout per seat class, derived from the seat data (A320/A321/B738: 3-3, B777: 3-4-3)
     const layouts = this.buildCabinLayouts(this.seatMapData.rows);
 
-    // 2. Track current class for dividers
+    // 2. Cabin sections (one per seat class) with their real row ranges
+    this.cabinSections = this.buildCabinSections(this.seatMapData.rows);
+    const sectionByClass = new Map(this.cabinSections.map((section) => [section.seatClass, section]));
+    const allRowNumbers = this.seatMapData.rows.map((row) => row.rowNumber);
+    this.allRowsRange = { from: Math.min(...allRowNumbers), to: Math.max(...allRowNumbers) };
+
     let lastClass = null;
 
     this.seatMapData.rows.forEach((row) => {
-      // Cabin Class Divider
+      const section = sectionByClass.get(row.seatClass);
+      // Tab group of this row; the row, its divider, header and exit marker share it so they filter together
+      const rowCabinClass = section.cabinClass;
+
+      // Cabin Class Divider + column header at the start of each class section
       if (row.seatClass !== lastClass) {
         const divider = document.createElement('div');
         divider.className = 'cabin-divider';
-        const isBiz = row.seatClass === 'Business';
-        divider.dataset.cabinClass = isBiz ? 'business' : 'premium';
-        divider.innerHTML = `
-          <span class="cabin-badge ${isBiz ? 'business' : 'premium'}">
-            ${isBiz ? i18n.t('seatmap.badgeBusiness') : i18n.t('seatmap.badgePremium')}
-          </span>
-        `;
+        divider.dataset.cabinClass = rowCabinClass;
+        const badge = document.createElement('span');
+        badge.className = `cabin-badge ${section.badgeStyle}`;
+        badge.textContent = i18n.tf(`seatmap.badge${section.seatClass}`, section, section.seatClass);
+        divider.appendChild(badge);
         this.cabinGridEl.appendChild(divider);
-        this.cabinGridEl.appendChild(this.createColumnsHeader(layouts.get(row.seatClass), divider.dataset.cabinClass));
+        this.cabinGridEl.appendChild(this.createColumnsHeader(layouts.get(row.seatClass), rowCabinClass));
         lastClass = row.seatClass;
       }
-
-      // Standard Economy Divider between row 14 and 15
-      if (row.rowNumber === 15) {
-        const econDivider = document.createElement('div');
-        econDivider.className = 'cabin-divider';
-        econDivider.dataset.cabinClass = 'economy';
-        econDivider.innerHTML = `
-          <span class="cabin-badge standard-econ">
-            ${i18n.t('seatmap.badgeEconomy')}
-          </span>
-        `;
-        this.cabinGridEl.appendChild(econDivider);
-        this.cabinGridEl.appendChild(this.createColumnsHeader(layouts.get(row.seatClass), 'economy'));
-      }
-
-      // Tab group of this row; the row and its exit marker must share it so they filter together
-      const rowCabinClass = row.rowNumber <= 4 ? 'business' : (row.rowNumber <= 14 ? 'premium' : 'economy');
 
       // Exit Row Marker
       if (row.isExitRow) {
@@ -453,27 +443,53 @@ class SeatMapApp {
     // 3. Cabin Section "Bütün salonu göstər" toggle button
     const toggleWrapper = document.createElement('div');
     toggleWrapper.className = 'cabin-all-toggle-wrapper';
-    toggleWrapper.innerHTML = `
-      <button type="button" class="btn-toggle-all-seats" id="btn-toggle-all-seats">
-        ${i18n.t('seatmap.showAllRows')}
-      </button>
-    `;
+    const toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.className = 'btn-toggle-all-seats';
+    toggleBtn.id = 'btn-toggle-all-seats';
+    toggleBtn.textContent = i18n.tf('seatmap.showAllRows', this.allRowsRange);
+    toggleWrapper.appendChild(toggleBtn);
     this.cabinGridEl.appendChild(toggleWrapper);
 
-    const toggleBtn = toggleWrapper.querySelector('#btn-toggle-all-seats');
-    if (toggleBtn) {
-      toggleBtn.addEventListener('click', () => {
-        if (this.activeCabinClass === 'all') {
-          this.filterCabinClass('business');
-        } else {
-          this.filterCabinClass('all');
-        }
-      });
-    }
+    const firstCabinClass = this.cabinSections[0]?.cabinClass || 'all';
+    toggleBtn.addEventListener('click', () => {
+      this.filterCabinClass(this.activeCabinClass === 'all' ? firstCabinClass : 'all');
+    });
 
-    // 4. Initialize Tabs & Filter to default class ('business')
+    // 4. Build tabs from the sections; keep the current tab if this aircraft still has it
     this.setupCabinClassNav();
-    this.filterCabinClass(this.activeCabinClass || 'business');
+    const keepCurrent = this.activeCabinClass === 'all'
+      || this.cabinSections.some((section) => section.cabinClass === this.activeCabinClass);
+    this.filterCabinClass(keepCurrent ? this.activeCabinClass : firstCabinClass);
+  }
+
+  /**
+   * Groups rows by backend seat class (front to back) and computes each section's real row range.
+   * Only classes that exist in the seat data get a section, so e.g. no Premium tab on A320/B777.
+   * @returns {Array<{seatClass: string, cabinClass: string, badgeStyle: string, icon: string, from: number, to: number}>}
+   */
+  buildCabinSections(rows) {
+    const styles = {
+      First: { cabinClass: 'first', badgeStyle: 'business', icon: '💎' },
+      Business: { cabinClass: 'business', badgeStyle: 'business', icon: '👑' },
+      PremiumEconomy: { cabinClass: 'premium', badgeStyle: 'premium', icon: '⭐' },
+      Economy: { cabinClass: 'economy', badgeStyle: 'standard-econ', icon: '💺' }
+    };
+
+    const sections = new Map();
+    rows.forEach((row) => {
+      const existing = sections.get(row.seatClass);
+      if (existing) {
+        existing.from = Math.min(existing.from, row.rowNumber);
+        existing.to = Math.max(existing.to, row.rowNumber);
+      } else {
+        const style = styles[row.seatClass]
+          || { cabinClass: String(row.seatClass).toLowerCase(), badgeStyle: 'standard-econ', icon: '💺' };
+        sections.set(row.seatClass, { seatClass: row.seatClass, ...style, from: row.rowNumber, to: row.rowNumber });
+      }
+    });
+
+    return [...sections.values()].sort((a, b) => a.from - b.from);
   }
 
   /**
@@ -550,15 +566,42 @@ class SeatMapApp {
   setupCabinClassNav() {
     if (!this.cabinClassNavEl) return;
 
-    const navTabs = this.cabinClassNavEl.querySelectorAll('.cabin-nav-tab');
-    if (!navTabs.length) return;
+    this.cabinClassNavEl.innerHTML = '';
 
-    navTabs.forEach((tab) => {
-      tab.onclick = (e) => {
+    (this.cabinSections || []).forEach((section) => {
+      const title = i18n.t(`seatmap.tab${section.seatClass}`, section.seatClass);
+      const range = i18n.tf('seatmap.rowRange', section);
+
+      const tab = document.createElement('button');
+      tab.type = 'button';
+      tab.className = 'cabin-nav-tab';
+      tab.dataset.class = section.cabinClass;
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-selected', 'false');
+      tab.title = `${title} (${range})`;
+
+      // The icon lives only here; translation strings carry plain text
+      const titleEl = document.createElement('span');
+      titleEl.className = 'tab-title';
+      const iconEl = document.createElement('span');
+      iconEl.className = 'tab-icon';
+      iconEl.setAttribute('aria-hidden', 'true');
+      iconEl.textContent = section.icon;
+      const textEl = document.createElement('span');
+      textEl.textContent = title;
+      titleEl.append(iconEl, ' ', textEl);
+
+      const rangeEl = document.createElement('span');
+      rangeEl.className = 'tab-range';
+      rangeEl.textContent = range;
+
+      tab.append(titleEl, rangeEl);
+      tab.addEventListener('click', (e) => {
         e.preventDefault();
-        const targetClass = tab.dataset.class;
-        this.filterCabinClass(targetClass);
-      };
+        this.filterCabinClass(section.cabinClass);
+      });
+
+      this.cabinClassNavEl.appendChild(tab);
     });
   }
 
@@ -590,15 +633,16 @@ class SeatMapApp {
         toggleBtn.textContent = i18n.t('seatmap.showSectionRows');
         toggleBtn.classList.add('active');
       } else {
-        toggleBtn.textContent = i18n.t('seatmap.showAllRows');
+        toggleBtn.textContent = i18n.tf('seatmap.showAllRows', this.allRowsRange || {});
         toggleBtn.classList.remove('active');
       }
     }
 
-    // 4. Cockpit nose: visible for business and all
+    // 4. Cockpit nose: visible for the front-most section and for the full cabin
     const cockpitNose = document.querySelector('.cockpit-nose');
     if (cockpitNose) {
-      cockpitNose.style.display = (selectedClass === 'business' || selectedClass === 'all') ? 'flex' : 'none';
+      const frontClass = this.cabinSections?.[0]?.cabinClass;
+      cockpitNose.style.display = (selectedClass === frontClass || selectedClass === 'all') ? 'flex' : 'none';
     }
 
     // 5. Scroll fuselage smoothly into view
