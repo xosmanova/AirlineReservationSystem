@@ -156,6 +156,19 @@
   letter-spacing: 0.5px;
 }
 
+/* Non-confirmed booking states (darker shades keep white text readable) */
+.pnr-status-badge.is-pending {
+  background-color: #b45309;
+}
+
+.pnr-status-badge.is-cancelled {
+  background-color: var(--color-danger-hover);
+}
+
+.pnr-status-badge.is-completed {
+  background-color: #475569;
+}
+
 .pnr-date {
   font-size: var(--text-xs);
   color: #bfdbfe;

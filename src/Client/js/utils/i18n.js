@@ -404,7 +404,17 @@ export const translations = {
     'confirm.paymentPaidBookingCancelled': 'Ödənilib, rezervasiya ləğv edilib',
     'confirm.paymentBookingCancelled': 'Rezervasiya ləğv edilib',
     'confirm.paymentUnpaidExpired': 'Ödənilməyib (vaxtı bitib)',
-    'confirm.paymentUnknown': 'Ödəniş məlumatı yoxdur'
+    'confirm.paymentUnknown': 'Ödəniş məlumatı yoxdur',
+    'confirm.statusPending': 'Ödəniş gözlənilir',
+    'confirm.statusCancelled': 'Ləğv edilib',
+    'confirm.statusExpired': 'Vaxtı bitib',
+    'confirm.statusCompleted': 'Tamamlanıb',
+    'confirm.voiceIntroConfirmed': 'Rezervasiyanız uğurla təsdiqləndi. Sizin PNR kodunuz:',
+    'confirm.voiceIntroPending': 'Rezervasiyanız ödəniş gözləyir. Sizin PNR kodunuz:',
+    'confirm.voiceIntroCancelled': 'Bu rezervasiya ləğv edilib. PNR kodu:',
+    'confirm.voiceIntroExpired': 'Bu rezervasiyanın vaxtı bitib. PNR kodu:',
+    'confirm.voiceIntroCompleted': 'Bu səfər tamamlanıb. PNR kodu:',
+    'confirm.voiceIntroDefault': 'Sizin PNR rezervasiya kodunuz:'
   },
 
   en: {
@@ -799,7 +809,17 @@ export const translations = {
     'confirm.paymentPaidBookingCancelled': 'Paid, booking cancelled',
     'confirm.paymentBookingCancelled': 'Booking cancelled',
     'confirm.paymentUnpaidExpired': 'Not paid (expired)',
-    'confirm.paymentUnknown': 'No payment information'
+    'confirm.paymentUnknown': 'No payment information',
+    'confirm.statusPending': 'Payment pending',
+    'confirm.statusCancelled': 'Cancelled',
+    'confirm.statusExpired': 'Expired',
+    'confirm.statusCompleted': 'Completed',
+    'confirm.voiceIntroConfirmed': 'Your booking is confirmed. Your PNR code is:',
+    'confirm.voiceIntroPending': 'Your booking is awaiting payment. Your PNR code is:',
+    'confirm.voiceIntroCancelled': 'This booking has been cancelled. PNR code:',
+    'confirm.voiceIntroExpired': 'This booking has expired. PNR code:',
+    'confirm.voiceIntroCompleted': 'This trip is completed. PNR code:',
+    'confirm.voiceIntroDefault': 'Your PNR booking code is:'
   }
 };
 

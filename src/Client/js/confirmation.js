@@ -20,6 +20,17 @@ import {
 } from './utils/timezone.js';
 import { getBaggageLabel, getMealLabel } from './utils/ticketOptions.js';
 
+/**
+ * Booking status (backend BookingStatus enum name) -> badge label, badge colour modifier and voice intro.
+ */
+const BOOKING_STATUS_VIEW = {
+  Confirmed: { labelKey: 'confirm.statusConfirmed', modifier: '', voiceKey: 'confirm.voiceIntroConfirmed' },
+  Pending: { labelKey: 'confirm.statusPending', modifier: 'is-pending', voiceKey: 'confirm.voiceIntroPending' },
+  Cancelled: { labelKey: 'confirm.statusCancelled', modifier: 'is-cancelled', voiceKey: 'confirm.voiceIntroCancelled' },
+  Expired: { labelKey: 'confirm.statusExpired', modifier: 'is-cancelled', voiceKey: 'confirm.voiceIntroExpired' },
+  Completed: { labelKey: 'confirm.statusCompleted', modifier: 'is-completed', voiceKey: 'confirm.voiceIntroCompleted' }
+};
+
 class ConfirmationApp {
   constructor() {
     this.pnrCode = '';
@@ -272,15 +283,14 @@ class ConfirmationApp {
 
     // 1. PNR Details
     if (this.pnrCodeDisplayEl) this.pnrCodeDisplayEl.textContent = b.pnrCode;
-    if (this.pnrStatusBadgeEl) {
-      const statusText = b.status === 'Confirmed' ? 'Təsdiqləndi' : b.status;
-      this.pnrStatusBadgeEl.textContent = statusText;
-    }
 
-    // Automatically spell out PNR if voice assistant is active
+    // Automatically spell out PNR if voice assistant is active; the intro follows the booking status
     if (speechService.isEnabled() && b.pnrCode) {
+      const status = BOOKING_STATUS_VIEW[b.status];
+      const isEnglish = i18n.getLanguage() === 'en';
       speechService.speakSpellOut(b.pnrCode, {
-        intro: 'Rezervasiyanız uğurla təsdiqləndi. Sizin PNR kodunuz:'
+        intro: i18n.t(status ? status.voiceKey : 'confirm.voiceIntroDefault'),
+        lang: isEnglish ? 'en-US' : 'az-AZ'
       });
     }
 
@@ -398,6 +408,13 @@ class ConfirmationApp {
    * Fills the status badges from booking data in the current language.
    */
   renderStatusBadges(b) {
+    if (this.pnrStatusBadgeEl) {
+      const status = BOOKING_STATUS_VIEW[b.status];
+      // Unknown status: show the raw value rather than a misleading "Confirmed"
+      this.pnrStatusBadgeEl.textContent = status ? i18n.t(status.labelKey) : (b.status || '---');
+      this.pnrStatusBadgeEl.className = `pnr-status-badge${status?.modifier ? ` ${status.modifier}` : ''}`;
+    }
+
     if (this.paymentStatusDisplayEl) {
       const view = this.getPaymentStatusView(b);
       this.paymentStatusDisplayEl.textContent = i18n.tf(view.key, view.params);
