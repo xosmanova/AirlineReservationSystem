@@ -40,4 +40,21 @@ public interface IBookingRepository : IGenericRepository<Booking>
         DateTime? toDate,
         CancellationToken cancellationToken = default)
         => Task.FromResult(new DashboardStatsDto());
+
+    Task<ActivePassportFlightConflict?> FindConflictingActiveTicketAsync(
+        int targetFlightId,
+        IReadOnlyCollection<string> normalizedPassports,
+        DateTime windowStartUtc,
+        DateTime windowEndUtc,
+        CancellationToken cancellationToken = default)
+        => Task.FromResult<ActivePassportFlightConflict?>(null);
 }
+
+/// <summary>
+/// Lean projection returned when a passenger passport already holds an active ticket
+/// on the same flight or an overlapping flight time window.
+/// </summary>
+public sealed record ActivePassportFlightConflict(
+    string NormalizedPassportNumber,
+    string FlightNumber,
+    DateTime DepartureTimeUtc);

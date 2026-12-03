@@ -563,4 +563,80 @@ public class CheckoutIntegrationTests : IClassFixture<CustomWebApplicationFactor
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Checkout_SamePassportOnOverlappingFlights_Returns409Conflict_AndPreservesHold()
+    {
+        var (user, token) = await CreateUserAndTokenAsync("overlap_passport@airline.test");
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        // Create a second flight departing 1 hour after _testFlightId lands (within 2-hour buffer)
+        int overlappingFlightId;
+        int overlappingSeatId;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var firstFlight = await db.Flights.AsNoTracking().FirstAsync(f => f.Id == _testFlightId);
+
+            var secondFlight = new Flight
+            {
+                FlightNumber = $"TK-{Random.Shared.Next(1000, 9999)}",
+                AirlineId = firstFlight.AirlineId,
+                AircraftId = firstFlight.AircraftId,
+                DepartureAirportId = firstFlight.ArrivalAirportId,
+                ArrivalAirportId = firstFlight.DepartureAirportId,
+                DepartureTimeUtc = firstFlight.ArrivalTimeUtc.AddHours(1),
+                ArrivalTimeUtc = firstFlight.ArrivalTimeUtc.AddHours(4),
+                BasePrice = 150m,
+                Stops = 0,
+                Status = FlightStatus.Scheduled
+            };
+            db.Flights.Add(secondFlight);
+            await db.SaveChangesAsync();
+            overlappingFlightId = secondFlight.Id;
+            overlappingSeatId = _testSeats[10].Id;
+        }
+
+        // 1. Hold & complete booking on first flight using passport with spaces/hyphens/lowercase
+        var firstSeatId = _testSeats[9].Id;
+        var hold1 = await client.PostAsJsonAsync(
+            $"/api/v1/flights/{_testFlightId}/holds",
+            new SeatHoldRequestDto([firstSeatId]));
+        Assert.Equal(HttpStatusCode.OK, hold1.StatusCode);
+
+        var cmd1 = CreateValidCheckoutCommand(_testFlightId, [firstSeatId]);
+        cmd1.Card.CardNumber = MockPaymentGateway.SuccessTestCard;
+        cmd1.Passengers[0].PassportNumber = " aze 778-899 ";
+        var resp1 = await client.PostAsJsonAsync("/api/v1/bookings/checkout", cmd1);
+        Assert.Equal(HttpStatusCode.Created, resp1.StatusCode);
+
+        // 2. Hold seat on overlapping flight and attempt checkout with normalized-equivalent passport
+        var hold2 = await client.PostAsJsonAsync(
+            $"/api/v1/flights/{overlappingFlightId}/holds",
+            new SeatHoldRequestDto([overlappingSeatId]));
+        Assert.Equal(HttpStatusCode.OK, hold2.StatusCode);
+
+        var cmd2 = CreateValidCheckoutCommand(overlappingFlightId, [overlappingSeatId]);
+        cmd2.Card.CardNumber = MockPaymentGateway.SuccessTestCard;
+        cmd2.Passengers[0].PassportNumber = "AZE778899";
+        var resp2 = await client.PostAsJsonAsync("/api/v1/bookings/checkout", cmd2);
+
+        Assert.Equal(HttpStatusCode.Conflict, resp2.StatusCode);
+        var conflictBody = await resp2.Content.ReadFromJsonAsync<ApiResponse>(JsonOptions);
+        Assert.NotNull(conflictBody);
+        Assert.Contains("artıq aktiv bilet var", conflictBody.Message);
+
+        // Verify hold on overlapping flight was preserved (transaction rolled back) and no second ticket created
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var preservedHold = await db.SeatHolds.FirstOrDefaultAsync(
+                h => h.FlightId == overlappingFlightId && h.SeatId == overlappingSeatId && h.UserId == user.Id);
+            Assert.NotNull(preservedHold);
+
+            var secondFlightTickets = await db.Tickets.CountAsync(t => t.FlightId == overlappingFlightId);
+            Assert.Equal(0, secondFlightTickets);
+        }
+    }
 }

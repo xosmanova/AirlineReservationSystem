@@ -198,6 +198,7 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
                 AircraftModel = f.Aircraft != null ? f.Aircraft.Model : string.Empty,
                 f.BasePrice,
                 f.DepartureTimeUtc,
+                f.ArrivalTimeUtc,
                 f.Status,
                 Seats = f.Aircraft!.Seats
                     .OrderBy(s => s.RowNumber)
@@ -281,7 +282,8 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
             flightData.Seats,
             occupiedSeatIds,
             blockedSeatIds.ToHashSet(),
-            occupiedPassengerTypes);
+            occupiedPassengerTypes,
+            flightData.ArrivalTimeUtc);
     }
 
     public async Task<IReadOnlyList<Flight>> GetUpcomingFlightsAsync(int count = 10, CancellationToken cancellationToken = default)

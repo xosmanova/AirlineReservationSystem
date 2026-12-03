@@ -1,5 +1,7 @@
+using System.Globalization;
 using AirlineReservation.Application.Common.Constants;
 using AirlineReservation.Application.Common.Exceptions;
+using AirlineReservation.Application.Common.Helpers;
 using AirlineReservation.Application.Common.Interfaces;
 using AirlineReservation.Application.Common.Models;
 using AirlineReservation.Application.Contracts.Persistence;
@@ -23,6 +25,9 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, ApiRespon
 
     /// <summary>Black Friday discount rate (10%), applied per passenger after baggage and meal fees.</summary>
     public const decimal BlackFridayDiscountPercentage = 0.10m;
+
+    /// <summary>Safety buffer applied on both sides of a flight interval for check-in and transfer overlap checks.</summary>
+    public static readonly TimeSpan FlightOverlapBuffer = TimeSpan.FromHours(2);
 
     private readonly IUnitOfWork _unitOfWork;
     private readonly IPricingService _pricingService;
@@ -242,6 +247,47 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, ApiRespon
                     $"PriceChanged: The flight price has changed from {request.ExpectedTotalAmount.Value:F2} AZN to {totalAmount:F2} AZN. Please review the updated price before proceeding.");
             }
 
+            // Step 6b: Passport active-ticket conflict check (same flight OR overlapping schedule with 2h buffer)
+            // Executed inside the ACID transaction BEFORE payment gateway call; rollback preserves holds.
+            var arrivalUtc = seatMapData.ArrivalTimeUtc.HasValue
+                ? DateTime.SpecifyKind(seatMapData.ArrivalTimeUtc.Value, DateTimeKind.Utc)
+                : departureUtc;
+            var windowStartUtc = departureUtc - FlightOverlapBuffer;
+            var windowEndUtc = arrivalUtc + FlightOverlapBuffer;
+
+            var normalizedPassports = request.Passengers
+                .Select(p => PassportNumberHelper.Normalize(p.PassportNumber))
+                .Where(p => !string.IsNullOrEmpty(p))
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+
+            var passportConflict = await _unitOfWork.Bookings.FindConflictingActiveTicketAsync(
+                request.FlightId,
+                normalizedPassports,
+                windowStartUtc,
+                windowEndUtc,
+                cancellationToken);
+
+            if (passportConflict != null)
+            {
+                await _unitOfWork.RollbackTransactionAsync(cancellationToken);
+
+                var normalizedConflictPassport = PassportNumberHelper.Normalize(passportConflict.NormalizedPassportNumber);
+                var conflictingPassenger = request.Passengers.FirstOrDefault(p =>
+                    PassportNumberHelper.Normalize(p.PassportNumber) == normalizedConflictPassport);
+                var passengerFullName = conflictingPassenger != null
+                    ? $"{conflictingPassenger.FirstName.Trim()} {conflictingPassenger.LastName.Trim()}".Trim()
+                    : "Sərnişin";
+
+                var (bakuDeparture, _) = TimeZoneHelper.ConvertUtcToAirportLocal(
+                    passportConflict.DepartureTimeUtc,
+                    "Asia/Baku");
+                var dateText = bakuDeparture.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture);
+
+                throw new ConflictException(
+                    $"{passengerFullName} üçün göstərilən şəxsiyyət vəsiqəsi ilə bu vaxt aralığında artıq aktiv bilet var ({passportConflict.FlightNumber}, {dateText}).");
+            }
+
             // Step 7: Choose the PNR (AnyAsync, at most 5 attempts) BEFORE payment
             string pnrCode = string.Empty;
             for (int attempt = 0; attempt < 5; attempt++)
@@ -342,7 +388,7 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, ApiRespon
                     {
                         FirstName = p.FirstName.Trim(),
                         LastName = p.LastName.Trim(),
-                        PassportNumber = p.PassportNumber.Trim().ToUpperInvariant(),
+                        PassportNumber = PassportNumberHelper.Normalize(p.PassportNumber),
                         DateOfBirth = p.DateOfBirth.Date,
                         Gender = !string.IsNullOrWhiteSpace(p.Gender) ? p.Gender.Trim() : "Other"
                     };
