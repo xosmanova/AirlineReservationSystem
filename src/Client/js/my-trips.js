@@ -35,6 +35,7 @@ class MyTripsApp {
     this.emptyActionBtn = document.getElementById('empty-action-btn');
 
     this.guestPromptBannerEl = document.getElementById('guest-prompt-banner');
+    this.guestLoginLinkEl = document.getElementById('guest-login-link');
 
     this.tabUpcomingBtn = document.getElementById('tab-upcoming');
     this.tabPastBtn = document.getElementById('tab-past');
@@ -57,6 +58,11 @@ class MyTripsApp {
     window.addEventListener('languagechange', () => i18n.applyTranslations());
 
     this.bindEvents();
+
+    // returnUrl must be an absolute path ("/..."); safeRedirect.js rejects relative ones
+    if (this.guestLoginLinkEl) {
+      this.guestLoginLinkEl.href = `login.html?returnUrl=${encodeURIComponent(window.location.pathname)}`;
+    }
 
     if (!auth.isAuthenticated()) {
       if (this.guestPromptBannerEl) {
@@ -813,7 +819,7 @@ class MyTripsApp {
       if (this.emptyActionBtn) {
         if (isAuthAction) {
           this.emptyActionBtn.textContent = 'Daxil olun';
-          this.emptyActionBtn.href = 'login.html?returnUrl=my-trips.html';
+          this.emptyActionBtn.href = `login.html?returnUrl=${encodeURIComponent(window.location.pathname)}`;
         } else {
           this.emptyActionBtn.textContent = 'Uçuş Axtarışına Başla';
           this.emptyActionBtn.href = 'index.html';
