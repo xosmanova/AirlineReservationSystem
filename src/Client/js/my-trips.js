@@ -513,7 +513,7 @@ class MyTripsApp {
           ${
             isConfirmed
               ? `<td style="text-align: center;">
-                   <button type="button" class="btn btn-ghost btn-sm btn-ticket-boarding-pass" data-booking-id="${trip.id}" data-ticket-id="${t.id}" title="Sərnişin üçün Boarding Pass yüklə">
+                   <button type="button" class="btn btn-ghost btn-sm btn-ticket-boarding-pass" data-booking-id="${trip.id}" data-ticket-id="${t.ticketId}" title="Sərnişin üçün Boarding Pass yüklə">
                      🎫 PDF
                    </button>
                  </td>`

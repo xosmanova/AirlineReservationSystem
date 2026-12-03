@@ -349,7 +349,7 @@ class ConfirmationApp {
             ${priceStr} AZN
           </td>
           <td style="text-align: center;">
-            <button type="button" class="btn btn-ghost btn-sm btn-ticket-boarding-pass" data-ticket-id="${ticket.id}" title="Boarding Pass (PDF)">
+            <button type="button" class="btn btn-ghost btn-sm btn-ticket-boarding-pass" data-ticket-id="${ticket.ticketId}" title="Boarding Pass (PDF)">
               🎫 PDF
             </button>
           </td>
