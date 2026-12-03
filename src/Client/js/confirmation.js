@@ -79,7 +79,11 @@ class ConfirmationApp {
   async init() {
     initNavbar('#navbar-container');
     i18n.init();
-    window.addEventListener('languagechange', () => i18n.applyTranslations());
+    window.addEventListener('languagechange', () => {
+      i18n.applyTranslations();
+      // Status badges are filled from booking data, not data-i18n, so redraw them in the new language
+      if (this.bookingData) this.renderStatusBadges(this.bookingData);
+    });
 
     const params = new URLSearchParams(window.location.search);
     this.pnrCode = (params.get('pnr') || '').trim().toUpperCase();
@@ -359,9 +363,7 @@ class ConfirmationApp {
     }
 
     // 4. Payment & Contact Summary
-    if (this.paymentStatusDisplayEl) {
-      this.paymentStatusDisplayEl.textContent = 'Ödənildi ✓';
-    }
+    this.renderStatusBadges(b);
 
     if (this.paymentMethodDisplayEl) {
       const method = b.payment?.paymentMethod || 'Bank Kartı (Visa/Mastercard)';
@@ -390,6 +392,57 @@ class ConfirmationApp {
     if (this.bookingContentEl) {
       this.bookingContentEl.classList.remove('hidden');
     }
+  }
+
+  /**
+   * Fills the status badges from booking data in the current language.
+   */
+  renderStatusBadges(b) {
+    if (this.paymentStatusDisplayEl) {
+      const view = this.getPaymentStatusView(b);
+      this.paymentStatusDisplayEl.textContent = i18n.tf(view.key, view.params);
+      this.paymentStatusDisplayEl.className = `badge ${view.badgeClass}`;
+    }
+  }
+
+  /**
+   * Payment badge from the backend payment status (Pending / Success / Failed / Refunded),
+   * taking the booking status into account; falls back to the booking status when no payment exists.
+   * Returns an i18n key, its placeholders and the badge colour class.
+   */
+  getPaymentStatusView(b) {
+    // GET by PNR returns payment.status; GET /bookings/my returns a flat paymentStatus
+    const paymentStatus = b.payment?.status || b.paymentStatus || '';
+    const bookingStatus = b.status || '';
+
+    if (paymentStatus === 'Refunded') {
+      const refund = Number(b.refundAmount);
+      return refund > 0
+        ? { key: 'confirm.paymentRefundedAmount', params: { amount: refund.toFixed(2) }, badgeClass: 'badge-info' }
+        : { key: 'confirm.paymentRefunded', badgeClass: 'badge-info' };
+    }
+
+    if (bookingStatus === 'Cancelled') {
+      // Cancelled without a refund (e.g. non-refundable fare): the payment was taken, the booking is void
+      return paymentStatus === 'Success'
+        ? { key: 'confirm.paymentPaidBookingCancelled', badgeClass: 'badge-warning' }
+        : { key: 'confirm.paymentBookingCancelled', badgeClass: 'badge-danger' };
+    }
+
+    switch (paymentStatus) {
+      case 'Success':
+        return { key: 'confirm.paymentPaid', badgeClass: 'badge-success' };
+      case 'Pending':
+        return { key: 'confirm.paymentPending', badgeClass: 'badge-warning' };
+      case 'Failed':
+        return { key: 'confirm.paymentFailed', badgeClass: 'badge-danger' };
+      default:
+        break;
+    }
+
+    if (bookingStatus === 'Expired') return { key: 'confirm.paymentUnpaidExpired', badgeClass: 'badge-danger' };
+    if (bookingStatus === 'Pending') return { key: 'confirm.paymentPending', badgeClass: 'badge-warning' };
+    return { key: 'confirm.paymentUnknown', badgeClass: 'badge-warning' };
   }
 
   renderFromSessionData(session) {

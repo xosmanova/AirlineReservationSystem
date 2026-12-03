@@ -395,7 +395,16 @@ export const translations = {
     'confirm.speakText': 'Dinlə',
     'confirm.statusConfirmed': 'Təsdiqləndi',
     'confirm.btnPrint': 'Bileti Çap Et',
-    'confirm.btnMyTrips': 'Biletlərimə Keç'
+    'confirm.btnMyTrips': 'Biletlərimə Keç',
+    'confirm.paymentPaid': 'Ödənildi ✓',
+    'confirm.paymentPending': 'Ödəniş gözlənilir',
+    'confirm.paymentFailed': 'Ödəniş uğursuz oldu',
+    'confirm.paymentRefunded': 'Geri qaytarıldı',
+    'confirm.paymentRefundedAmount': 'Geri qaytarıldı ({amount} AZN)',
+    'confirm.paymentPaidBookingCancelled': 'Ödənilib, rezervasiya ləğv edilib',
+    'confirm.paymentBookingCancelled': 'Rezervasiya ləğv edilib',
+    'confirm.paymentUnpaidExpired': 'Ödənilməyib (vaxtı bitib)',
+    'confirm.paymentUnknown': 'Ödəniş məlumatı yoxdur'
   },
 
   en: {
@@ -781,7 +790,16 @@ export const translations = {
     'confirm.speakText': 'Listen',
     'confirm.statusConfirmed': 'Confirmed',
     'confirm.btnPrint': 'Print Ticket',
-    'confirm.btnMyTrips': 'Go to My Trips'
+    'confirm.btnMyTrips': 'Go to My Trips',
+    'confirm.paymentPaid': 'Paid ✓',
+    'confirm.paymentPending': 'Payment pending',
+    'confirm.paymentFailed': 'Payment failed',
+    'confirm.paymentRefunded': 'Refunded',
+    'confirm.paymentRefundedAmount': 'Refunded ({amount} AZN)',
+    'confirm.paymentPaidBookingCancelled': 'Paid, booking cancelled',
+    'confirm.paymentBookingCancelled': 'Booking cancelled',
+    'confirm.paymentUnpaidExpired': 'Not paid (expired)',
+    'confirm.paymentUnknown': 'No payment information'
   }
 };
 
