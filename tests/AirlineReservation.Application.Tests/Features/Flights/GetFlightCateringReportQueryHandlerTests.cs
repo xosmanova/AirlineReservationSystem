@@ -185,11 +185,7 @@ public class GetFlightCateringReportQueryHandlerTests
                 new FlightCateringSummaryData(flightId, flightNumber, mealCounts, baggageCounts));
         }
 
-        public Task<(IReadOnlyList<FlightDto> Items, int TotalCount)> SearchFlightsAsync(
-            int departureAirportId, int arrivalAirportId, DateTime startUtc, DateTime endUtc, DateTime nowUtc,
-            int passengersCount = 1, decimal? minPrice = null, decimal? maxPrice = null, int? airlineId = null,
-            int? maxStops = null, string? sortBy = null, string? sortDirection = null, int page = 1, int pageSize = 10,
-            CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<IReadOnlyList<FlightDto>> SearchFlightsAsync(int departureAirportId, int arrivalAirportId, DateTime startUtc, DateTime endUtc, DateTime nowUtc, int passengersCount = 1, int? airlineId = null, int? maxStops = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
 
         public Task<Flight?> GetFlightWithDetailsAsync(int flightId, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<FlightSeatMapData?> GetFlightSeatMapDataAsync(int flightId, CancellationToken cancellationToken = default) => throw new NotImplementedException();

@@ -8,21 +8,20 @@ namespace AirlineReservation.Application.Contracts.Persistence;
 /// </summary>
 public interface IFlightRepository : IGenericRepository<Flight>
 {
-    Task<(IReadOnlyList<FlightDto> Items, int TotalCount)> SearchFlightsAsync(
+    /// <summary>
+    /// Sellable flights of one route within [startUtc, endUtc) that still have enough free seats.
+    /// Price filtering, sorting and paging are done by the caller on the PricingService-computed
+    /// starting price, so this query applies only the price-independent filters.
+    /// </summary>
+    Task<IReadOnlyList<FlightDto>> SearchFlightsAsync(
         int departureAirportId,
         int arrivalAirportId,
         DateTime startUtc,
         DateTime endUtc,
         DateTime nowUtc,
         int passengersCount = 1,
-        decimal? minPrice = null,
-        decimal? maxPrice = null,
         int? airlineId = null,
         int? maxStops = null,
-        string? sortBy = null,
-        string? sortDirection = null,
-        int page = 1,
-        int pageSize = 10,
         CancellationToken cancellationToken = default);
 
     Task<Flight?> GetFlightWithDetailsAsync(int flightId, CancellationToken cancellationToken = default);
