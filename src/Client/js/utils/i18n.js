@@ -77,6 +77,10 @@ export const translations = {
     'trust.aiTitle': 'Süni İntellektlə Səsli Rezervasiya',
     'trust.aiDesc': 'Azərbaycan və İngilis dillərində səsli axtarış',
 
+    // Reviews
+    'reviews.empty': 'Hələ rəy yoxdur. İlk rəyi siz yaza bilərsiniz.',
+    'reviews.loadError': 'Rəyləri yükləmək mümkün olmadı.',
+
     // Popular Destinations
     'popular.tag': 'Populyar İstiqamətlər',
     'popular.title': 'Kəşf Ediləcək Ən Gözəl Şəhərlər',
@@ -492,6 +496,10 @@ export const translations = {
     'trust.holdDesc': '100% prevention of seat double-booking races',
     'trust.aiTitle': 'AI Voice-Powered Reservation',
     'trust.aiDesc': 'Natural speech recognition in Azerbaijani & English',
+
+    // Reviews
+    'reviews.empty': 'No reviews yet. You can write the first one.',
+    'reviews.loadError': 'Reviews could not be loaded.',
 
     // Popular Destinations
     'popular.tag': 'Popular Destinations',

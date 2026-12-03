@@ -944,33 +944,6 @@
     const starPicker = document.getElementById('star-rating-picker');
     const ratingInput = document.getElementById('review-rating-value');
 
-    const sampleReviews = [
-      {
-        passengerName: "Elnur Qasımov",
-        flightNumber: "J2-101",
-        rating: 5,
-        comment: "Bakıdan İstanbula ilk dəfə SkyReserve ilə uçdum. 10 dəqiqəlik yer kilidi və səsli axtarış inanılmaz rahatdır. Xidmət və kabin komfortu əla səviyyədə idi!",
-        createdAt: "2026-11-20",
-        isSample: true
-      },
-      {
-        passengerName: "Nigar Məmmədova",
-        flightNumber: "TK-332",
-        rating: 5,
-        comment: "Canlı izləmə xəritəsindən ailəmin uçuşunu dəqiqəbədəqiqə izlədim. Uşaqla səyahət zamanı oturacaq və baqaj seçimi çox sadə və aydın təşkil olunub.",
-        createdAt: "2026-11-22",
-        isSample: true
-      },
-      {
-        passengerName: "Kamran Əliyev",
-        flightNumber: "LH-612",
-        rating: 5,
-        comment: "Biletin geri qaytarılmasında pilləli cərimə qaydası çox şəffafdır. Digər saytlardakı kimi gizli xərclər yoxdur. Hər kəsə tövsiyə edirəm!",
-        createdAt: "2026-11-25",
-        isSample: true
-      }
-    ];
-
     function escapeHtml(str) {
       if (!str) return '';
       return String(str)
@@ -981,28 +954,42 @@
         .replace(/'/g, '&#39;');
     }
 
+    // Only real approved reviews are shown; no reviews (or a failed request) -> a short message
+    let reviewsLoadFailed = false;
+    let approvedReviews = [];
+
     async function loadReviews() {
       if (!reviewsContainer) return;
       try {
         const res = await http.get(API_CONFIG.ENDPOINTS.REVIEWS_APPROVED);
-        const approved = Array.isArray(res) ? res : (res?.data || []);
-        const list = approved.length > 0 ? approved : sampleReviews;
-        renderReviewsList(list);
+        approvedReviews = Array.isArray(res) ? res : (res?.data || []);
+        reviewsLoadFailed = false;
       } catch (e) {
-        renderReviewsList(sampleReviews);
+        console.warn('Approved reviews could not be loaded:', e);
+        approvedReviews = [];
+        reviewsLoadFailed = true;
       }
+      renderReviewsList(approvedReviews);
     }
 
     function renderReviewsList(reviews) {
       if (!reviewsContainer) return;
       reviewsContainer.innerHTML = '';
+      if (reviews.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'reviews-empty';
+        empty.style.cssText = 'grid-column: 1 / -1; text-align: center; color: var(--color-text-muted); margin: 0;';
+        empty.textContent = i18n.t(reviewsLoadFailed ? 'reviews.loadError' : 'reviews.empty');
+        reviewsContainer.appendChild(empty);
+        return;
+      }
       reviews.forEach(r => {
         const card = document.createElement('div');
         card.className = 'review-card';
         const initials = escapeHtml((r.passengerName || 'S').substring(0, 1).toUpperCase());
         const rating = Math.min(5, Math.max(1, Number(r.rating) || 5));
         const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
-        const badgeText = r.isSample ? '✦ Nümunə Rəy' : '✓ Bilet Sahibi';
+        const badgeText = '✓ Bilet Sahibi';
         card.innerHTML = `
           <div class="review-card-top">
             <div class="review-author">
@@ -1055,6 +1042,7 @@
     window.addEventListener('auth:logout', updateReviewButtonState);
 
     loadReviews();
+    window.addEventListener('languagechange', () => renderReviewsList(approvedReviews));
 
     if (btnOpenReview && reviewModal) {
       btnOpenReview.addEventListener('click', () => {
