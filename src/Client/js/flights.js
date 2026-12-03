@@ -348,6 +348,11 @@ class FlightResultsApp {
     }
   }
 
+  // "10 / 34" when the list is cut short, otherwise just the count
+  formatShownCount(shown, total) {
+    return total > shown ? i18n.tf('flights.countOfTotal', { shown, total }) : String(shown);
+  }
+
   renderResults(pagedResult, returnPagedResult, { announce = true } = {}) {
     if (!this.resultsContainer) return;
     this.lastResults = { outbound: pagedResult, inbound: returnPagedResult };
@@ -362,7 +367,10 @@ class FlightResultsApp {
     if (totalCount > 0) {
       if (this.resultsCountEl) {
         this.resultsCountEl.textContent = isRound
-          ? i18n.tf('flights.countRound', { out: totalCount, ret: returnItems.length })
+          ? i18n.tf('flights.countRound', {
+              out: this.formatShownCount(items.length, totalCount),
+              ret: this.formatShownCount(returnItems.length, returnPagedResult?.totalCount || 0)
+            })
           : this.formatFlightCount(totalCount);
       }
 
@@ -388,6 +396,12 @@ class FlightResultsApp {
       const dest = this.airports.find(a => a.id === this.state.arrivalAirportId);
       const originName = origin?.city || this.searchParams.get('originCode') || '—';
       const destName = dest?.city || this.searchParams.get('destCode') || '—';
+
+      // Round-trip results are not paginated and each direction is booked on its own
+      const roundTripNote = document.createElement('p');
+      roundTripNote.style.cssText = 'margin:0 0 14px; font-size:13px; color:var(--color-text-muted);';
+      roundTripNote.textContent = i18n.t('flights.roundTripNote');
+      this.resultsContainer.appendChild(roundTripNote);
 
       const outBanner = document.createElement('div');
       outBanner.style.cssText = 'display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; padding:12px 18px; background:linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border:1px solid #bae6fd; border-radius:12px;';
