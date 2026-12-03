@@ -211,7 +211,9 @@
 }
 
 .fuselage-container {
-  max-width: 520px;
+  /* Grows with the widest cabin (B777 3-4-3); the wrapper scrolls horizontally when it does not fit */
+  width: fit-content;
+  min-width: min(100%, 520px);
   margin: 0 auto;
   background-color: #f8fafc;
   border: 2px solid #cbd5e1;

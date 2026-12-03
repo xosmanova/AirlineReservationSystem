@@ -363,22 +363,8 @@ class SeatMapApp {
 
     this.cabinGridEl.innerHTML = '';
 
-    // 1. Column letters header
-    const headerRow = document.createElement('div');
-    headerRow.className = 'columns-header-row';
-    headerRow.setAttribute('aria-hidden', 'true');
-    headerRow.innerHTML = `
-      <div></div>
-      <div>A</div>
-      <div>B</div>
-      <div>C</div>
-      <div class="aisle-gap"></div>
-      <div>D</div>
-      <div>E</div>
-      <div>F</div>
-      <div></div>
-    `;
-    this.cabinGridEl.appendChild(headerRow);
+    // 1. Column layout per seat class, derived from the seat data (A320/A321/B738: 3-3, B777: 3-4-3)
+    const layouts = this.buildCabinLayouts(this.seatMapData.rows);
 
     // 2. Track current class for dividers
     let lastClass = null;
@@ -396,6 +382,7 @@ class SeatMapApp {
           </span>
         `;
         this.cabinGridEl.appendChild(divider);
+        this.cabinGridEl.appendChild(this.createColumnsHeader(layouts.get(row.seatClass), divider.dataset.cabinClass));
         lastClass = row.seatClass;
       }
 
@@ -410,6 +397,7 @@ class SeatMapApp {
           </span>
         `;
         this.cabinGridEl.appendChild(econDivider);
+        this.cabinGridEl.appendChild(this.createColumnsHeader(layouts.get(row.seatClass), 'economy'));
       }
 
       // Exit Row Marker
@@ -437,42 +425,16 @@ class SeatMapApp {
       leftRowNum.textContent = row.rowNumber;
       rowEl.appendChild(leftRowNum);
 
-      // Render Seats
-      const isBusiness = row.seatClass === 'Business';
+      // Render Seats in the columns of this cabin class; a missing seat leaves an empty slot
+      const layout = layouts.get(row.seatClass);
+      rowEl.style.gridTemplateColumns = layout.gridTemplate;
       const seatsByCol = new Map();
       row.seats.forEach((s) => seatsByCol.set(s.columnLetter, s));
 
-      // Left Columns: A, B, C
-      ['A', 'B', 'C'].forEach((col) => {
-        if (isBusiness && col === 'B') {
-          // Empty space in business 2x2 layout
-          const space = document.createElement('div');
-          space.className = 'seat-empty-space';
-          space.setAttribute('aria-hidden', 'true');
-          rowEl.appendChild(space);
-        } else {
-          const seat = seatsByCol.get(col);
-          rowEl.appendChild(this.createSeatElement(seat));
-        }
-      });
-
-      // Aisle Gap
-      const aisle = document.createElement('div');
-      aisle.className = 'aisle-gap';
-      aisle.setAttribute('aria-hidden', 'true');
-      rowEl.appendChild(aisle);
-
-      // Right Columns: D, E, F
-      ['D', 'E', 'F'].forEach((col) => {
-        if (isBusiness && col === 'E') {
-          // Empty space in business 2x2 layout
-          const space = document.createElement('div');
-          space.className = 'seat-empty-space';
-          space.setAttribute('aria-hidden', 'true');
-          rowEl.appendChild(space);
-        } else {
-          const seat = seatsByCol.get(col);
-          rowEl.appendChild(this.createSeatElement(seat));
+      layout.letters.forEach((letter) => {
+        rowEl.appendChild(this.createSeatElement(seatsByCol.get(letter)));
+        if (layout.aisleAfter.has(letter)) {
+          rowEl.appendChild(this.createAisleGap());
         }
       });
 
@@ -509,6 +471,77 @@ class SeatMapApp {
     // 4. Initialize Tabs & Filter to default class ('business')
     this.setupCabinClassNav();
     this.filterCabinClass(this.activeCabinClass || 'business');
+  }
+
+  /**
+   * Builds the column layout of each seat class from the seat data itself.
+   * Columns are the column letters present in that class; an aisle sits between two
+   * neighbouring columns when both are aisle seats (backend isAisle), e.g. C|D for 3-3
+   * and C|D, G|H for the B777 3-4-3 economy cabin.
+   * @returns {Map<string, {letters: string[], aisleAfter: Set<string>, gridTemplate: string}>}
+   */
+  buildCabinLayouts(rows) {
+    const aisleByClass = new Map(); // seatClass -> Map(letter -> isAisle)
+
+    rows.forEach((row) => {
+      if (!aisleByClass.has(row.seatClass)) {
+        aisleByClass.set(row.seatClass, new Map());
+      }
+      const letterMap = aisleByClass.get(row.seatClass);
+      row.seats.forEach((seat) => {
+        letterMap.set(seat.columnLetter, Boolean(letterMap.get(seat.columnLetter)) || Boolean(seat.isAisle));
+      });
+    });
+
+    const layouts = new Map();
+    aisleByClass.forEach((letterMap, seatClass) => {
+      const letters = [...letterMap.keys()].sort();
+      const aisleAfter = new Set();
+      for (let i = 0; i < letters.length - 1; i++) {
+        if (letterMap.get(letters[i]) && letterMap.get(letters[i + 1])) {
+          aisleAfter.add(letters[i]);
+        }
+      }
+
+      const tracks = ['28px'];
+      letters.forEach((letter) => {
+        tracks.push('40px');
+        if (aisleAfter.has(letter)) tracks.push('24px');
+      });
+      tracks.push('28px');
+
+      layouts.set(seatClass, { letters, aisleAfter, gridTemplate: tracks.join(' ') });
+    });
+
+    return layouts;
+  }
+
+  createColumnsHeader(layout, cabinClass) {
+    const headerRow = document.createElement('div');
+    headerRow.className = 'columns-header-row';
+    headerRow.setAttribute('aria-hidden', 'true');
+    headerRow.dataset.cabinClass = cabinClass;
+    headerRow.style.gridTemplateColumns = layout.gridTemplate;
+
+    headerRow.appendChild(document.createElement('div'));
+    layout.letters.forEach((letter) => {
+      const cell = document.createElement('div');
+      cell.textContent = letter;
+      headerRow.appendChild(cell);
+      if (layout.aisleAfter.has(letter)) {
+        headerRow.appendChild(this.createAisleGap());
+      }
+    });
+    headerRow.appendChild(document.createElement('div'));
+
+    return headerRow;
+  }
+
+  createAisleGap() {
+    const aisle = document.createElement('div');
+    aisle.className = 'aisle-gap';
+    aisle.setAttribute('aria-hidden', 'true');
+    return aisle;
   }
 
   setupCabinClassNav() {
