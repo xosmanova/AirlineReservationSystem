@@ -13,7 +13,7 @@ import { requireAuth } from './guard.js';
 import { i18n } from './utils/i18n.js';
 import {
   formatDateTimeInTimeZone,
-  getTimeZoneNote
+  getTimeZoneNoteInline
 } from './utils/timezone.js';
 import {
   renderBaggageSelectOptions,
@@ -355,7 +355,7 @@ class CheckoutApp {
     if (this.headerDateTimeEl && this.flight.departureTimeUtc) {
       const tz = this.flight.departureAirport?.timezone;
       const lang = i18n.getLanguage();
-      this.headerDateTimeEl.textContent = `${formatDateTimeInTimeZone(this.flight.departureTimeUtc, tz, lang)} (${getTimeZoneNote(tz, lang)})`;
+      this.headerDateTimeEl.textContent = `${formatDateTimeInTimeZone(this.flight.departureTimeUtc, tz, lang)} (${getTimeZoneNoteInline(tz, lang)})`;
     }
   }
 
@@ -374,7 +374,7 @@ class CheckoutApp {
     if (this.summaryDateTimeDisplayEl && this.flight?.departureTimeUtc) {
       const tz = this.flight.departureAirport?.timezone;
       const lang = i18n.getLanguage();
-      this.summaryDateTimeDisplayEl.textContent = `${formatDateTimeInTimeZone(this.flight.departureTimeUtc, tz, lang)} (${getTimeZoneNote(tz, lang)})`;
+      this.summaryDateTimeDisplayEl.textContent = `${formatDateTimeInTimeZone(this.flight.departureTimeUtc, tz, lang)} (${getTimeZoneNoteInline(tz, lang)})`;
     }
 
     if (this.summarySeatsListEl) {
