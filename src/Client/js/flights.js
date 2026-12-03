@@ -64,8 +64,6 @@ class FlightResultsApp {
     this.summaryRouteEl = document.getElementById('summary-route');
     this.summaryDateEl = document.getElementById('summary-date');
     this.summaryPassengersEl = document.getElementById('summary-passengers');
-    this.btnToggleModify = document.getElementById('btn-toggle-modify');
-    this.modifySearchWrapper = document.getElementById('modify-search-wrapper');
 
     this.resultsContainer = document.getElementById('flight-cards-container');
     this.resultsCountEl = document.getElementById('results-count');
@@ -109,14 +107,6 @@ class FlightResultsApp {
   }
 
   setupEventListeners() {
-    // Modify search dropdown toggle
-    if (this.btnToggleModify && this.modifySearchWrapper) {
-      this.btnToggleModify.addEventListener('click', () => {
-        const isOpen = this.modifySearchWrapper.classList.toggle('is-open');
-        this.btnToggleModify.textContent = isOpen ? '✕ Bağla' : '✏️ Axtarışı dəyiş';
-      });
-    }
-
     // Mobile filter sidebar toggle
     if (this.btnToggleMobileFilters && this.filtersSidebar) {
       this.btnToggleMobileFilters.addEventListener('click', () => {
