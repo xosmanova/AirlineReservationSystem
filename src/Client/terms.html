@@ -135,7 +135,7 @@
         <div class="footer-col footer-col-newsletter">
           <h4 class="footer-heading" data-i18n="footer.newsletter">Xəbər Bülleteni</h4>
           <p class="footer-newsletter-text" data-i18n="footer.newsletterDesc">
-            Xüsusi təklif və endirimlərdən ilk siz xəbərdar olmaq üçün bülletenimizə abunə olun.
+            Demo forma: e-poçt ünvanınız heç yerə göndərilmir və saxlanılmır.
           </p>
           <form class="footer-newsletter-pill" id="footer-newsletter-form" novalidate>
             <input type="email" class="newsletter-input" id="newsletter-email" placeholder="E-poçt ünvanınızı daxil edin" data-i18n-placeholder="footer.newsletterPlaceholder" aria-label="E-poçt ünvanı" required />
@@ -170,7 +170,7 @@
     if (nForm) {
       nForm.addEventListener('submit', (e) => {
         e.preventDefault();
-        toast.success(i18n.t('footer.subscribedSuccess'), 'SkyReserve');
+        toast.info(i18n.t('footer.newsletterDemo'), 'SkyReserve');
         nForm.reset();
       });
     }

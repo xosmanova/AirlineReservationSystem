@@ -254,10 +254,10 @@ export const translations = {
     'footer.hold': '10 Dəqiqəlik Hold Zəmanəti',
     'footer.terms': 'İstifadəçi Şərtləri',
     'footer.newsletter': 'Xəbər Bülleteni',
-    'footer.newsletterDesc': 'Xüsusi təklif və endirimlərdən ilk siz xəbərdar olmaq üçün bülletenimizə abunə olun.',
+    'footer.newsletterDesc': 'Demo forma: e-poçt ünvanınız heç yerə göndərilmir və saxlanılmır.',
     'footer.newsletterPlaceholder': 'E-poçt ünvanınızı daxil edin',
     'footer.btnSubscribe': 'Abunə ol',
-    'footer.subscribedSuccess': 'Xəbər bülleteninə uğurla abunə oldunuz!',
+    'footer.newsletterDemo': 'Bu demo formadır: abunəlik qeydə alınmadı, e-poçt ünvanınız saxlanılmadı.',
     'footer.invalidEmail': 'Zəhmət olmasa etibarlı e-poçt ünvanı daxil edin.',
     'footer.copyright': '© 2026 SkyReserve. Bütün hüquqlar qorunur.',
     'footer.demoBadge': 'Code Academy final layihəsi (demo)',
@@ -271,8 +271,8 @@ export const translations = {
     'faqPage.subtitle': 'Səsli axtarış, 10 dəqiqəlik zəmanətli hold, təhlükəsiz ödəniş və biletlərin qaytarılması qaydaları haqqında ətraflı məlumat.',
     'termsPage.badge': 'Hüquqi Şərtlər və Qaydalar',
     'termsPage.subtitle': 'SkyReserve aviasiya rezervasiyası xidmətindən istifadə, məxfilik hüquqları və tərəflərin qarşılıqlı öhdəlikləri.',
-    'contactPage.badge': '7/24 Müştəri Dəstəyi',
-    'contactPage.subtitle': 'Sualınız, təklifiniz və ya rezervasiya ilə bağlı köməyə ehtiyacınız var? Komandamız sizə kömək etməkdən məmnun olar.',
+    'contactPage.badge': 'Əlaqə (demo)',
+    'contactPage.subtitle': 'Bu səhifə demo məqsədlidir: aşağıdakı əlaqə məlumatları nümunədir və forma mesaj göndərmir.',
 
     // Terms Clauses
     'terms.m1.badge': 'Maddə 1',
@@ -316,13 +316,13 @@ export const translations = {
 
     // Contact Items
     'contact.officeLabel': 'Baş Ofis Ünvanı',
-    'contact.officeValue': 'Bakı şəhəri, Nizami küçəsi 142, Code Academy Mərkəzi',
+    'contact.officeValue': 'Nümunə ünvan (demo layihə)',
     'contact.phoneLabel': 'Qaynar Xətt / Telefon',
     'contact.emailLabel': 'Elektron Poçt',
     'contact.hoursLabel': 'Xidmət Saatları',
-    'contact.hoursValue': 'Hər gün 24/7 (Səsli rezervasiya və onlayn dəstək)',
+    'contact.hoursValue': 'Demo layihə: canlı dəstək xidməti yoxdur',
     'contact.formTitle': 'Bizə Mesaj Göndərin',
-    'contact.formSubtitle': 'Formu doldurun, mütəxəssislərimiz ən qısa zamanda sizinlə əlaqə saxlasın.',
+    'contact.formSubtitle': 'Demo forma: mesajınız heç yerə göndərilmir və saxlanılmır.',
     'contact.nameLabel': 'Ad və Soyad *',
     'contact.namePlaceholder': 'Məs: Əli Əliyev',
     'contact.emailInputLabel': 'E-poçt ünvanınız *',
@@ -335,7 +335,7 @@ export const translations = {
     'contact.messageLabel': 'Mesajınız *',
     'contact.messagePlaceholder': 'Sualınızı və ya rəyinizi ətraflı qeyd edin...',
     'contact.btnSend': 'Mesajı Göndər',
-    'contact.successMsg': 'Təşəkkür edirik! Müraciətiniz qeydə alındı. Tezliklə sizinlə əlaqə saxlayacağıq.',
+    'contact.demoNotSent': 'Bu demo formadır: mesajınız göndərilmədi və saxlanılmadı.',
     'contact.warnFields': 'Zəhmət olmasa bütün tələb olunan xanaları doldurun.',
 
     // Theme Switcher
@@ -685,10 +685,10 @@ export const translations = {
     'footer.hold': '10-Minute Hold Guarantee',
     'footer.terms': 'Terms of Service',
     'footer.newsletter': 'Our Newsletter',
-    'footer.newsletterDesc': 'Subscribe to our newsletter to get updates about our grand offers.',
+    'footer.newsletterDesc': 'Demo form: your email address is not sent or stored anywhere.',
     'footer.newsletterPlaceholder': 'Enter Your Email Here',
     'footer.btnSubscribe': 'Subscribe',
-    'footer.subscribedSuccess': 'Successfully subscribed to our newsletter!',
+    'footer.newsletterDemo': 'This is a demo form: no subscription was made and your email was not saved.',
     'footer.invalidEmail': 'Please enter a valid email address.',
     'footer.copyright': '© 2026 SkyReserve. All rights reserved.',
     'footer.demoBadge': 'Code Academy final project (demo)',
@@ -702,8 +702,8 @@ export const translations = {
     'faqPage.subtitle': 'Detailed information about voice search, 10-minute guaranteed hold, secure payment, and refund policies.',
     'termsPage.badge': 'Legal Terms & Conditions',
     'termsPage.subtitle': 'Usage guidelines, privacy rights, and mutual obligations for SkyReserve flight booking service.',
-    'contactPage.badge': '24/7 Customer Support',
-    'contactPage.subtitle': 'Have questions, suggestions, or need booking assistance? Our team is always here to assist you.',
+    'contactPage.badge': 'Contact (demo)',
+    'contactPage.subtitle': 'This page is for demo purposes: the contact details below are samples and the form does not send messages.',
 
     // Terms Clauses
     'terms.m1.badge': 'Clause 1',
@@ -747,13 +747,13 @@ export const translations = {
 
     // Contact Items
     'contact.officeLabel': 'Headquarters Address',
-    'contact.officeValue': '142 Nizami Street, Baku, Code Academy Innovation Hub',
+    'contact.officeValue': 'Sample address (demo project)',
     'contact.phoneLabel': 'Hotline & Telephone',
     'contact.emailLabel': 'Email Address',
     'contact.hoursLabel': 'Operating Hours',
-    'contact.hoursValue': '24/7 Daily (Voice Reservation & Online Support)',
+    'contact.hoursValue': 'Demo project: there is no live support service',
     'contact.formTitle': 'Send Us a Message',
-    'contact.formSubtitle': 'Complete the form and our airline specialists will reach out promptly.',
+    'contact.formSubtitle': 'Demo form: your message is not sent or stored anywhere.',
     'contact.nameLabel': 'Full Name *',
     'contact.namePlaceholder': 'e.g., John Smith',
     'contact.emailInputLabel': 'Your Email Address *',
@@ -766,7 +766,7 @@ export const translations = {
     'contact.messageLabel': 'Your Message *',
     'contact.messagePlaceholder': 'Please describe your request or feedback in detail...',
     'contact.btnSend': 'Send Message',
-    'contact.successMsg': 'Thank you! Your message has been received. We will contact you shortly.',
+    'contact.demoNotSent': 'This is a demo form: your message was not sent or saved.',
     'contact.warnFields': 'Please fill in all required fields.',
 
     // Theme Switcher
