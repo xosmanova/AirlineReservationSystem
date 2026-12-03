@@ -56,6 +56,13 @@ public class AiAssistantServiceTests
         Assert.NotNull(response);
         Assert.Equal(expectedCategory, response.Category);
         Assert.Contains(lang == "en" ? "refund" : "qaytarılma", response.Answer, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("100%", response.Answer);
+        Assert.Contains("80%", response.Answer);
+        Assert.Contains("60%", response.Answer);
+        Assert.Contains("50%", response.Answer);
+        Assert.Contains("40%", response.Answer);
+        Assert.Contains("20%", response.Answer);
+        Assert.Contains(lang == "en" ? "After departure" : "Uçuş başladıqdan sonra", response.Answer, StringComparison.OrdinalIgnoreCase);
         Assert.Equal("my-trips.html", response.ActionUrl);
     }
 

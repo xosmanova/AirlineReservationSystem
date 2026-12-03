@@ -112,7 +112,7 @@ export const translations = {
     'features.tripsTitle': 'Biletləriniz bir yerdə',
     'features.tripsDesc': 'Gələcək və keçmiş səfərləriniz, PNR ilə sürətli yoxlama.',
     'features.cancelTitle': 'Aydın ləğv qaydaları',
-    'features.cancelDesc': 'Uçuşdan 24 saatdan çox əvvəl ləğv: tam qaytarma. Daha az qaldıqda: 50%.',
+    'features.cancelDesc': 'Pilləli geri qaytarma: 30+ gün 100%, 20–30 gün 80%, 14–20 gün 60%, 7–14 gün 50%, 1–7 gün 40%, ≤24 saat 20%; uçuşdan sonra qaytarılmır.',
 
     // Demo Notice & Sample Chips
     'demo.notice': 'Bu demo sistemdir: ödəniş simulyasiyadır, reyslər nümunə məlumatdır.',
@@ -141,11 +141,13 @@ export const translations = {
     'faqSection.q1': '10 dəqiqəlik hold nədir?',
     'faqSection.a1': 'Oturacaq seçdiyiniz andan etibarən o, 10 dəqiqə ərzində yalnız sizin üçün kilidlənir. Bu müddətdə başqa heç bir istifadəçi həmin yeri ala və ya bloklaya bilməz.',
     'faqSection.q2': 'Biletin ləğvi necə işləyir?',
-    'faqSection.a2': 'Uçuşa 24 saatdan çox qalmış ləğv edildikdə ödəniş 100% tam geri qaytarılır. 24 saatdan az qaldıqda 50% qaytarılır, uçuş başlandıqdan sonra isə qaytarılmır.',
+    'faqSection.a2': 'Biletin geri qaytarılması uçuşa qalan vaxtdan asılı olaraq pilləli qaydada hesablanır: 30 gündən çox — 100%, 20–30 gün — 80%, 14–20 gün — 60%, 7–14 gün — 50%, 1–7 gün — 40%, 24 saat və ya az qaldıqda — 20%. Uçuş başladıqdan sonra bilet ləğv edilmir və ödəniş qaytarılmır.',
     'faqSection.q3': 'Səsli axtarış hansı brauzerlərdə işləyir?',
     'faqSection.a3': 'Səsli axtarış W3C Web Speech API standartını dəstəkləyən Google Chrome və müasir Chromium brauzerlərində işləyir. Digər brauzerlərdə axtarışı adi forma vasitəsilə həyata keçirə bilərsiniz.',
     'faqSection.q4': 'Ödənişlər realdır, yoxsa demo?',
     'faqSection.a4': 'SkyReserve təhsil və nümayiş məqsədli demo sistemdir, bütün ödənişlər simulyasiyadır. Real bank kartınızdan heç bir vəsait çıxılmır.',
+    'faqSection.q5': 'Bir şəxsiyyət vəsiqəsi ilə bir neçə bilet almaq olarmı?',
+    'faqSection.a5': 'Eyni şəxsiyyət vəsiqəsi (pasport) ilə bir rezervasiyada birdən çox yer, eyni reysə ikinci bilet və ya vaxtları üst-üstə düşən (±2 saat qeydiyyat/transfer buferi daxil) reyslərə bilet almaq olmaz. Lakin aralarındakı fərq 2 saatdan çox olan fərqli reyslərə və ya əvvəlki bilet ləğv edildikdən sonra yenidən bilet ala bilərsiniz.',
 
     // Auth & Forms
     'auth.loginPageTitle': 'Daxil ol | SkyReserve',
@@ -291,7 +293,7 @@ export const translations = {
     'faq.secure3dTitle': '💳 3D Secure Doğrulama',
     'faq.secure3dText': 'Bütün Visa və MasterCard ödənişləri zamanı bankınız tərəfindən telefonunuza birdəfəlik SMS şifrə (3D Secure OTP) göndərilir. Şifrə təsdiqlənmədən hesabınızdan heç bir vəsait çıxılmır.',
     'faq.cancelTitle': '⚡ 1 Kliklə Biletin Ləğvi',
-    'faq.cancelText': 'Planlarınız dəyişibsə, "Biletlərim" bölməsinə daxil olaraq aktiv biletinizin yanındakı "Ləğv et" düyməsinə klikləməyiniz kifayətdir. Uçuş saatına ən azı 24 saat qalmış edilmiş ləğvlərdə heç bir cərimə tətbiq edilmir.',
+    'faq.cancelText': 'Planlarınız dəyişibsə, "Səfərlərim" bölməsində aktiv biletinizin yanındakı "Ləğv et" düyməsinə klikləyin. Geri qaytarma uçuşa qalan vaxta görə hesablanır: 30+ gün 100%, 20–30 gün 80%, 14–20 gün 60%, 7–14 gün 50%, 1–7 gün 40%, 24 saat və ya az 20%; uçuşdan sonra qaytarılmır.',
     'faq.refundDurationTitle': '⏱️ Vəsaitin Geri Qaytarılması Müddəti',
     'faq.refundDurationText': 'Ləğvetmə təsdiqləndikdən sonra ödədiyiniz məbləğ bankınızdan asılı olaraq 3–5 iş günü ərzində ödəniş etdiyiniz karta tam qaytarılır.',
     'faq.holdRacingTitle': '🎯 Eyni Oturacağa Yarışların 100% Qarşısının Alınması',
@@ -494,7 +496,7 @@ export const translations = {
     'features.tripsTitle': 'Your Trips in One Place',
     'features.tripsDesc': 'Upcoming and past journeys, with rapid lookup via your 6-character PNR code.',
     'features.cancelTitle': 'Clear Cancellation Policy',
-    'features.cancelDesc': 'Cancellation more than 24 hours prior to departure: full refund. Less than 24 hours: 50%.',
+    'features.cancelDesc': 'Tiered refunds: 30+ days 100%, 20–30d 80%, 14–20d 60%, 7–14d 50%, 1–7d 40%, ≤24h 20%; non-refundable after departure.',
 
     // Demo Notice & Sample Chips
     'demo.notice': 'This is a demo system: payments are simulated, flights are sample data.',
@@ -523,11 +525,13 @@ export const translations = {
     'faqSection.q1': 'What is the 10-minute seat hold?',
     'faqSection.a1': 'The moment you select a seat, it is reserved solely for you for 10 minutes. During this period, no other user can hold or purchase it.',
     'faqSection.q2': 'How does flight cancellation work?',
-    'faqSection.a2': 'If cancelled more than 24 hours prior to departure, you receive a 100% full refund. Under 24 hours, 50% is refunded; no refund is provided after departure.',
+    'faqSection.a2': 'Refunds follow a tiered schedule based on time remaining before departure: over 30 days — 100%, 20–30 days — 80%, 14–20 days — 60%, 7–14 days — 50%, 1–7 days — 40%, 24 hours or less — 20%. After departure, cancellation is not permitted and no refund is issued.',
     'faqSection.q3': 'Which browsers support voice search?',
     'faqSection.a3': 'Voice search functions in Google Chrome and modern Chromium browsers supporting the W3C Web Speech API. On other browsers, you can easily use the standard search input.',
     'faqSection.q4': 'Is payment processing real or simulated?',
     'faqSection.a4': 'SkyReserve is a demo showcase project and all card payments are fully simulated. No real funds are ever deducted from your bank card.',
+    'faqSection.q5': 'Can I buy multiple tickets using one ID / passport?',
+    'faqSection.a5': 'With the same ID/passport, you cannot book multiple seats in one booking, a second ticket on the same flight, or overlapping flights (including a ±2-hour check-in and transfer buffer). However, you can book non-overlapping flights more than 2 hours apart, or rebook once a previous ticket is cancelled.',
 
     // Auth & Forms
     'auth.loginPageTitle': 'Sign In | SkyReserve',
@@ -673,7 +677,7 @@ export const translations = {
     'faq.secure3dTitle': '💳 3D Secure Authentication',
     'faq.secure3dText': 'All Visa and Mastercard payments require a one-time SMS verification code (3D Secure OTP) sent to your mobile phone by your issuing bank before funds can be debited.',
     'faq.cancelTitle': '⚡ 1-Click Ticket Cancellation',
-    'faq.cancelText': 'If your travel plans change, visit the "My Trips" dashboard and click "Cancel" next to your active booking. Cancellations made at least 24 hours prior to departure incur zero cancellation penalty.',
+    'faq.cancelText': 'If your travel plans change, open "My Trips" and click "Cancel" next to your active booking. Refunds are tiered by time before departure: 30+ days 100%, 20–30 days 80%, 14–20 days 60%, 7–14 days 50%, 1–7 days 40%, 24 hours or less 20%; no refund after departure.',
     'faq.refundDurationTitle': '⏱️ Refund Processing Timeline',
     'faq.refundDurationText': 'Following cancellation confirmation, your full refund is credited back to your original payment card within 3–5 business days, depending on your bank.',
     'faq.holdRacingTitle': '🎯 100% Prevention of Seat Race Conflicts',
