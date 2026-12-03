@@ -24,6 +24,7 @@ import {
   validateEmail,
   validatePhone,
   validatePassport,
+  normalizePassport,
   validateDateOfBirth,
   validateCardNumber,
   validateCardExpiry,
@@ -426,9 +427,9 @@ class CheckoutApp {
               type="text"
               id="p_passport_${seat.seatId}"
               name="passportNumber"
-              class="form-input"
+              class="form-input p-passport-input"
               placeholder="Məsələn: AZE12345678 və ya AA1234567"
-              maxlength="12"
+              maxlength="30"
               required
             />
             <div class="form-error" id="p_passport_error_${seat.seatId}"></div>
@@ -478,6 +479,10 @@ class CheckoutApp {
 
     this.passengersContainerEl.querySelectorAll('.p-ancillary-select').forEach((sel) => {
       sel.addEventListener('change', () => this.recalculateTotalWithAncillaries());
+    });
+
+    this.passengersContainerEl.querySelectorAll('.p-passport-input').forEach((input) => {
+      input.addEventListener('input', () => this.checkDuplicatePassportsLive());
     });
   }
 
@@ -634,8 +639,42 @@ class CheckoutApp {
     }
   }
 
+  checkDuplicatePassportsLive() {
+    const seen = new Set();
+    const dupMsg = i18n.t('checkout.duplicatePassportError');
+    let hasDuplicate = false;
+
+    this.heldSeatsList.forEach((seat) => {
+      const passInput = document.getElementById(`p_passport_${seat.seatId}`);
+      const passError = document.getElementById(`p_passport_error_${seat.seatId}`);
+      const normalized = normalizePassport(passInput?.value || '');
+
+      if (!normalized) {
+        if (passError && passError.textContent === dupMsg) {
+          this.clearFieldError(passInput, passError);
+        }
+        return;
+      }
+
+      if (seen.has(normalized)) {
+        hasDuplicate = true;
+        this.setFieldError(passInput, passError, dupMsg);
+      } else {
+        seen.add(normalized);
+        if (passError && passError.textContent === dupMsg) {
+          this.clearFieldError(passInput, passError);
+        }
+      }
+    });
+
+    return hasDuplicate;
+  }
+
   validatePassengerForms() {
     let isValid = true;
+    const seenPassports = new Set();
+    const dupMsg = i18n.t('checkout.duplicatePassportError');
+    let hasDuplicatePassport = false;
 
     this.heldSeatsList.forEach((seat) => {
       const fnInput = document.getElementById(`p_first_name_${seat.seatId}`);
@@ -665,13 +704,21 @@ class CheckoutApp {
         this.clearFieldError(lnInput, lnError);
       }
 
-      // Passport
+      // Passport (format + duplicate check across passengers in same booking)
       const passRes = validatePassport(passInput?.value || '');
       if (!passRes.isValid) {
         isValid = false;
         this.setFieldError(passInput, passError, passRes.error);
       } else {
-        this.clearFieldError(passInput, passError);
+        const normalizedPass = normalizePassport(passInput?.value || '');
+        if (seenPassports.has(normalizedPass)) {
+          isValid = false;
+          hasDuplicatePassport = true;
+          this.setFieldError(passInput, passError, dupMsg);
+        } else {
+          seenPassports.add(normalizedPass);
+          this.clearFieldError(passInput, passError);
+        }
       }
 
       // DOB
@@ -702,6 +749,7 @@ class CheckoutApp {
       this.clearFieldError(this.contactPhoneEl, this.contactPhoneErrorEl);
     }
 
+    this.hasDuplicatePassport = hasDuplicatePassport;
     return isValid;
   }
 
@@ -761,7 +809,11 @@ class CheckoutApp {
     const isPaymentValid = this.validatePaymentForm();
 
     if (!isPassengersValid || !isPaymentValid) {
-      toast.warning('Zəhmət olmasa formadakı bütün qırmızı xətaları düzəldin.');
+      if (this.hasDuplicatePassport) {
+        toast.warning(i18n.t('checkout.duplicatePassportError'));
+      } else {
+        toast.warning('Zəhmət olmasa formadakı bütün qırmızı xətaları düzəldin.');
+      }
       return;
     }
 
@@ -772,7 +824,7 @@ class CheckoutApp {
       const passengers = this.heldSeatsList.map((seat) => {
         const fn = document.getElementById(`p_first_name_${seat.seatId}`)?.value.trim() || '';
         const ln = document.getElementById(`p_last_name_${seat.seatId}`)?.value.trim() || '';
-        const pass = document.getElementById(`p_passport_${seat.seatId}`)?.value.trim().toUpperCase() || '';
+        const pass = normalizePassport(document.getElementById(`p_passport_${seat.seatId}`)?.value || '');
         const dob = document.getElementById(`p_dob_${seat.seatId}`)?.value || '';
         const gender = document.getElementById(`p_gender_${seat.seatId}`)?.value || 'Male';
         const baggage = document.getElementById(`p_baggage_${seat.seatId}`)?.value || 'Standard';
@@ -835,8 +887,9 @@ class CheckoutApp {
       window.location.href = `confirmation.html?pnr=${encodeURIComponent(result.pnrCode)}`;
     } catch (err) {
       console.error('Checkout failed:', err);
+      const status = err.statusCode ?? err.status;
 
-      if (err.status === 409) {
+      if (status === 409) {
         toast.error(err.message || 'Rezervasiyanın vaxtı bitib və ya qiymət dəyişib.');
         if (err.message && (err.message.toLowerCase().includes('hold') || err.message.toLowerCase().includes('expired'))) {
           this.showFatalError(
@@ -848,12 +901,15 @@ class CheckoutApp {
           this.showPaymentError('Uçuşun bilet qiyməti dəyişdi. Məlumatlar yenilənir...', 'Qiymət Dəyişikliyi');
           setTimeout(() => this.loadCheckoutData(), 2000);
         } else {
-          this.showPaymentError(err.message || 'Münaqişə baş verdi. Zəhmət olmasa təkrar cəhd edin.', 'Xəta (409)');
+          this.showPaymentError(err.message || 'Münaqişə baş verdi. Zəhmət olmasa təkrar cəhd edin.', i18n.t('checkout.conflictTitle'));
         }
-      } else if (err.status === 400) {
-        toast.error(err.message || 'Daxil edilən məlumatlarda xəta var.');
-        this.showPaymentError(err.message || 'Məlumatları düzgün daxil edin.', 'Forma Xətası');
-      } else if (err.status === 502) {
+      } else if (status === 400) {
+        const detailedError = Array.isArray(err.errors) && err.errors.length > 0
+          ? err.errors.join(' ')
+          : (err.message || 'Daxil edilən məlumatlarda xəta var.');
+        toast.error(detailedError);
+        this.showPaymentError(detailedError, i18n.t('checkout.validationTitle'));
+      } else if (status === 502) {
         toast.error('Ödəniş şlüzü ilə əlaqə kəsildi (502 Bad Gateway). Zəhmət olmasa bir az sonra yenidən cəhd edin. Yerləriniz rezervdə qalır.');
         this.showPaymentError('Ödəniş şlüzü ilə əlaqə kəsildi (502 Bad Gateway). Yerləriniz rezervdə saxlanılır, bir az sonra yenidən cəhd edin.', 'Şlüz Xətası (502)');
       } else {

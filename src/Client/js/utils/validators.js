@@ -20,17 +20,27 @@ const EXPIRY_REGEX = /^(0[1-9]|1[0-2])\/([0-9]{2})$/;
 const EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
 
 /**
- * Validates passport / national ID number (6 to 12 alphanumeric characters).
+ * Normalizes a passport / national ID number by trimming, removing spaces/hyphens, and uppercasing.
+ * @param {string} passport
+ * @returns {string}
+ */
+export function normalizePassport(passport) {
+  if (!passport) return '';
+  return String(passport).trim().replace(/[\s-]+/g, '').toUpperCase();
+}
+
+/**
+ * Validates passport / national ID number (6 to 12 alphanumeric characters after normalization).
  * @param {string} passport
  * @returns {{ isValid: boolean, error: string | null }}
  */
 export function validatePassport(passport) {
-  if (!passport || !passport.trim()) {
+  const normalized = normalizePassport(passport);
+  if (!normalized) {
     return { isValid: false, error: 'Şəxsiyyət vəsiqəsi / Pasport nömrəsi mütləqdir.' };
   }
 
-  const trimmed = passport.trim();
-  if (!PASSPORT_REGEX.test(trimmed)) {
+  if (!PASSPORT_REGEX.test(normalized)) {
     return { isValid: false, error: 'Pasport / Vəsiqə nömrəsi 6-12 hərf və ya rəqəmdən ibarət olmalıdır (məs: AZE12345678).' };
   }
 

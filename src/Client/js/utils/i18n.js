@@ -371,6 +371,9 @@ export const translations = {
     'checkout.promoApply': 'Tətbiq et',
     'checkout.totalLabel': 'Cəmi məbləğ:',
     'checkout.btnPay': 'Ödənişi Tamamla',
+    'checkout.duplicatePassportError': 'Eyni şəxsiyyət vəsiqəsi ilə bir rezervasiyada birdən çox yer seçilə bilməz.',
+    'checkout.conflictTitle': 'Rezervasiya Münaqişəsi (409)',
+    'checkout.validationTitle': 'Forma Xətası (400)',
 
     // Confirmation Page
     'confirm.stepSearch': '✓ 1. Axtarış',
@@ -750,6 +753,9 @@ export const translations = {
     'checkout.promoApply': 'Apply',
     'checkout.totalLabel': 'Total Amount:',
     'checkout.btnPay': 'Pay & Confirm Booking',
+    'checkout.duplicatePassportError': 'You cannot select multiple seats in the same booking using the same passport/ID number.',
+    'checkout.conflictTitle': 'Booking Conflict (409)',
+    'checkout.validationTitle': 'Validation Error (400)',
 
     // Confirmation Page
     'confirm.stepSearch': '✓ 1. Search',
