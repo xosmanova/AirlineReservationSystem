@@ -945,34 +945,6 @@ body.landing-page .navbar {
   max-width: 320px;
 }
 
-.footer-social-list {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.footer-social-btn {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #4b5563;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.footer-social-btn:hover {
-  border-color: #0284c7;
-  color: #0284c7;
-  background: #f0f9ff;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 10px rgba(2, 132, 199, 0.15);
-}
-
 /* Col 2 & 3: Nav Lists */
 .footer-heading {
   font-size: 17px;
@@ -1353,17 +1325,6 @@ body.landing-page .navbar {
   background-color: #111827;
   border-color: #293548;
   color: #f8fafc;
-}
-
-[data-theme="dark"] .footer-social-btn {
-  background-color: #161f30;
-  border-color: #293548;
-  color: #94a3b8;
-}
-
-[data-theme="dark"] .footer-social-btn:hover {
-  background-color: #0284c7;
-  color: #ffffff;
 }
 
 [data-theme="dark"] .footer-bottom-bar {

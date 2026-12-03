@@ -225,7 +225,6 @@ export const translations = {
     // Footer
     'footer.tagline': 'Aviasiya Rezervasiya Platforması',
     'footer.homeAria': 'SkyReserve Ana Səhifə',
-    'footer.socialsAria': 'Sosial şəbəkələr',
     'footer.emailAria': 'E-poçt ünvanı',
     'footer.desc': 'Müasir Web Speech API texnologiyası ilə Azərbaycanın ilk səsli aviasiya rezervasiya platforması.',
     'footer.quickLinks': 'Sürətli Keçidlər',
@@ -611,7 +610,6 @@ export const translations = {
     // Footer
     'footer.tagline': 'Aviation Platform',
     'footer.homeAria': 'SkyReserve Home Page',
-    'footer.socialsAria': 'Social Networks',
     'footer.emailAria': 'Email address',
     'footer.desc': "Azerbaijan's first voice-enabled airline reservation platform powered by Web Speech API.",
     'footer.quickLinks': 'Quick Links',
