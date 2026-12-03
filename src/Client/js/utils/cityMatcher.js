@@ -232,11 +232,16 @@ export function extractRouteFromPhrase(phrase, airports = DEFAULT_AIRPORTS) {
     }
   }
 
-  if (!origin && matchedTokens.length > 0) {
-    origin = matchedTokens[0];
+  // Fill only the missing role, and never with the city already used for the other role:
+  // "İstanbula" alone must give { origin: null, destination: IST }, not IST -> IST
+  const isTaken = (m, taken) => Boolean(taken)
+    && (m.id === taken.id || (Boolean(m.city) && m.city.toLowerCase() === (taken.city || '').toLowerCase()));
+  const unused = matchedTokens.filter((m) => !isTaken(m, origin) && !isTaken(m, destination));
+  if (!origin && unused.length > 0) {
+    origin = unused.shift();
   }
-  if (!destination && matchedTokens.length > 1) {
-    destination = matchedTokens[1];
+  if (!destination && unused.length > 0) {
+    destination = unused.shift();
   }
 
   return { origin, destination };

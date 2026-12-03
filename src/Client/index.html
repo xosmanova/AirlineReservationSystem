@@ -660,8 +660,8 @@
     const btnVoiceCancel = document.getElementById('btn-voice-cancel');
 
     // Warns and highlights the input instead of searching a route the user did not ask for
-    function warnCityNotRecognized() {
-      toast.warning(i18n.t('voice.cityNotRecognized'), i18n.t('voice.cityNotRecognizedTitle'));
+    function warnCityNotRecognized(messageKey = 'voice.cityNotRecognized') {
+      toast.warning(i18n.t(messageKey), i18n.t('voice.cityNotRecognizedTitle'));
       if (heroVoiceInput) {
         heroVoiceInput.style.boxShadow = '0 0 0 3px #f59e0b';
         setTimeout(() => { heroVoiceInput.style.boxShadow = ''; }, 3000);
@@ -677,8 +677,12 @@
       const parsed = parseVoiceSearchQuery(query);
 
       // Both cities must be recognized; never fall back to a default Baku -> Istanbul search
-      if (!parsed.origin || !parsed.destination) {
+      if (!parsed.origin && !parsed.destination) {
         warnCityNotRecognized();
+        return;
+      }
+      if (!parsed.origin || !parsed.destination) {
+        warnCityNotRecognized('voice.bothCitiesRequired');
         return;
       }
 

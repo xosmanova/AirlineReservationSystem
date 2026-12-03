@@ -220,6 +220,7 @@ export const translations = {
     'voice.cancel': 'Səs qəbulunu dayandır',
     'voice.cityNotRecognizedTitle': 'Səs Qəbulu',
     'voice.cityNotRecognized': 'Şəhər adı tanınmadı, yenidən cəhd edin',
+    'voice.bothCitiesRequired': "Həm çıxış, həm təyinat şəhərini deyin (məs. 'Bakıdan İstanbula')",
 
     // Footer
     'footer.tagline': 'Aviasiya Rezervasiya Platforması',
@@ -605,6 +606,7 @@ export const translations = {
     'voice.cancel': 'Stop voice input',
     'voice.cityNotRecognizedTitle': 'Voice Input',
     'voice.cityNotRecognized': 'City name not recognized, please try again',
+    'voice.bothCitiesRequired': "Say both the departure and destination city (e.g. 'From Baku to Istanbul')",
 
     // Footer
     'footer.tagline': 'Aviation Platform',
