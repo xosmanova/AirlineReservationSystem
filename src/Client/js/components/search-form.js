@@ -587,7 +587,10 @@ export class FlightSearchForm {
       matchedFieldsCount++;
     }
 
-    if (matchedFieldsCount > 0) {
+    if (Boolean(parsed.origin) !== Boolean(parsed.destination)) {
+      // Only one city recognized: its field is filled, the other one still has to be given
+      toast.warning(i18n.t('voice.bothCitiesRequired'), i18n.t('voice.cityNotRecognizedTitle'));
+    } else if (matchedFieldsCount > 0) {
       toast.success(`Səsli axtarış uğurla tətbiq edildi: "${query}"`, 'Səs Tanındı');
     } else {
       toast.warning(`"${query}" cümləsindən axtarış parametrləri tapılmadı. Məs: "Bakıdan İstanbula sabah 2 nəfər"`, 'Səs Qəbulu');

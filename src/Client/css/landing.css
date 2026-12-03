@@ -567,6 +567,7 @@ body.landing-page .navbar {
    ========================================================================== */
 .section-popular {
   padding: 40px 0 20px;
+  scroll-margin-top: 70px; /* footer link index.html#popular lands below the sticky navbar */
 }
 
 .section-header {
@@ -942,34 +943,6 @@ body.landing-page .navbar {
   color: #64748b;
   margin: 16px 0 22px;
   max-width: 320px;
-}
-
-.footer-social-list {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.footer-social-btn {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #4b5563;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.footer-social-btn:hover {
-  border-color: #0284c7;
-  color: #0284c7;
-  background: #f0f9ff;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 10px rgba(2, 132, 199, 0.15);
 }
 
 /* Col 2 & 3: Nav Lists */
@@ -1354,17 +1327,6 @@ body.landing-page .navbar {
   color: #f8fafc;
 }
 
-[data-theme="dark"] .footer-social-btn {
-  background-color: #161f30;
-  border-color: #293548;
-  color: #94a3b8;
-}
-
-[data-theme="dark"] .footer-social-btn:hover {
-  background-color: #0284c7;
-  color: #ffffff;
-}
-
 [data-theme="dark"] .footer-bottom-bar {
   border-top-color: #162032;
 }
@@ -1451,30 +1413,6 @@ body.landing-page .navbar {
   outline: 2px solid #38bdf8;
   outline-offset: 2px;
   transform: translateY(-1px);
-}
-
-/* ==========================================================================
-   Badge "Tezliklə" / "Soon"
-   ========================================================================== */
-.badge-soon {
-  display: inline-block;
-  font-size: 11px;
-  font-weight: 700;
-  color: #0284c7;
-  background: #e0f2fe;
-  border: 1px solid #bae6fd;
-  padding: 2px 8px;
-  border-radius: 9999px;
-  margin-left: 8px;
-  vertical-align: middle;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-[data-theme="dark"] .badge-soon {
-  background: rgba(2, 132, 199, 0.22);
-  border-color: rgba(56, 189, 248, 0.35);
-  color: #38bdf8;
 }
 
 /* ==========================================================================
