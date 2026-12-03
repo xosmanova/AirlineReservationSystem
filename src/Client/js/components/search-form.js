@@ -138,7 +138,10 @@ export class FlightSearchForm {
         swapBtn.style.transform = '';
       }, 300);
 
-      // Swap selected airports
+      // Swap selected airports. Clear both first: each field refuses an airport
+      // that is still selected in the other field (excludeId), which blocked the swap.
+      this.originAutocomplete?.clear();
+      this.destAutocomplete?.clear();
       this.originAutocomplete?.setAirport(destAirport);
       this.destAutocomplete?.setAirport(originAirport);
 
