@@ -69,12 +69,18 @@ export const translations = {
     'search.voicePrompt': 'Səslə axtar ("Bakıdan İstanbula sabah 2 nəfər")',
     'search.btnSubmit': 'Uçuşları Axtar',
 
+    // SkyAssistant (keyword-based FAQ helper, no AI model)
+    'assistant.fabLabel': 'SkyAssistant',
+    'assistant.title': 'SkyAssistant',
+    'assistant.subtitle': 'Sual-cavab köməkçisi',
+    'assistant.panelAria': 'SkyAssistant söhbət pəncərəsi',
+
     // Trust & Security Strip
     'trust.secureTitle': '100% Təhlükəsiz Ödəniş',
     'trust.secureDesc': 'SSL Şifrələmə və PCI-DSS Standartı',
     'trust.holdTitle': '10 Dəqiqəlik Zəmanətli Hold',
     'trust.holdDesc': 'Eyni oturacağa yarışların 100% qarşısının alınması',
-    'trust.aiTitle': 'Süni İntellektlə Səsli Rezervasiya',
+    'trust.aiTitle': 'Səsli Rezervasiya',
     'trust.aiDesc': 'Azərbaycan və İngilis dillərində səsli axtarış',
 
     // Reviews
@@ -269,7 +275,7 @@ export const translations = {
     // Terms Clauses
     'terms.m1.badge': 'Maddə 1',
     'terms.m1.title': 'Ümumi Müddəalar və Xidmətin Mahiyyəti',
-    'terms.m1.text': 'Bu İstifadəçi Şərtləri SkyReserve platforması (bundan sonra "Platforma") ilə xidmətdən istifadə edən fiziki şəxs (bundan sonra "İstifadəçi") arasında yaranan hüquqi münasibətləri tənzimləyir. SkyReserve ən son süni intellekt və Web Speech API texnologiyalarından istifadə edərək istifadəçilərə səsli və vizual formatda uçuş axtarışı, oturacaq seçimi və bilet rezervasiyası imkanı təqdim edir.',
+    'terms.m1.text': 'Bu İstifadəçi Şərtləri SkyReserve platforması (bundan sonra "Platforma") ilə xidmətdən istifadə edən fiziki şəxs (bundan sonra "İstifadəçi") arasında yaranan hüquqi münasibətləri tənzimləyir. SkyReserve brauzerin Web Speech API texnologiyasından istifadə edərək istifadəçilərə səsli və vizual formatda uçuş axtarışı, oturacaq seçimi və bilet rezervasiyası imkanı təqdim edir.',
     'terms.m2.badge': 'Maddə 2',
     'terms.m2.title': 'Uçuş Rezervasiyası və Sərnişin Məlumatları',
     'terms.m2.text': 'İstifadəçi rezervasiya zamanı təqdim etdiyi sərnişin məlumatlarının (Ad, Soyad, Doğum tarixi, Pasport nömrəsi və s.) tam, dəqiq və şəxsiyyəti təsdiq edən sənədə uyğun olmasına cavabdehdir. Hava limanında qeydiyyat zamanı sənədlə bilet arasındakı uyğunsuzluqlara görə yaranan gecikmələrə görə daşıyıcı aviaşirkətin qaydaları tətbiq olunur.',
@@ -287,7 +293,7 @@ export const translations = {
     'terms.m6.text': 'SkyReserve İstifadəçinin fərdi məlumatlarını yalnız biletin rəsmiləşdirilməsi və PNR kodunun təqdim olunması məqsədilə toplayır. Fərdi məlumatlar üçüncü şəxslərə ötürülmür və "Fərdi məlumatlar haqqında" Azərbaycan Respublikasının Qanununa tam uyğun qorunur.',
 
     // FAQ Items
-    'faq.q1': 'Süni intellektlə səsli axtarış və sifariş necə işləyir?',
+    'faq.q1': 'Səsli axtarış necə işləyir?',
     'faq.a1': 'SkyReserve ən son W3C Web Speech API texnologiyasından istifadə edir. Ana səhifədəki mikrofon düyməsini basaraq Azərbaycan və ya İngilis dilində sərbəst danışa bilərsiniz (məsələn: "Bakıdan İstanbula sabah iki nəfər" və ya "From Dubai to London next Friday"). Sistem təbii dili anında emal edir, şəhərləri, tarixləri və sərnişin sayını avtomatik müəyyənləşdirib sizi birbaşa uçuş nəticələrinə yönləndirir.',
     'faq.q2': 'Bilet sifarişi üçün qeydiyyatdan keçmək mütləqdirmi?',
     'faq.a2': 'Xeyr, uçuşları axtarmaq və qiymətlərlə tanış olmaq üçün qeydiyyat tələb olunmur. Lakin biletinizi təsdiqləmək, 6 simvollu PNR kodunuzu saxlamaq və istənilən vaxt "Biletlərim" bölməsindən idarə etmək üçün qeydiyyatdan keçməyiniz və ya daxil olmağınız tövsiyə olunur.',
@@ -489,12 +495,18 @@ export const translations = {
     'search.voicePrompt': 'Voice search ("From Baku to Istanbul tomorrow 2 people")',
     'search.btnSubmit': 'Search Flights',
 
+    // SkyAssistant (keyword-based FAQ helper, no AI model)
+    'assistant.fabLabel': 'SkyAssistant',
+    'assistant.title': 'SkyAssistant',
+    'assistant.subtitle': 'FAQ assistant',
+    'assistant.panelAria': 'SkyAssistant chat window',
+
     // Trust & Security Strip
     'trust.secureTitle': '100% Secure Payment',
     'trust.secureDesc': 'SSL Encryption & PCI-DSS Standard',
     'trust.holdTitle': '10-Minute Guaranteed Hold',
     'trust.holdDesc': '100% prevention of seat double-booking races',
-    'trust.aiTitle': 'AI Voice-Powered Reservation',
+    'trust.aiTitle': 'Voice-Powered Reservation',
     'trust.aiDesc': 'Natural speech recognition in Azerbaijani & English',
 
     // Reviews
@@ -689,7 +701,7 @@ export const translations = {
     // Terms Clauses
     'terms.m1.badge': 'Clause 1',
     'terms.m1.title': 'General Provisions & Scope of Service',
-    'terms.m1.text': 'These Terms of Service govern the legal relationship between the SkyReserve platform ("Platform") and the individual utilizing the service ("User"). SkyReserve leverages advanced AI and Web Speech API technologies to provide users with voice-driven and visual flight search, seat selection, and ticket reservations.',
+    'terms.m1.text': 'These Terms of Service govern the legal relationship between the SkyReserve platform ("Platform") and the individual utilizing the service ("User"). SkyReserve uses the browser Web Speech API to provide users with voice-driven and visual flight search, seat selection, and ticket reservations.',
     'terms.m2.badge': 'Clause 2',
     'terms.m2.title': 'Flight Booking & Passenger Information',
     'terms.m2.text': 'The User is solely responsible for ensuring that all passenger details provided during booking (First Name, Last Name, Date of Birth, Passport Number, etc.) are complete, accurate, and match official travel identification. Inconsistencies detected at airport check-in are governed by the respective operating airline policies.',
@@ -707,7 +719,7 @@ export const translations = {
     'terms.m6.text': 'SkyReserve collects personal information strictly for passenger ticketing and PNR generation. Personal data is never shared with third parties and is protected under national and international data privacy regulations.',
 
     // FAQ Items
-    'faq.q1': 'How does AI voice search and booking work?',
+    'faq.q1': 'How does voice search work?',
     'faq.a1': 'SkyReserve uses the latest W3C Web Speech API technology. Press the microphone button on the home page and speak naturally in Azerbaijani or English (e.g. "From Baku to Istanbul tomorrow 2 people" or "From Dubai to London next Friday"). The system parses spoken language in real-time to detect origin, destination, dates, and passengers, routing you directly to matching flights.',
     'faq.q2': 'Is registration required to book a flight?',
     'faq.a2': 'No, registration is not required to search flights and view fares. However, registering or signing in allows you to save your 6-character PNR booking code and manage reservations easily from the "My Trips" dashboard.',
