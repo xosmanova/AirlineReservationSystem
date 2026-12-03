@@ -39,7 +39,9 @@ export class FlightSearchForm {
 
   setupTripType() {
     this.tripType = 'oneway';
-    this.tripPills = this.form.querySelectorAll('[data-trip-type]');
+    // The trip type tabs sit in the search card header, outside the <form> element
+    const tripTabsScope = this.form.closest('.search-card-hero') || this.form;
+    this.tripPills = tripTabsScope.querySelectorAll('[data-trip-type]');
     this.returnDateGroup = this.form.querySelector('#return-date-group');
     this.returnDateInput = this.form.querySelector('#return-date');
 
