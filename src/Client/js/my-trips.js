@@ -35,6 +35,7 @@ class MyTripsApp {
     this.emptyActionBtn = document.getElementById('empty-action-btn');
 
     this.guestPromptBannerEl = document.getElementById('guest-prompt-banner');
+    this.guestLoginLinkEl = document.getElementById('guest-login-link');
 
     this.tabUpcomingBtn = document.getElementById('tab-upcoming');
     this.tabPastBtn = document.getElementById('tab-past');
@@ -57,6 +58,11 @@ class MyTripsApp {
     window.addEventListener('languagechange', () => i18n.applyTranslations());
 
     this.bindEvents();
+
+    // returnUrl must be an absolute path ("/..."); safeRedirect.js rejects relative ones
+    if (this.guestLoginLinkEl) {
+      this.guestLoginLinkEl.href = `login.html?returnUrl=${encodeURIComponent(window.location.pathname)}`;
+    }
 
     if (!auth.isAuthenticated()) {
       if (this.guestPromptBannerEl) {
@@ -484,6 +490,8 @@ class MyTripsApp {
 
     const tickets = trip.tickets || [];
     const isConfirmed = trip.status === 'Confirmed';
+    // The boarding pass endpoint requires a signed-in owner; an anonymous PNR lookup would get 401
+    const canDownloadBoardingPass = isConfirmed && auth.isAuthenticated();
     const ticketsRowsHtml = tickets.map((t, idx) => {
       const classAz = t.seatClass === 'Business' ? 'Biznes' : 'Ekonom';
       const priceStr = Number(t.price || 0).toFixed(2);
@@ -505,9 +513,9 @@ class MyTripsApp {
           </td>
           <td style="text-align: right; font-weight: var(--font-weight-bold);">${priceStr} AZN</td>
           ${
-            isConfirmed
+            canDownloadBoardingPass
               ? `<td style="text-align: center;">
-                   <button type="button" class="btn btn-ghost btn-sm btn-ticket-boarding-pass" data-booking-id="${trip.id}" data-ticket-id="${t.id}" title="Sərnişin üçün Boarding Pass yüklə">
+                   <button type="button" class="btn btn-ghost btn-sm btn-ticket-boarding-pass" data-booking-id="${trip.id}" data-ticket-id="${t.ticketId}" title="Sərnişin üçün Boarding Pass yüklə">
                      🎫 PDF
                    </button>
                  </td>`
@@ -532,7 +540,7 @@ class MyTripsApp {
                   : ''
               }
               ${
-                isConfirmed
+                canDownloadBoardingPass
                   ? `<button type="button" class="btn btn-outline btn-sm btn-modal-all-boarding-pass" data-booking-id="${trip.id}" title="Bütün sərnişinlərin Boarding Pass-ı">
                        🎫 Boarding Pass (PDF)
                      </button>`
@@ -604,7 +612,7 @@ class MyTripsApp {
                 <th>Sinif</th>
                 <th>Bilet No</th>
                 <th style="text-align: right;">Qiymət</th>
-                ${isConfirmed ? '<th style="text-align: center;">Boarding Pass</th>' : ''}
+                ${canDownloadBoardingPass ? '<th style="text-align: center;">Boarding Pass</th>' : ''}
               </tr>
             </thead>
             <tbody>
@@ -813,7 +821,7 @@ class MyTripsApp {
       if (this.emptyActionBtn) {
         if (isAuthAction) {
           this.emptyActionBtn.textContent = 'Daxil olun';
-          this.emptyActionBtn.href = 'login.html?returnUrl=my-trips.html';
+          this.emptyActionBtn.href = `login.html?returnUrl=${encodeURIComponent(window.location.pathname)}`;
         } else {
           this.emptyActionBtn.textContent = 'Uçuş Axtarışına Başla';
           this.emptyActionBtn.href = 'index.html';

@@ -108,6 +108,7 @@
     import { validateEmail, validatePassword } from './js/utils/validators.js';
     import { toast } from './js/components/toast.js';
     import { i18n } from './js/utils/i18n.js';
+    import { redirectToReturnUrl } from './js/utils/safeRedirect.js';
 
     // Initialize Navbar & i18n
     initNavbar('#navbar-container');
@@ -187,16 +188,9 @@
         await auth.login(emailInput.value, passwordInput.value);
         toast.success('Uğurla daxil oldunuz!');
 
-        // Check for returnUrl
-        const params = new URLSearchParams(window.location.search);
-        const returnUrl = params.get('returnUrl');
-
         setTimeout(() => {
-          if (returnUrl) {
-            window.location.href = decodeURIComponent(returnUrl);
-          } else {
-            window.location.href = 'index.html';
-          }
+          // Only same-origin relative paths; anything else goes to index.html
+          redirectToReturnUrl();
         }, 600);
       } catch (err) {
         submitBtn.classList.remove('btn-loading');
