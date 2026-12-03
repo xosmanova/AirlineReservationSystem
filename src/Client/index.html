@@ -817,13 +817,15 @@
         const destId = card.getAttribute('data-dest-id');
         const destCode = card.getAttribute('data-dest-code');
         const destCity = card.getAttribute('data-dest-city');
+        // Open the day of the cheapest flight shown on the card, so its price is in the list
+        const route = popularRoutePrices.find(r => r.arrivalAirportIata === destCode);
 
         const params = new URLSearchParams({
           departureAirportId: '1',
           originCode: 'GYD',
           arrivalAirportId: destId,
           destCode: destCode,
-          departureDate: getTomorrowStr(),
+          departureDate: route?.departureDateLocal || getTomorrowStr(),
           passengersCount: '1',
           tripType: 'oneway'
         });
