@@ -6,7 +6,7 @@
 import { http } from './api/http.js';
 import { API_CONFIG } from './api/config.js';
 import { initNavbar } from './components/navbar.js';
-import { initFlightSearchForm } from './components/search-form.js?v=0.3';
+import { initFlightSearchForm } from './components/search-form.js?v=0.4';
 import { toast } from './components/toast.js';
 import { speechService } from './utils/speechSynthesis.js';
 import { i18n } from './utils/i18n.js';
