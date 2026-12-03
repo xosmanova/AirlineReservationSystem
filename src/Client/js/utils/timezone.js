@@ -162,24 +162,43 @@ export function formatDateTimeInTimeZone(utcValue, timeZone, lang = 'az') {
  * Returns a concise human-readable timezone note ("yerli vaxt (UTC+0)" or fallback "Bakı vaxtı").
  */
 export function getTimeZoneNote(timeZone, lang = 'az') {
-  const fixed = parseFixedOffset(timeZone);
-  if (fixed) {
-    return lang === 'en'
-      ? `local time (${fixed.normalizedLabel})`
-      : `yerli vaxt (${fixed.normalizedLabel})`;
+  const label = resolveTimeZoneLabel(timeZone);
+  if (label) {
+    return lang === 'en' ? `local time (${label})` : `yerli vaxt (${label})`;
   }
+
+  return lang === 'en' ? 'Baku time (UTC+4)' : 'Bakı vaxtı';
+}
+
+/**
+ * Same note without its own parentheses, for text that is already wrapped in them:
+ * "10:30 (local time, UTC+4)" instead of "10:30 (local time (UTC+4))".
+ */
+export function getTimeZoneNoteInline(timeZone, lang = 'az') {
+  const label = resolveTimeZoneLabel(timeZone);
+  if (label) {
+    return lang === 'en' ? `local time, ${label}` : `yerli vaxt, ${label}`;
+  }
+
+  return lang === 'en' ? 'Baku time, UTC+4' : 'Bakı vaxtı';
+}
+
+/**
+ * Display label of a zone: normalized fixed offset (e.g. "UTC+4") or a valid IANA name; null otherwise.
+ */
+function resolveTimeZoneLabel(timeZone) {
+  const fixed = parseFixedOffset(timeZone);
+  if (fixed) return fixed.normalizedLabel;
 
   const trimmed = typeof timeZone === 'string' ? timeZone.trim() : '';
   if (trimmed) {
     try {
       new Intl.DateTimeFormat('en-GB', { timeZone: trimmed });
-      return lang === 'en'
-        ? `local time (${trimmed})`
-        : `yerli vaxt (${trimmed})`;
+      return trimmed;
     } catch {
       // Fall through
     }
   }
 
-  return lang === 'en' ? 'Baku time (UTC+4)' : 'Bakı vaxtı';
+  return null;
 }

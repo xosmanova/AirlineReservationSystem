@@ -9,9 +9,9 @@
   <link rel="stylesheet" href="css/tokens.css?v=0.2">
   <link rel="stylesheet" href="css/base.css?v=0.2">
   <link rel="stylesheet" href="css/components.css?v=0.2">
-  <link rel="stylesheet" href="css/navbar.css?v=0.2">
+  <link rel="stylesheet" href="css/navbar.css?v=0.3">
   <link rel="stylesheet" href="css/toast.css?v=0.2">
-  <link rel="stylesheet" href="css/seatmap.css?v=0.4">
+  <link rel="stylesheet" href="css/seatmap.css?v=0.7">
   <script>
     (function() {
       try {
@@ -72,20 +72,9 @@
           <button type="button" class="btn btn-outline btn-sm" id="btn-retry-seatmap">Yenidən cəhd et</button>
         </div>
 
-        <!-- Cabin Class 3-Segment Quick Navigation Menu -->
+        <!-- Cabin Class Quick Navigation Menu -->
         <nav class="cabin-class-nav hidden" id="cabin-class-nav" role="tablist" aria-label="Təyyarə salonu sinifləri">
-          <button type="button" class="cabin-nav-tab active" data-class="business" data-row-start="1" role="tab" aria-selected="true" title="Biznes Sinif (Cərgə 1–4)">
-            <span class="tab-title"><span class="tab-icon" aria-hidden="true">👑</span> <span data-i18n="seatmap.tabBusiness">Biznes Sinif</span></span>
-            <span class="tab-range" data-i18n="seatmap.tabBusinessRange">Cərgə 1–4</span>
-          </button>
-          <button type="button" class="cabin-nav-tab" data-class="premium" data-row-start="5" role="tab" aria-selected="false" title="Premium / Ön Ekonom (Cərgə 5–14)">
-            <span class="tab-title"><span class="tab-icon" aria-hidden="true">⭐</span> <span data-i18n="seatmap.tabPremium">Premium Ekonom</span></span>
-            <span class="tab-range" data-i18n="seatmap.tabPremiumRange">Cərgə 5–14</span>
-          </button>
-          <button type="button" class="cabin-nav-tab" data-class="economy" data-row-start="15" role="tab" aria-selected="false" title="Standart Ekonom (Cərgə 15–25)">
-            <span class="tab-title"><span class="tab-icon" aria-hidden="true">💺</span> <span data-i18n="seatmap.tabEconomy">Standart Ekonom</span></span>
-            <span class="tab-range" data-i18n="seatmap.tabEconomyRange">Cərgə 15–25</span>
-          </button>
+          <!-- Tabs are built by seatmap.js from the seat classes and row ranges in the seat map data -->
         </nav>
 
         <!-- Fuselage Container -->
@@ -211,6 +200,6 @@
   <div id="toast-container" aria-live="polite"></div>
 
   <!-- Scripts -->
-  <script type="module" src="js/seatmap.js?v=0.4"></script>
+  <script type="module" src="js/seatmap.js?v=0.9"></script>
 </body>
 </html>

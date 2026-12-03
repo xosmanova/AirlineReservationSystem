@@ -11,7 +11,7 @@ import { auth } from './auth.js';
 import { i18n } from './utils/i18n.js';
 import {
   formatDateTimeInTimeZone,
-  getTimeZoneNote
+  getTimeZoneNoteInline
 } from './utils/timezone.js';
 
 class SeatMapApp {
@@ -241,11 +241,15 @@ class SeatMapApp {
 
       if (nonAvailableItem) {
         const isHeldByMe = Boolean(nonAvailableItem.heldByMe);
+        // Statuses arrive as strings (JsonStringEnumConverter); numeric values follow SeatStatus:
+        // Available = 0, Occupied = 1, Held = 2, Blocked = 3
         const statusStr = typeof nonAvailableItem.status === 'string'
           ? nonAvailableItem.status
-          : (nonAvailableItem.status === 2 ? 'Occupied' : (nonAvailableItem.status === 1 ? 'Held' : 'Blocked'));
+          : (['Available', 'Occupied', 'Held', 'Blocked'][nonAvailableItem.status] || 'Blocked');
 
         if (isHeldByMe) {
+          this.setSeatNumberContent(btn, seatNumber, classAz, price);
+          btn.dataset.status = 'Held';
           btn.className = 'seat-btn seat-selected';
           btn.setAttribute('aria-pressed', 'true');
           btn.setAttribute('aria-label', `Oturacaq ${seatNumber}, ${classAz} sinif, ${price.toFixed(2)} AZN, Sizin tərəfinizdən seçilmiş`);
@@ -259,6 +263,7 @@ class SeatMapApp {
           }
           const occType = nonAvailableItem.occupantType || (seatId % 3 === 0 ? 'Male' : (seatId % 3 === 1 ? 'Female' : 'Child'));
           btn.dataset.occupantType = occType;
+          btn.dataset.status = 'Occupied';
           const occIcon = occType === 'Female' ? '👩' : (occType === 'Child' ? '🧒' : '👨');
           const occLabel = occType === 'Female' ? i18n.t('seatmap.occupantFemale') : (occType === 'Child' ? i18n.t('seatmap.occupantChild') : i18n.t('seatmap.occupantMale'));
 
@@ -275,14 +280,31 @@ class SeatMapApp {
             this.removeSeatSelection(seatId);
             toast.warning(`Oturacaq ${seatNumber} başqa sərnişin tərəfindən tutuldu və seçiminizdən çıxarıldı.`);
           }
+          this.setSeatNumberContent(btn, seatNumber, classAz, price);
+          btn.dataset.status = 'Held';
           btn.className = 'seat-btn seat-held';
           btn.disabled = true;
           btn.setAttribute('aria-pressed', 'false');
           btn.setAttribute('aria-label', `Oturacaq ${seatNumber}, ${classAz} sinif, ${price.toFixed(2)} AZN, Başqası tərəfindən tutulan`);
+        } else {
+          // Blocked (e.g. by an admin): not selectable
+          if (this.selectedSeats.has(seatId)) {
+            this.removeSeatSelection(seatId);
+            toast.warning(`Oturacaq ${seatNumber} bloklandı və seçiminizdən çıxarıldı.`);
+          }
+          this.setSeatNumberContent(btn, seatNumber, classAz, price);
+          btn.dataset.status = 'Blocked';
+          btn.className = 'seat-btn seat-blocked';
+          btn.disabled = true;
+          btn.setAttribute('aria-pressed', 'false');
+          btn.setAttribute('aria-label', `Oturacaq ${seatNumber}, ${classAz} sinif, Bloklanmış yer`);
         }
       } else {
-        // Seat is Available
+        // Seat is Available (the status feed lists only non-available seats)
         if (!this.selectedSeats.has(seatId)) {
+          // A freed seat (e.g. a cancelled booking) must lose its passenger icon
+          this.setSeatNumberContent(btn, seatNumber, classAz, price);
+          btn.dataset.status = 'Available';
           btn.className = 'seat-btn seat-available';
           btn.disabled = this.isHoldActive;
           btn.setAttribute('aria-pressed', 'false');
@@ -290,6 +312,20 @@ class SeatMapApp {
         }
       }
     });
+  }
+
+  /**
+   * Shows the seat number and price tooltip (any non-occupied state) and drops occupant data.
+   * Skips the DOM write when the seat already shows its number, so polling does not churn the grid.
+   */
+  setSeatNumberContent(btn, seatNumber, classAz, price) {
+    delete btn.dataset.occupantType;
+    if (btn.querySelector('.seat-number-label')) return;
+
+    btn.innerHTML = `
+      <span class="seat-number-label">${seatNumber}</span>
+      <span class="seat-tooltip" role="tooltip">${seatNumber} • ${classAz} • ${price.toFixed(2)} ₼</span>
+    `;
   }
 
   async loadFlightAndSeatMap() {
@@ -346,7 +382,7 @@ class SeatMapApp {
     if (this.summaryDateTimeEl && this.flight.departureTimeUtc) {
       const tz = this.flight.departureAirport?.timezone;
       const lang = i18n.getLanguage();
-      this.summaryDateTimeEl.textContent = `${formatDateTimeInTimeZone(this.flight.departureTimeUtc, tz, lang)} (${getTimeZoneNote(tz, lang)})`;
+      this.summaryDateTimeEl.textContent = `${formatDateTimeInTimeZone(this.flight.departureTimeUtc, tz, lang)} (${getTimeZoneNoteInline(tz, lang)})`;
     }
 
     if (this.summaryPassengersEl) {
@@ -363,60 +399,41 @@ class SeatMapApp {
 
     this.cabinGridEl.innerHTML = '';
 
-    // 1. Column letters header
-    const headerRow = document.createElement('div');
-    headerRow.className = 'columns-header-row';
-    headerRow.setAttribute('aria-hidden', 'true');
-    headerRow.innerHTML = `
-      <div></div>
-      <div>A</div>
-      <div>B</div>
-      <div>C</div>
-      <div class="aisle-gap"></div>
-      <div>D</div>
-      <div>E</div>
-      <div>F</div>
-      <div></div>
-    `;
-    this.cabinGridEl.appendChild(headerRow);
+    // 1. Column layout per seat class, derived from the seat data (A320/A321/B738: 3-3, B777: 3-4-3)
+    const layouts = this.buildCabinLayouts(this.seatMapData.rows);
 
-    // 2. Track current class for dividers
+    // 2. Cabin sections (one per seat class) with their real row ranges
+    this.cabinSections = this.buildCabinSections(this.seatMapData.rows);
+    const sectionByClass = new Map(this.cabinSections.map((section) => [section.seatClass, section]));
+    const allRowNumbers = this.seatMapData.rows.map((row) => row.rowNumber);
+    this.allRowsRange = { from: Math.min(...allRowNumbers), to: Math.max(...allRowNumbers) };
+
     let lastClass = null;
 
     this.seatMapData.rows.forEach((row) => {
-      // Cabin Class Divider
+      const section = sectionByClass.get(row.seatClass);
+      // Tab group of this row; the row, its divider, header and exit marker share it so they filter together
+      const rowCabinClass = section.cabinClass;
+
+      // Cabin Class Divider + column header at the start of each class section
       if (row.seatClass !== lastClass) {
         const divider = document.createElement('div');
         divider.className = 'cabin-divider';
-        const isBiz = row.seatClass === 'Business';
-        divider.dataset.cabinClass = isBiz ? 'business' : 'premium';
-        divider.innerHTML = `
-          <span class="cabin-badge ${isBiz ? 'business' : 'premium'}">
-            ${isBiz ? i18n.t('seatmap.badgeBusiness') : i18n.t('seatmap.badgePremium')}
-          </span>
-        `;
+        divider.dataset.cabinClass = rowCabinClass;
+        const badge = document.createElement('span');
+        badge.className = `cabin-badge ${section.badgeStyle}`;
+        badge.textContent = i18n.tf(`seatmap.badge${section.seatClass}`, section, section.seatClass);
+        divider.appendChild(badge);
         this.cabinGridEl.appendChild(divider);
+        this.cabinGridEl.appendChild(this.createColumnsHeader(layouts.get(row.seatClass), rowCabinClass));
         lastClass = row.seatClass;
-      }
-
-      // Standard Economy Divider between row 14 and 15
-      if (row.rowNumber === 15) {
-        const econDivider = document.createElement('div');
-        econDivider.className = 'cabin-divider';
-        econDivider.dataset.cabinClass = 'economy';
-        econDivider.innerHTML = `
-          <span class="cabin-badge standard-econ">
-            ${i18n.t('seatmap.badgeEconomy')}
-          </span>
-        `;
-        this.cabinGridEl.appendChild(econDivider);
       }
 
       // Exit Row Marker
       if (row.isExitRow) {
         const exitMarker = document.createElement('div');
         exitMarker.className = 'exit-row-marker';
-        exitMarker.dataset.cabinClass = 'premium';
+        exitMarker.dataset.cabinClass = rowCabinClass;
         exitMarker.innerHTML = `
           <span>${i18n.t('seatmap.exitRow')}</span>
           <span>${i18n.t('seatmap.exitRowRight')}</span>
@@ -429,7 +446,7 @@ class SeatMapApp {
       rowEl.className = 'cabin-row';
       rowEl.id = `cabin-row-${row.rowNumber}`;
       rowEl.dataset.rowNumber = row.rowNumber;
-      rowEl.dataset.cabinClass = row.rowNumber <= 4 ? 'business' : (row.rowNumber <= 14 ? 'premium' : 'economy');
+      rowEl.dataset.cabinClass = rowCabinClass;
 
       // Left Row Number
       const leftRowNum = document.createElement('span');
@@ -437,42 +454,16 @@ class SeatMapApp {
       leftRowNum.textContent = row.rowNumber;
       rowEl.appendChild(leftRowNum);
 
-      // Render Seats
-      const isBusiness = row.seatClass === 'Business';
+      // Render Seats in the columns of this cabin class; a missing seat leaves an empty slot
+      const layout = layouts.get(row.seatClass);
+      rowEl.style.gridTemplateColumns = layout.gridTemplate;
       const seatsByCol = new Map();
       row.seats.forEach((s) => seatsByCol.set(s.columnLetter, s));
 
-      // Left Columns: A, B, C
-      ['A', 'B', 'C'].forEach((col) => {
-        if (isBusiness && col === 'B') {
-          // Empty space in business 2x2 layout
-          const space = document.createElement('div');
-          space.className = 'seat-empty-space';
-          space.setAttribute('aria-hidden', 'true');
-          rowEl.appendChild(space);
-        } else {
-          const seat = seatsByCol.get(col);
-          rowEl.appendChild(this.createSeatElement(seat));
-        }
-      });
-
-      // Aisle Gap
-      const aisle = document.createElement('div');
-      aisle.className = 'aisle-gap';
-      aisle.setAttribute('aria-hidden', 'true');
-      rowEl.appendChild(aisle);
-
-      // Right Columns: D, E, F
-      ['D', 'E', 'F'].forEach((col) => {
-        if (isBusiness && col === 'E') {
-          // Empty space in business 2x2 layout
-          const space = document.createElement('div');
-          space.className = 'seat-empty-space';
-          space.setAttribute('aria-hidden', 'true');
-          rowEl.appendChild(space);
-        } else {
-          const seat = seatsByCol.get(col);
-          rowEl.appendChild(this.createSeatElement(seat));
+      layout.letters.forEach((letter) => {
+        rowEl.appendChild(this.createSeatElement(seatsByCol.get(letter)));
+        if (layout.aisleAfter.has(letter)) {
+          rowEl.appendChild(this.createAisleGap());
         }
       });
 
@@ -488,41 +479,165 @@ class SeatMapApp {
     // 3. Cabin Section "Bütün salonu göstər" toggle button
     const toggleWrapper = document.createElement('div');
     toggleWrapper.className = 'cabin-all-toggle-wrapper';
-    toggleWrapper.innerHTML = `
-      <button type="button" class="btn-toggle-all-seats" id="btn-toggle-all-seats">
-        ${i18n.t('seatmap.showAllRows')}
-      </button>
-    `;
+    const toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.className = 'btn-toggle-all-seats';
+    toggleBtn.id = 'btn-toggle-all-seats';
+    toggleBtn.textContent = i18n.tf('seatmap.showAllRows', this.allRowsRange);
+    toggleWrapper.appendChild(toggleBtn);
     this.cabinGridEl.appendChild(toggleWrapper);
 
-    const toggleBtn = toggleWrapper.querySelector('#btn-toggle-all-seats');
-    if (toggleBtn) {
-      toggleBtn.addEventListener('click', () => {
-        if (this.activeCabinClass === 'all') {
-          this.filterCabinClass('business');
-        } else {
-          this.filterCabinClass('all');
-        }
-      });
-    }
+    const firstCabinClass = this.cabinSections[0]?.cabinClass || 'all';
+    toggleBtn.addEventListener('click', () => {
+      this.filterCabinClass(this.activeCabinClass === 'all' ? firstCabinClass : 'all');
+    });
 
-    // 4. Initialize Tabs & Filter to default class ('business')
+    // 4. Build tabs from the sections; keep the current tab if this aircraft still has it
     this.setupCabinClassNav();
-    this.filterCabinClass(this.activeCabinClass || 'business');
+    const keepCurrent = this.activeCabinClass === 'all'
+      || this.cabinSections.some((section) => section.cabinClass === this.activeCabinClass);
+    this.filterCabinClass(keepCurrent ? this.activeCabinClass : firstCabinClass);
+  }
+
+  /**
+   * Groups rows by backend seat class (front to back) and computes each section's real row range.
+   * Only classes that exist in the seat data get a section, so e.g. no Premium tab on A320/B777.
+   * @returns {Array<{seatClass: string, cabinClass: string, badgeStyle: string, icon: string, from: number, to: number}>}
+   */
+  buildCabinSections(rows) {
+    const styles = {
+      First: { cabinClass: 'first', badgeStyle: 'business', icon: '💎' },
+      Business: { cabinClass: 'business', badgeStyle: 'business', icon: '👑' },
+      PremiumEconomy: { cabinClass: 'premium', badgeStyle: 'premium', icon: '⭐' },
+      Economy: { cabinClass: 'economy', badgeStyle: 'standard-econ', icon: '💺' }
+    };
+
+    const sections = new Map();
+    rows.forEach((row) => {
+      const existing = sections.get(row.seatClass);
+      if (existing) {
+        existing.from = Math.min(existing.from, row.rowNumber);
+        existing.to = Math.max(existing.to, row.rowNumber);
+      } else {
+        const style = styles[row.seatClass]
+          || { cabinClass: String(row.seatClass).toLowerCase(), badgeStyle: 'standard-econ', icon: '💺' };
+        sections.set(row.seatClass, { seatClass: row.seatClass, ...style, from: row.rowNumber, to: row.rowNumber });
+      }
+    });
+
+    return [...sections.values()].sort((a, b) => a.from - b.from);
+  }
+
+  /**
+   * Builds the column layout of each seat class from the seat data itself.
+   * Columns are the column letters present in that class; an aisle sits between two
+   * neighbouring columns when both are aisle seats (backend isAisle), e.g. C|D for 3-3
+   * and C|D, G|H for the B777 3-4-3 economy cabin.
+   * @returns {Map<string, {letters: string[], aisleAfter: Set<string>, gridTemplate: string}>}
+   */
+  buildCabinLayouts(rows) {
+    const aisleByClass = new Map(); // seatClass -> Map(letter -> isAisle)
+
+    rows.forEach((row) => {
+      if (!aisleByClass.has(row.seatClass)) {
+        aisleByClass.set(row.seatClass, new Map());
+      }
+      const letterMap = aisleByClass.get(row.seatClass);
+      row.seats.forEach((seat) => {
+        letterMap.set(seat.columnLetter, Boolean(letterMap.get(seat.columnLetter)) || Boolean(seat.isAisle));
+      });
+    });
+
+    const layouts = new Map();
+    aisleByClass.forEach((letterMap, seatClass) => {
+      const letters = [...letterMap.keys()].sort();
+      const aisleAfter = new Set();
+      for (let i = 0; i < letters.length - 1; i++) {
+        if (letterMap.get(letters[i]) && letterMap.get(letters[i + 1])) {
+          aisleAfter.add(letters[i]);
+        }
+      }
+
+      const tracks = ['28px'];
+      letters.forEach((letter) => {
+        tracks.push('40px');
+        if (aisleAfter.has(letter)) tracks.push('24px');
+      });
+      tracks.push('28px');
+
+      layouts.set(seatClass, { letters, aisleAfter, gridTemplate: tracks.join(' ') });
+    });
+
+    return layouts;
+  }
+
+  createColumnsHeader(layout, cabinClass) {
+    const headerRow = document.createElement('div');
+    headerRow.className = 'columns-header-row';
+    headerRow.setAttribute('aria-hidden', 'true');
+    headerRow.dataset.cabinClass = cabinClass;
+    headerRow.style.gridTemplateColumns = layout.gridTemplate;
+
+    headerRow.appendChild(document.createElement('div'));
+    layout.letters.forEach((letter) => {
+      const cell = document.createElement('div');
+      cell.textContent = letter;
+      headerRow.appendChild(cell);
+      if (layout.aisleAfter.has(letter)) {
+        headerRow.appendChild(this.createAisleGap());
+      }
+    });
+    headerRow.appendChild(document.createElement('div'));
+
+    return headerRow;
+  }
+
+  createAisleGap() {
+    const aisle = document.createElement('div');
+    aisle.className = 'aisle-gap';
+    aisle.setAttribute('aria-hidden', 'true');
+    return aisle;
   }
 
   setupCabinClassNav() {
     if (!this.cabinClassNavEl) return;
 
-    const navTabs = this.cabinClassNavEl.querySelectorAll('.cabin-nav-tab');
-    if (!navTabs.length) return;
+    this.cabinClassNavEl.innerHTML = '';
 
-    navTabs.forEach((tab) => {
-      tab.onclick = (e) => {
+    (this.cabinSections || []).forEach((section) => {
+      const title = i18n.t(`seatmap.tab${section.seatClass}`, section.seatClass);
+      const range = i18n.tf('seatmap.rowRange', section);
+
+      const tab = document.createElement('button');
+      tab.type = 'button';
+      tab.className = 'cabin-nav-tab';
+      tab.dataset.class = section.cabinClass;
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-selected', 'false');
+      tab.title = `${title} (${range})`;
+
+      // The icon lives only here; translation strings carry plain text
+      const titleEl = document.createElement('span');
+      titleEl.className = 'tab-title';
+      const iconEl = document.createElement('span');
+      iconEl.className = 'tab-icon';
+      iconEl.setAttribute('aria-hidden', 'true');
+      iconEl.textContent = section.icon;
+      const textEl = document.createElement('span');
+      textEl.textContent = title;
+      titleEl.append(iconEl, ' ', textEl);
+
+      const rangeEl = document.createElement('span');
+      rangeEl.className = 'tab-range';
+      rangeEl.textContent = range;
+
+      tab.append(titleEl, rangeEl);
+      tab.addEventListener('click', (e) => {
         e.preventDefault();
-        const targetClass = tab.dataset.class;
-        this.filterCabinClass(targetClass);
-      };
+        this.filterCabinClass(section.cabinClass);
+      });
+
+      this.cabinClassNavEl.appendChild(tab);
     });
   }
 
@@ -554,15 +669,16 @@ class SeatMapApp {
         toggleBtn.textContent = i18n.t('seatmap.showSectionRows');
         toggleBtn.classList.add('active');
       } else {
-        toggleBtn.textContent = i18n.t('seatmap.showAllRows');
+        toggleBtn.textContent = i18n.tf('seatmap.showAllRows', this.allRowsRange || {});
         toggleBtn.classList.remove('active');
       }
     }
 
-    // 4. Cockpit nose: visible for business and all
+    // 4. Cockpit nose: visible for the front-most section and for the full cabin
     const cockpitNose = document.querySelector('.cockpit-nose');
     if (cockpitNose) {
-      cockpitNose.style.display = (selectedClass === 'business' || selectedClass === 'all') ? 'flex' : 'none';
+      const frontClass = this.cabinSections?.[0]?.cabinClass;
+      cockpitNose.style.display = (selectedClass === frontClass || selectedClass === 'all') ? 'flex' : 'none';
     }
 
     // 5. Scroll fuselage smoothly into view
@@ -635,6 +751,8 @@ class SeatMapApp {
       statusAz = 'Başqası tərəfindən tutulan';
     } else if (isHeldByMe) {
       statusAz = 'Sizin tərəfinizdən seçilmiş';
+    } else if (!isAvailable) {
+      statusAz = 'Bloklanmış yer';
     }
 
     btn.setAttribute(
@@ -870,9 +988,12 @@ class SeatMapApp {
     } catch (err) {
       console.error('Failed to create seat hold:', err);
 
-      if (err.status === 409) {
+      // HttpError exposes the HTTP status as statusCode (see api/http.js)
+      if (err.statusCode === 409) {
         toast.error('Bu yer(lər) artıq başqa sərnişin tərəfindən tutulub. Zəhmət olmasa başqa yer seçin.');
-        // Refresh map to display updated occupied/held seats
+        // Drop the stale selection (it may contain the taken seats), then refresh the map
+        // so the taken seats show as held/occupied and the user picks again
+        this.selectedSeats.clear();
         await this.loadFlightAndSeatMap();
       } else {
         toast.error(err.message || 'Yerləri rezerv etmək mümkün olmadı.');

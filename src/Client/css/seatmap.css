@@ -112,7 +112,9 @@
 /* Cabin Class 3-Segment Quick Navigation */
 .cabin-class-nav {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  /* One equal column per cabin section present in the seat data */
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: var(--space-2);
   max-width: 520px;
   margin: 0 auto var(--space-6);
@@ -199,6 +201,7 @@
 
 @media (max-width: 520px) {
   .cabin-class-nav {
+    grid-auto-flow: row;
     grid-template-columns: 1fr;
     gap: 4px;
     padding: 4px;
@@ -211,7 +214,9 @@
 }
 
 .fuselage-container {
-  max-width: 520px;
+  /* Grows with the widest cabin (B777 3-4-3); the wrapper scrolls horizontally when it does not fit */
+  width: fit-content;
+  min-width: min(100%, 520px);
   margin: 0 auto;
   background-color: #f8fafc;
   border: 2px solid #cbd5e1;
@@ -295,10 +300,9 @@
   color: #065f46;
 }
 
-/* Cabin Class Filtering */
-.cabin-row.cabin-hidden,
-.cabin-divider.cabin-hidden,
-.exit-row-marker.cabin-hidden {
+/* Cabin Class Filtering: any grid element tagged with data-cabin-class
+   (rows, dividers, column headers, exit row markers) is hidden together */
+.cabin-grid [data-cabin-class].cabin-hidden {
   display: none !important;
 }
 
