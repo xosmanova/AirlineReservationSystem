@@ -37,7 +37,8 @@ export const translations = {
     'hero.subtitle': 'Müasir Web Speech API texnologiyası ilə Azərbaycan dilində səsli axtarış, real-vaxt kabin xəritəsi və 10 dəqiqəlik zəmanətli rezervasiya platforması.',
     'hero.btnBook': 'Bilet Axtarışına Başla',
     'hero.btnVoice': 'Səslə Axtarış',
-    'hero.scrollDown': 'Axtarış üçün aşağı sürüşdürün',
+    'hero.scrollDown': 'Təhlükəsizlik və üstünlüklər bölməsinə keçid',
+    'hero.scrollDownTitle': 'Aşağı keç',
 
     // Search Card
     'search.tripOneWay': 'Tək istiqamət',
@@ -422,7 +423,8 @@ export const translations = {
     'hero.subtitle': 'Next-generation flight search with modern Web Speech API, real-time cabin seat map, and 10-minute guaranteed hold reservation platform.',
     'hero.btnBook': 'Start Flight Search',
     'hero.btnVoice': 'Voice Search',
-    'hero.scrollDown': 'Scroll down to search',
+    'hero.scrollDown': 'Go to the security and benefits section',
+    'hero.scrollDownTitle': 'Scroll down',
 
     // Search Card
     'search.tripOneWay': 'One-way',
