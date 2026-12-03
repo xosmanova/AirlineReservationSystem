@@ -400,11 +400,14 @@ class SeatMapApp {
         this.cabinGridEl.appendChild(this.createColumnsHeader(layouts.get(row.seatClass), 'economy'));
       }
 
+      // Tab group of this row; the row and its exit marker must share it so they filter together
+      const rowCabinClass = row.rowNumber <= 4 ? 'business' : (row.rowNumber <= 14 ? 'premium' : 'economy');
+
       // Exit Row Marker
       if (row.isExitRow) {
         const exitMarker = document.createElement('div');
         exitMarker.className = 'exit-row-marker';
-        exitMarker.dataset.cabinClass = 'premium';
+        exitMarker.dataset.cabinClass = rowCabinClass;
         exitMarker.innerHTML = `
           <span>${i18n.t('seatmap.exitRow')}</span>
           <span>${i18n.t('seatmap.exitRowRight')}</span>
@@ -417,7 +420,7 @@ class SeatMapApp {
       rowEl.className = 'cabin-row';
       rowEl.id = `cabin-row-${row.rowNumber}`;
       rowEl.dataset.rowNumber = row.rowNumber;
-      rowEl.dataset.cabinClass = row.rowNumber <= 4 ? 'business' : (row.rowNumber <= 14 ? 'premium' : 'economy');
+      rowEl.dataset.cabinClass = rowCabinClass;
 
       // Left Row Number
       const leftRowNum = document.createElement('span');

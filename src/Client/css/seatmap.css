@@ -297,10 +297,9 @@
   color: #065f46;
 }
 
-/* Cabin Class Filtering */
-.cabin-row.cabin-hidden,
-.cabin-divider.cabin-hidden,
-.exit-row-marker.cabin-hidden {
+/* Cabin Class Filtering: any grid element tagged with data-cabin-class
+   (rows, dividers, column headers, exit row markers) is hidden together */
+.cabin-grid [data-cabin-class].cabin-hidden {
   display: none !important;
 }
 
