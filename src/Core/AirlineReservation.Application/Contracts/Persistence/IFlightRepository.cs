@@ -43,12 +43,18 @@ public interface IFlightRepository : IGenericRepository<Flight>
     Task<IReadOnlyList<FlightRouteSummaryDto>> GetFlightRoutesSummaryAsync(CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<FlightRouteSummaryDto>>([]);
 
-    Task<Flight?> GetCheapestUpcomingFlightAsync(
+    /// <summary>
+    /// One page of bookable upcoming flights ordered by BasePrice, then departure time and Id.
+    /// The caller prices them with PricingService; BasePrice order only decides loading order.
+    /// </summary>
+    Task<IReadOnlyList<Flight>> GetUpcomingFlightsByBasePriceAsync(
         DateTime nowUtc,
         DateTime untilUtc,
+        int skip,
+        int take,
         IReadOnlyCollection<int>? departureAirportIds = null,
         IReadOnlyCollection<int>? arrivalAirportIds = null,
-        CancellationToken cancellationToken = default) => Task.FromResult<Flight?>(null);
+        CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<Flight>>([]);
 
     Task<FlightCateringSummaryData?> GetFlightCateringSummaryAsync(
         int flightId,

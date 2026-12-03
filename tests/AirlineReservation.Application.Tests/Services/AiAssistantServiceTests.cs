@@ -1,5 +1,6 @@
 using AirlineReservation.Application.Common.Helpers;
 using AirlineReservation.Application.Common.Interfaces;
+using AirlineReservation.Application.Common.Models;
 using AirlineReservation.Application.Common.Services;
 using AirlineReservation.Application.Contracts.Persistence;
 using AirlineReservation.Domain.Common;
@@ -25,7 +26,7 @@ public class AiAssistantServiceTests
     {
         _businessTime = new BusinessTimeService(_clock, TimeZoneHelper.ResolveTimeZone("Asia/Baku"));
         var uow = new FakeUnitOfWork(_flightRepository, _airportRepository);
-        _sut = new AiAssistantService(uow, _businessTime, _clock);
+        _sut = new AiAssistantService(uow, _businessTime, new PricingService(new PricingSettings(), _clock), _clock);
     }
 
     [Theory]
@@ -175,6 +176,79 @@ public class AiAssistantServiceTests
     }
 
     [Fact]
+    public async Task ProcessQueryAsync_CheapestFlight_LastMinuteFlight_ShowsStartingPriceWithDemandMultiplier()
+    {
+        var gyd = CreateAirport(1, "GYD", "Baku", "Baku,Bakı");
+        var ist = CreateAirport(2, "IST", "Istanbul", "Istanbul,İstanbul");
+
+        // Departs in 2 days: inside the 3-day last-minute window -> 180 * 1.2 = 216
+        _flightRepository.SeedFlights(
+            CreateFlight(1, "J2-201", gyd, ist, FixedNowUtc.UtcDateTime.AddDays(2), 180m, FlightStatus.Scheduled, totalSeats: 10));
+
+        var response = await _sut.ProcessQueryAsync("What is the cheapest flight?", "en");
+
+        Assert.Contains("J2-201", response.Answer);
+        Assert.Contains("216.00 AZN", response.Answer);
+    }
+
+    [Fact]
+    public async Task ProcessQueryAsync_CheapestFlight_ComparesStartingPricesNotBasePrices()
+    {
+        var gyd = CreateAirport(1, "GYD", "Baku", "Baku,Bakı");
+        var ist = CreateAirport(2, "IST", "Istanbul", "Istanbul,İstanbul");
+
+        // Lower BasePrice but last-minute (170 * 1.2 = 204) vs. higher BasePrice without demand (190)
+        _flightRepository.SeedFlights(
+            CreateFlight(1, "J2-301", gyd, ist, FixedNowUtc.UtcDateTime.AddDays(1), 170m, FlightStatus.Scheduled, totalSeats: 10),
+            CreateFlight(2, "J2-302", gyd, ist, FixedNowUtc.UtcDateTime.AddDays(10), 190m, FlightStatus.Scheduled, totalSeats: 10));
+
+        var response = await _sut.ProcessQueryAsync("What is the cheapest flight?", "en");
+
+        Assert.Contains("J2-302", response.Answer);
+        Assert.Contains("190.00 AZN", response.Answer);
+    }
+
+    [Fact]
+    public async Task ProcessQueryAsync_CheapestFlight_StopsLoadingOnceBasePriceReachesBestStartingPrice()
+    {
+        var gyd = CreateAirport(1, "GYD", "Baku", "Baku,Bakı");
+        var ist = CreateAirport(2, "IST", "Istanbul", "Istanbul,İstanbul");
+
+        // 25 flights (3 batches of 10), all outside the last-minute window: starting price == BasePrice,
+        // so the first candidate is the answer and the second one already ends the search
+        var flights = Enumerable.Range(1, 25)
+            .Select(i => CreateFlight(i, $"J2-{400 + i}", gyd, ist, FixedNowUtc.UtcDateTime.AddDays(10).AddHours(i), 100m + i, FlightStatus.Scheduled, totalSeats: 10))
+            .ToArray();
+        _flightRepository.SeedFlights(flights);
+
+        var response = await _sut.ProcessQueryAsync("What is the cheapest flight?", "en");
+
+        Assert.Contains("J2-401", response.Answer);
+        Assert.Contains("101.00 AZN", response.Answer);
+        Assert.Equal(1, _flightRepository.CandidateBatchesLoaded);
+    }
+
+    [Fact]
+    public async Task ProcessQueryAsync_CheapestFlight_KeepsLoadingWhileLaterBatchCanStillBeCheaper()
+    {
+        var gyd = CreateAirport(1, "GYD", "Baku", "Baku,Bakı");
+        var ist = CreateAirport(2, "IST", "Istanbul", "Istanbul,İstanbul");
+
+        // 11 last-minute flights with BasePrice 100..110 (starting prices 120..132) fill the first batch;
+        // the real cheapest (BasePrice 115, no demand multiplier) is only in the second batch
+        var lastMinute = Enumerable.Range(0, 11)
+            .Select(i => CreateFlight(i + 1, $"J2-{500 + i}", gyd, ist, FixedNowUtc.UtcDateTime.AddDays(1).AddHours(i), 100m + i, FlightStatus.Scheduled, totalSeats: 10));
+        var later = CreateFlight(20, "J2-520", gyd, ist, FixedNowUtc.UtcDateTime.AddDays(10), 115m, FlightStatus.Scheduled, totalSeats: 10);
+        _flightRepository.SeedFlights([.. lastMinute, later]);
+
+        var response = await _sut.ProcessQueryAsync("What is the cheapest flight?", "en");
+
+        Assert.Contains("J2-520", response.Answer);
+        Assert.Contains("115.00 AZN", response.Answer);
+        Assert.Equal(2, _flightRepository.CandidateBatchesLoaded);
+    }
+
+    [Fact]
     public async Task ProcessQueryAsync_CheapestFlight_ExcludesCancelledPastBeyond30DaysAndFullFlights()
     {
         var gyd = CreateAirport(1, "GYD", "Baku", "Baku,Bakı");
@@ -289,7 +363,8 @@ public class AiAssistantServiceTests
 
         Assert.Equal("CheapestFlight", response.Category);
         Assert.Contains("J2-500", response.Answer);
-        Assert.Contains("115.00 ₼", response.Answer);
+        // Departs in 2 days 8 hours: last-minute starting price 115 * 1.2
+        Assert.Contains("138.00 ₼", response.Answer);
     }
 
     private static Airport CreateAirport(int id, string iata, string city, string aliases) =>
@@ -382,9 +457,13 @@ public class AiAssistantServiceTests
 
         public void SeedFlights(params Flight[] flights) => _flights.AddRange(flights);
 
-        public Task<Flight?> GetCheapestUpcomingFlightAsync(
+        public int CandidateBatchesLoaded { get; private set; }
+
+        public Task<IReadOnlyList<Flight>> GetUpcomingFlightsByBasePriceAsync(
             DateTime nowUtc,
             DateTime untilUtc,
+            int skip,
+            int take,
             IReadOnlyCollection<int>? departureAirportIds = null,
             IReadOnlyCollection<int>? arrivalAirportIds = null,
             CancellationToken cancellationToken = default)
@@ -408,13 +487,16 @@ public class AiAssistantServiceTests
                 query = query.Where(f => arrivalAirportIds.Contains(f.ArrivalAirportId));
             }
 
-            var cheapest = query
+            CandidateBatchesLoaded++;
+            var page = query
                 .OrderBy(f => f.BasePrice)
                 .ThenBy(f => f.DepartureTimeUtc)
                 .ThenBy(f => f.Id)
-                .FirstOrDefault();
+                .Skip(skip)
+                .Take(take)
+                .ToList();
 
-            return Task.FromResult(cheapest);
+            return Task.FromResult<IReadOnlyList<Flight>>(page);
         }
 
         public Task<IReadOnlyList<DTOs.Flight.FlightDto>> SearchFlightsAsync(int departureAirportId, int arrivalAirportId, DateTime startUtc, DateTime endUtc, DateTime nowUtc, int passengersCount = 1, int? airlineId = null, int? maxStops = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();

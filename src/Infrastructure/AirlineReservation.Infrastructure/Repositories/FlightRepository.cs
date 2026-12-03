@@ -329,9 +329,11 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
             .ToList();
     }
 
-    public async Task<Flight?> GetCheapestUpcomingFlightAsync(
+    public async Task<IReadOnlyList<Flight>> GetUpcomingFlightsByBasePriceAsync(
         DateTime nowUtc,
         DateTime untilUtc,
+        int skip,
+        int take,
         IReadOnlyCollection<int>? departureAirportIds = null,
         IReadOnlyCollection<int>? arrivalAirportIds = null,
         CancellationToken cancellationToken = default)
@@ -365,7 +367,9 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
             .OrderBy(f => f.BasePrice)
             .ThenBy(f => f.DepartureTimeUtc)
             .ThenBy(f => f.Id)
-            .FirstOrDefaultAsync(cancellationToken);
+            .Skip(skip)
+            .Take(take)
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<FlightCateringSummaryData?> GetFlightCateringSummaryAsync(
