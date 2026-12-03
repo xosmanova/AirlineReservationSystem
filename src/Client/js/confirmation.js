@@ -298,9 +298,9 @@ class ConfirmationApp {
       });
     }
 
-    const createdDate = b.createdAtUtc ? new Date(b.createdAtUtc) : new Date();
+    const createdDate = parseUtcDate(b.createdAtUtc);
     if (this.pnrCreatedDateEl) {
-      this.pnrCreatedDateEl.textContent = `Sifariş tarixi: ${this.formatDateTime(createdDate)}`;
+      this.pnrCreatedDateEl.textContent = createdDate ? `Sifariş tarixi: ${this.formatDateTime(createdDate)}` : '';
     }
 
     // 2. Flight / Itinerary
@@ -352,8 +352,8 @@ class ConfirmationApp {
       const tickets = b.tickets || [];
       tickets.forEach((ticket, idx) => {
         const tr = document.createElement('tr');
-        const classAz = ticket.seatClass === 'Business' ? 'Biznes' : 'Ekonom';
-        const priceStr = Number(ticket.price || 0).toFixed(2);
+        const classAz = ticket.seatClass === 'Business' ? 'Biznes' : ticket.seatClass === 'Economy' ? 'Ekonom' : '---';
+        const priceStr = ticket.price == null ? '—' : `${Number(ticket.price).toFixed(2)} AZN`;
 
         tr.innerHTML = `
           <td><strong>${idx + 1}</strong></td>
@@ -370,12 +370,12 @@ class ConfirmationApp {
           </td>
           <td>${classAz}</td>
           <td style="font-family: var(--font-mono, monospace); font-size: var(--text-xs); color: var(--color-text-muted);">
-            ${this.escapeHtml(ticket.ticketNumber || `${b.pnrCode}-${idx + 1}`)}
+            ${this.escapeHtml(ticket.ticketNumber || '—')}
           </td>
           <td style="text-align: right; font-weight: var(--font-weight-bold);">
-            ${priceStr} AZN
+            ${priceStr}
           </td>
-          ${canDownloadBoardingPass ? `<td style="text-align: center;">${ticket.isCancelled
+          ${canDownloadBoardingPass ? `<td style="text-align: center;">${ticket.isCancelled || !ticket.ticketId
             ? '<span style="color: var(--color-text-muted);">—</span>'
             : `<button type="button" class="btn btn-ghost btn-sm btn-ticket-boarding-pass" data-ticket-id="${ticket.ticketId}" title="Boarding Pass (PDF)">
               🎫 PDF
@@ -394,7 +394,7 @@ class ConfirmationApp {
     }
 
     if (this.paymentRefDisplayEl) {
-      const ref = b.payment?.transactionReference || `TXN-${b.pnrCode}`;
+      const ref = b.payment?.transactionReference || '—';
       this.paymentRefDisplayEl.textContent = ref;
     }
 
@@ -495,6 +495,11 @@ class ConfirmationApp {
     return { key: 'confirm.paymentUnknown', badgeClass: 'badge-warning' };
   }
 
+  /**
+   * Last-resort view built from what checkout stored in sessionStorage, used only when the booking
+   * cannot be loaded from the API. Shows only values the backend or the booking flow actually produced:
+   * no invented airline/airport names, ticket numbers or per-ticket prices.
+   */
   renderFromSessionData(session) {
     if (!session) return;
 
@@ -502,40 +507,46 @@ class ConfirmationApp {
     const depAirport = flight.departureAirport || {};
     const arrAirport = flight.arrivalAirport || {};
 
+    // heldSeats carries seat number, class and id per held seat; passengers reference them by seatId
+    const seatsById = new Map((session.heldSeats || []).map((seat) => [seat.seatId, seat]));
+
     this.bookingData = {
+      id: session.bookingId,
       pnrCode: session.pnrCode,
-      status: 'Confirmed',
+      status: session.status || 'Confirmed',
       totalAmount: session.totalAmount,
       contactEmail: session.contact?.email || '',
-      contactPhone: session.contact?.phone || '',
-      createdAtUtc: session.timestamp || new Date().toISOString(),
-      airlineName: flight.airline?.name || 'Azerbaijan Airlines (AZAL)',
+      contactPhone: session.contact?.phoneNumber || '',
+      createdAtUtc: session.createdAtUtc,
+      airlineName: flight.airline?.name || '',
       flightNumber: flight.flightNumber || '---',
       aircraftModel: flight.aircraftModel || '',
-      departureAirportCode: depAirport.iataCode || depAirport.code || 'GYD',
-      departureAirportName: depAirport.name || 'Heydar Aliyev International Airport',
-      departureCity: depAirport.city || 'Baku',
+      departureAirportCode: depAirport.iataCode || '---',
+      departureAirportName: depAirport.name || '',
+      departureCity: depAirport.city || '',
       departureTimeZone: depAirport.timezone || '',
-      arrivalAirportCode: arrAirport.iataCode || arrAirport.code || 'IST',
-      arrivalAirportName: arrAirport.name || 'Istanbul Airport',
-      arrivalCity: arrAirport.city || 'Istanbul',
+      arrivalAirportCode: arrAirport.iataCode || '---',
+      arrivalAirportName: arrAirport.name || '',
+      arrivalCity: arrAirport.city || '',
       arrivalTimeZone: arrAirport.timezone || '',
       departureTimeUtc: flight.departureTimeUtc,
       arrivalTimeUtc: flight.arrivalTimeUtc,
-      tickets: (session.passengers || []).map((p, idx) => ({
-        ticketNumber: `${session.pnrCode}-${idx + 1}`,
-        passengerFirstName: p.firstName,
-        passengerLastName: p.lastName,
-        passportNumber: p.passportNumber,
-        seatNumber: p.seatNumber || `Seat ${idx + 1}`,
-        seatClass: 'Economy',
-        baggageOption: p.baggageOption || 'Standard',
-        mealOption: p.mealOption || 'Standard',
-        price: session.totalAmount / (session.passengers.length || 1)
-      })),
+      tickets: (session.passengers || []).map((p) => {
+        const seat = seatsById.get(p.seatId);
+        return {
+          // ticketId, ticketNumber and the per-ticket price exist only on the server
+          passengerFirstName: p.firstName,
+          passengerLastName: p.lastName,
+          passportNumber: p.passportNumber,
+          seatNumber: seat?.seatNumber || '---',
+          seatClass: seat?.seatClass || '',
+          baggageOption: p.baggageOption || 'Standard',
+          mealOption: p.mealOption || 'Standard',
+          price: null
+        };
+      }),
       payment: {
         paymentMethod: 'Bank Kartı',
-        transactionReference: `TXN-${session.pnrCode}`,
         status: 'Success'
       }
     };

@@ -906,6 +906,7 @@ class CheckoutApp {
         sessionStorage.setItem('skyreserve_latest_booking', JSON.stringify({
           pnrCode: result.pnrCode,
           bookingId: result.bookingId,
+          status: result.status,
           flightId: this.flightId,
           flight: this.flight,
           heldSeats: this.heldSeatsList,
