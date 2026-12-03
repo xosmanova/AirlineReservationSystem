@@ -42,6 +42,7 @@ public static class BookingMappingExtensions
             DepartureTimeUtc = flight?.DepartureTimeUtc ?? DateTime.MinValue,
             ArrivalTimeUtc = flight?.ArrivalTimeUtc ?? DateTime.MinValue,
             FlightStatus = flight?.Status.ToString() ?? string.Empty,
+            Stops = flight?.Stops,
 
             Tickets = booking.Tickets.Select(t => new BookingTicketDto
             {

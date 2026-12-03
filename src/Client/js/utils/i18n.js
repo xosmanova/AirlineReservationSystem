@@ -350,6 +350,10 @@ export const translations = {
     // Trips Page
     'trips.title': 'Səfərlərim',
     'trips.subtitle': 'Bütün aktiv, keçmiş və ləğv edilmiş uçuş rezervasiyalarınızı idarə edin',
+    'trips.direct': 'Birbaşa uçuş',
+    'trips.stopsOne': '1 dayanacaq',
+    'trips.stopsMany': '{count} dayanacaq',
+    'trips.duration': '{h} saat {m} dəq',
     'trips.btnSearch': 'Yeni Uçuş Axtar',
     'trips.pnrTitle': 'PNR kodu ilə bilet axtarışı',
     'trips.pnrSubtitle': 'Qeydiyyatdan keçmədən biletinizə baxmaq və ya çap etmək üçün',
@@ -778,6 +782,10 @@ export const translations = {
     // Trips Page
     'trips.title': 'My Trips',
     'trips.subtitle': 'Manage all your upcoming, completed, and cancelled flight bookings',
+    'trips.direct': 'Non-stop',
+    'trips.stopsOne': '1 stop',
+    'trips.stopsMany': '{count} stops',
+    'trips.duration': '{h}h {m}m',
     'trips.btnSearch': 'Search New Flight',
     'trips.pnrTitle': 'Quick PNR Lookup',
     'trips.pnrSubtitle': 'View or print your ticket without signing in',
