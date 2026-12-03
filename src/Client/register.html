@@ -206,6 +206,7 @@
     } from './js/utils/validators.js';
     import { toast } from './js/components/toast.js';
     import { i18n } from './js/utils/i18n.js';
+    import { redirectToReturnUrl } from './js/utils/safeRedirect.js';
 
     // Initialize Navbar & i18n
     initNavbar('#navbar-container');
@@ -351,15 +352,9 @@
 
         toast.success('Qeydiyyat uğurla tamamlandı! Xoş gəlmisiniz.', 'Uğurlu');
 
-        const params = new URLSearchParams(window.location.search);
-        const returnUrl = params.get('returnUrl');
-
         setTimeout(() => {
-          if (returnUrl) {
-            window.location.href = decodeURIComponent(returnUrl);
-          } else {
-            window.location.href = 'index.html';
-          }
+          // Only same-origin relative paths; anything else goes to index.html
+          redirectToReturnUrl();
         }, 800);
       } catch (err) {
         submitBtn.classList.remove('btn-loading');
