@@ -34,6 +34,28 @@
   box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.12);
 }
 
+/* Hero icon for non-confirmed booking states (same colour family as the PNR status badge) */
+.success-badge-circle.is-pending {
+  background-color: var(--color-warning-bg);
+  border-color: #b45309;
+  color: #b45309;
+  box-shadow: 0 0 0 8px rgba(180, 83, 9, 0.12);
+}
+
+.success-badge-circle.is-cancelled {
+  background-color: #fef2f2;
+  border-color: var(--color-danger-hover);
+  color: var(--color-danger-hover);
+  box-shadow: 0 0 0 8px rgba(220, 38, 38, 0.12);
+}
+
+.success-badge-circle.is-completed {
+  background-color: #f1f5f9;
+  border-color: #475569;
+  color: #475569;
+  box-shadow: 0 0 0 8px rgba(71, 85, 105, 0.12);
+}
+
 .confirmation-title {
   font-size: var(--text-3xl);
   font-weight: var(--font-weight-extrabold);

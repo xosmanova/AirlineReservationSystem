@@ -24,11 +24,11 @@ import { getBaggageLabel, getMealLabel } from './utils/ticketOptions.js';
  * Booking status (backend BookingStatus enum name) -> badge label, badge colour modifier and voice intro.
  */
 const BOOKING_STATUS_VIEW = {
-  Confirmed: { labelKey: 'confirm.statusConfirmed', modifier: '', voiceKey: 'confirm.voiceIntroConfirmed' },
-  Pending: { labelKey: 'confirm.statusPending', modifier: 'is-pending', voiceKey: 'confirm.voiceIntroPending' },
-  Cancelled: { labelKey: 'confirm.statusCancelled', modifier: 'is-cancelled', voiceKey: 'confirm.voiceIntroCancelled' },
-  Expired: { labelKey: 'confirm.statusExpired', modifier: 'is-cancelled', voiceKey: 'confirm.voiceIntroExpired' },
-  Completed: { labelKey: 'confirm.statusCompleted', modifier: 'is-completed', voiceKey: 'confirm.voiceIntroCompleted' }
+  Confirmed: { labelKey: 'confirm.statusConfirmed', modifier: '', voiceKey: 'confirm.voiceIntroConfirmed', titleKey: 'confirm.heroTitle', subtitleKey: 'confirm.heroSubtitle', icon: '✓' },
+  Pending: { labelKey: 'confirm.statusPending', modifier: 'is-pending', voiceKey: 'confirm.voiceIntroPending', titleKey: 'confirm.heroTitlePending', subtitleKey: 'confirm.heroSubtitlePending', icon: '⏳' },
+  Cancelled: { labelKey: 'confirm.statusCancelled', modifier: 'is-cancelled', voiceKey: 'confirm.voiceIntroCancelled', titleKey: 'confirm.heroTitleCancelled', subtitleKey: 'confirm.heroSubtitleCancelled', icon: '✕' },
+  Expired: { labelKey: 'confirm.statusExpired', modifier: 'is-cancelled', voiceKey: 'confirm.voiceIntroExpired', titleKey: 'confirm.heroTitleExpired', subtitleKey: 'confirm.heroSubtitleExpired', icon: '⌛' },
+  Completed: { labelKey: 'confirm.statusCompleted', modifier: 'is-completed', voiceKey: 'confirm.voiceIntroCompleted', titleKey: 'confirm.heroTitleCompleted', subtitleKey: 'confirm.heroSubtitleCompleted', icon: '✓' }
 };
 
 class ConfirmationApp {
@@ -50,6 +50,9 @@ class ConfirmationApp {
     this.btnSpeakPnrEl = document.getElementById('btn-speak-pnr');
     this.copyTextEl = document.getElementById('copy-text');
     this.pnrStatusBadgeEl = document.getElementById('pnr-status-badge');
+    this.heroTitleEl = document.querySelector('.confirmation-title');
+    this.heroIconEl = document.querySelector('.success-badge-circle');
+    this.heroSubtitleEl = document.querySelector('.confirmation-subtitle');
     this.pnrCreatedDateEl = document.getElementById('pnr-created-date');
 
     // Itinerary
@@ -408,8 +411,28 @@ class ConfirmationApp {
    * Fills the status badges from booking data in the current language.
    */
   renderStatusBadges(b) {
+    const status = BOOKING_STATUS_VIEW[b.status];
+
+    // Hero title and subtitle follow the status; data-i18n is switched too so applyTranslations keeps the right text
+    if (this.heroTitleEl) {
+      const titleKey = status ? status.titleKey : 'confirm.heroTitleDefault';
+      this.heroTitleEl.setAttribute('data-i18n', titleKey);
+      this.heroTitleEl.textContent = i18n.t(titleKey);
+    }
+
+    if (this.heroSubtitleEl) {
+      const subtitleKey = status ? status.subtitleKey : 'confirm.heroSubtitleDefault';
+      this.heroSubtitleEl.setAttribute('data-i18n', subtitleKey);
+      this.heroSubtitleEl.textContent = i18n.t(subtitleKey);
+    }
+
+    if (this.heroIconEl) {
+      this.heroIconEl.textContent = status ? status.icon : 'ℹ';
+      const modifier = status ? status.modifier : 'is-completed';
+      this.heroIconEl.className = `success-badge-circle${modifier ? ` ${modifier}` : ''}`;
+    }
+
     if (this.pnrStatusBadgeEl) {
-      const status = BOOKING_STATUS_VIEW[b.status];
       // Unknown status: show the raw value rather than a misleading "Confirmed"
       this.pnrStatusBadgeEl.textContent = status ? i18n.t(status.labelKey) : (b.status || '---');
       this.pnrStatusBadgeEl.className = `pnr-status-badge${status?.modifier ? ` ${status.modifier}` : ''}`;

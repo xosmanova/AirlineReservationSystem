@@ -414,7 +414,17 @@ export const translations = {
     'confirm.voiceIntroCancelled': 'Bu rezervasiya ləğv edilib. PNR kodu:',
     'confirm.voiceIntroExpired': 'Bu rezervasiyanın vaxtı bitib. PNR kodu:',
     'confirm.voiceIntroCompleted': 'Bu səfər tamamlanıb. PNR kodu:',
-    'confirm.voiceIntroDefault': 'Sizin PNR rezervasiya kodunuz:'
+    'confirm.voiceIntroDefault': 'Sizin PNR rezervasiya kodunuz:',
+    'confirm.heroTitlePending': 'Rezervasiyanız ödəniş gözləyir',
+    'confirm.heroTitleCancelled': 'Rezervasiya ləğv edilib',
+    'confirm.heroTitleExpired': 'Rezervasiyanın vaxtı bitib',
+    'confirm.heroTitleCompleted': 'Səfəriniz tamamlanıb',
+    'confirm.heroTitleDefault': 'Rezervasiya məlumatları',
+    'confirm.heroSubtitlePending': "Ödəniş tamamlandıqdan sonra biletiniz bu səhifədə və 'Səfərlərim' bölməsində görünəcək.",
+    'confirm.heroSubtitleCancelled': 'Bu rezervasiya üzrə biletlər artıq etibarlı deyil. Ödəniş və geri qaytarma məlumatı aşağıda göstərilib.',
+    'confirm.heroSubtitleExpired': 'Ödəniş vaxtında tamamlanmadığı üçün yerlər buraxılıb. Yeni rezervasiya üçün uçuş axtarın.',
+    'confirm.heroSubtitleCompleted': 'Bizimlə uçduğunuz üçün təşəkkür edirik. Səfər məlumatlarınız aşağıda saxlanılır.',
+    'confirm.heroSubtitleDefault': 'Rezervasiyanızın məlumatları aşağıda göstərilib.'
   },
 
   en: {
@@ -819,7 +829,17 @@ export const translations = {
     'confirm.voiceIntroCancelled': 'This booking has been cancelled. PNR code:',
     'confirm.voiceIntroExpired': 'This booking has expired. PNR code:',
     'confirm.voiceIntroCompleted': 'This trip is completed. PNR code:',
-    'confirm.voiceIntroDefault': 'Your PNR booking code is:'
+    'confirm.voiceIntroDefault': 'Your PNR booking code is:',
+    'confirm.heroTitlePending': 'Your booking is awaiting payment',
+    'confirm.heroTitleCancelled': 'Booking cancelled',
+    'confirm.heroTitleExpired': 'Booking expired',
+    'confirm.heroTitleCompleted': 'Your trip is completed',
+    'confirm.heroTitleDefault': 'Booking details',
+    'confirm.heroSubtitlePending': "Your ticket will appear on this page and in 'My Trips' once payment is completed.",
+    'confirm.heroSubtitleCancelled': 'Tickets for this booking are no longer valid. Payment and refund details are shown below.',
+    'confirm.heroSubtitleExpired': 'Payment was not completed in time, so the seats were released. Search flights to make a new booking.',
+    'confirm.heroSubtitleCompleted': 'Thank you for flying with us. Your trip details remain available below.',
+    'confirm.heroSubtitleDefault': 'Your booking details are shown below.'
   }
 };
 
