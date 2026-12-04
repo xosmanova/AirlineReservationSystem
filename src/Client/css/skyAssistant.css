@@ -386,6 +386,15 @@
   }
 }
 
+/* Seat selection and payment (<body data-booking-step>): on phones and small tablets
+   the assistant is not shown at all, so nothing covers the booking form or its buttons */
+@media (max-width: 768px) {
+  body[data-booking-step] .sky-assistant-fab,
+  body[data-booking-step] .sky-assistant-panel {
+    display: none;
+  }
+}
+
 @media (max-width: 480px) {
   .sky-assistant-panel {
     bottom: 0;

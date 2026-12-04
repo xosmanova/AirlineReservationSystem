@@ -303,7 +303,7 @@ function ensureSkyAssistantLoaded() {
     if (!document.querySelector('link[href*="skyAssistant.css"]')) {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = 'css/skyAssistant.css?v=0.2';
+      link.href = 'css/skyAssistant.css?v=0.3';
       document.head.appendChild(link);
     }
     import('./skyAssistant.js?v=0.4').then(module => {
