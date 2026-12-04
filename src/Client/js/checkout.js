@@ -722,7 +722,7 @@ class CheckoutApp {
       const dobError = document.getElementById(`p_dob_error_${seat.seatId}`);
 
       // First Name
-      const fnRes = validateName(fnInput?.value || '', 'Ad');
+      const fnRes = validateName(fnInput?.value || '', i18n.t('validation.labelFirstName'));
       if (!fnRes.isValid) {
         isValid = false;
         this.setFieldError(fnInput, fnError, fnRes.error);
@@ -731,7 +731,7 @@ class CheckoutApp {
       }
 
       // Last Name
-      const lnRes = validateName(lnInput?.value || '', 'Soyad');
+      const lnRes = validateName(lnInput?.value || '', i18n.t('validation.labelLastName'));
       if (!lnRes.isValid) {
         isValid = false;
         this.setFieldError(lnInput, lnError, lnRes.error);
@@ -792,7 +792,7 @@ class CheckoutApp {
     let isValid = true;
 
     // Cardholder Name
-    const holderRes = validateName(this.cardHolderEl?.value || '', 'Kart sahibinin adı');
+    const holderRes = validateName(this.cardHolderEl?.value || '', i18n.t('validation.labelCardHolder'));
     if (!holderRes.isValid) {
       isValid = false;
       this.setFieldError(this.cardHolderEl, this.cardHolderErrorEl, holderRes.error);

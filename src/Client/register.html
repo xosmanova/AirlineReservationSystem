@@ -293,7 +293,7 @@
       let hasError = false;
 
       // Validate First Name
-      const firstNameVal = validateName(firstNameInput.value, 'Ad');
+      const firstNameVal = validateName(firstNameInput.value, i18n.t('validation.labelFirstName'));
       if (!firstNameVal.isValid) {
         firstNameInput.classList.add('is-invalid');
         firstNameError.textContent = firstNameVal.error;
@@ -302,7 +302,7 @@
       }
 
       // Validate Last Name
-      const lastNameVal = validateName(lastNameInput.value, 'Soyad');
+      const lastNameVal = validateName(lastNameInput.value, i18n.t('validation.labelLastName'));
       if (!lastNameVal.isValid) {
         lastNameInput.classList.add('is-invalid');
         lastNameError.textContent = lastNameVal.error;
