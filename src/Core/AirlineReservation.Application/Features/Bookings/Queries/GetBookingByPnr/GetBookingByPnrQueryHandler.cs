@@ -10,7 +10,7 @@ namespace AirlineReservation.Application.Features.Bookings.Queries.GetBookingByP
 /// <summary>
 /// Handles anonymous PNR retrieval, authenticating the request via passenger last name matching.
 /// </summary>
-public class GetBookingByPnrQueryHandler : IRequestHandler<GetBookingByPnrQuery, ApiResponse<BookingDetailsDto>>
+public class GetBookingByPnrQueryHandler : IRequestHandler<GetBookingByPnrQuery, ApiResponse<PublicBookingDetailsDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
 
@@ -19,7 +19,7 @@ public class GetBookingByPnrQueryHandler : IRequestHandler<GetBookingByPnrQuery,
         _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
     }
 
-    public async Task<ApiResponse<BookingDetailsDto>> Handle(
+    public async Task<ApiResponse<PublicBookingDetailsDto>> Handle(
         GetBookingByPnrQuery request,
         CancellationToken cancellationToken)
     {
@@ -43,7 +43,8 @@ public class GetBookingByPnrQueryHandler : IRequestHandler<GetBookingByPnrQuery,
             throw new NotFoundException("No booking found matching the provided PNR code and passenger last name.");
         }
 
-        var dto = booking.ToDetailsDto();
-        return ApiResponse<BookingDetailsDto>.SuccessResult(dto, "Booking details retrieved successfully.");
+        // Anonymous caller: never the full DTO (passport, birth date, user id, transaction reference)
+        var dto = booking.ToPublicDetailsDto();
+        return ApiResponse<PublicBookingDetailsDto>.SuccessResult(dto, "Booking details retrieved successfully.");
     }
 }

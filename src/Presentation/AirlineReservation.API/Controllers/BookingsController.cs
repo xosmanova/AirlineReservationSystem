@@ -106,15 +106,18 @@ public class BookingsController : BaseApiController
     /// <summary>
     /// Retrieves booking details by 6-character PNR code and passenger last name.
     /// Accessible anonymously so passengers can look up their itinerary without logging in.
+    /// PNR and last name are printed on boarding passes, so this returns the public view only:
+    /// passport numbers, contact e-mail and phone masked, no date of birth, user id or payment transaction reference.
+    /// The owner and admins get the full booking from GET /bookings/{id} and GET /bookings/my.
     /// </summary>
     /// <param name="pnr">6-character alphanumeric PNR code.</param>
     /// <param name="lastName">Passenger's last name for identity confirmation.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>Standardized ApiResponse containing confirmed itinerary and ticket details.</returns>
+    /// <returns>Standardized ApiResponse containing the public itinerary and ticket details.</returns>
     [HttpGet("pnr/{pnr}")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitingExtensions.PnrLookupPolicy)]
-    [ProducesResponseType(typeof(ApiResponse<BookingDetailsDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<PublicBookingDetailsDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetByPnr(

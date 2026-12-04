@@ -41,6 +41,52 @@ public class BookingsControllerIntegrationTests : IClassFixture<CustomWebApplica
     public Task DisposeAsync() => Task.CompletedTask;
 
     [Fact]
+    public async Task AnonymousPnrLookup_ReturnsPublicView_MasksPassportAndContacts_WithoutBirthDateUserIdOrTransactionReference()
+    {
+        // Arrange: TEST01 (passenger Aliyev, passport A1234567, born 1990-01-01) gets a payment
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var booking = await context.Bookings.SingleAsync(b => b.PnrCode == "TEST01");
+            context.Payments.Add(new Payment
+            {
+                BookingId = booking.Id,
+                Amount = booking.TotalAmount,
+                Status = PaymentStatus.Success,
+                TransactionReference = "TXN-SECRET-001"
+            });
+            await context.SaveChangesAsync();
+        }
+
+        // Act: no Authorization header
+        var response = await _client.GetAsync("/api/v1/bookings/pnr/TEST01?lastName=aliyev");
+
+        // Assert on the raw JSON: what actually leaves the server
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var raw = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("A1234567", raw);
+        Assert.DoesNotContain("TXN-SECRET-001", raw);
+        Assert.DoesNotContain("1990-01-01", raw);
+        Assert.DoesNotContain("test@example.com", raw);
+        Assert.DoesNotContain("501234567", raw);
+        Assert.DoesNotContain("userId", raw, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("dateOfBirth", raw, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("transactionReference", raw, StringComparison.OrdinalIgnoreCase);
+
+        using var json = JsonDocument.Parse(raw);
+        var data = json.RootElement.GetProperty("data");
+        Assert.Equal("TEST01", data.GetProperty("pnrCode").GetString());
+        Assert.Equal("t***@example.com", data.GetProperty("contactEmail").GetString());
+        Assert.Equal("+994*****4567", data.GetProperty("contactPhone").GetString());
+        var ticket = data.GetProperty("tickets")[0];
+        Assert.Equal("****4567", ticket.GetProperty("passportNumber").GetString());
+        Assert.Equal("Aliyev", ticket.GetProperty("passengerLastName").GetString());
+        // What the client pages render is still there
+        Assert.Equal("Success", data.GetProperty("payment").GetProperty("status").GetString());
+        Assert.False(string.IsNullOrEmpty(data.GetProperty("flightNumber").GetString()));
+    }
+
+    [Fact]
     public async Task Quote_ValidTwoSeats_ReturnsItemizedBreakdown_MatchingSeatMapPricesAndExactSum()
     {
         int flightId;
