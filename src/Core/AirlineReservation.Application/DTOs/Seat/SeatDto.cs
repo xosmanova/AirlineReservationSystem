@@ -27,4 +27,9 @@ public class SeatDto
     public bool IsWindow { get; set; }
     public bool IsAisle { get; set; }
     public bool IsExitRow { get; set; }
+
+    /// <summary>
+    /// Passenger type on occupied seats: "Male", "Female", "Child", or null if not occupied.
+    /// </summary>
+    public string? OccupantType { get; set; }
 }

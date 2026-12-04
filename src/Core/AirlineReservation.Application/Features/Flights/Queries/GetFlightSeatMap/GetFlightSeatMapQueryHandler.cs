@@ -53,7 +53,14 @@ public class GetFlightSeatMapQueryHandler : IRequestHandler<GetFlightSeatMapQuer
             .ThenBy(s => s.ColumnLetter)
             .Select(s =>
             {
-                var resolved = SeatStatusResolver.Resolve(s.Id, seatMapData.OccupiedSeatIds, activeHoldsBySeatId, request.UserId);
+                var resolved = SeatStatusResolver.Resolve(s.Id, seatMapData.OccupiedSeatIds, activeHoldsBySeatId, request.UserId, seatMapData.BlockedSeatIds);
+
+                string? occupantType = null;
+                if (resolved.Status == SeatStatus.Occupied)
+                {
+                    // Only a real passenger type; no data -> null (the client then shows a plain occupied seat)
+                    occupantType = seatMapData.OccupiedSeatPassengerTypes.GetValueOrDefault(s.Id);
+                }
 
                 return new SeatDto
                 {
@@ -74,7 +81,8 @@ public class GetFlightSeatMapQueryHandler : IRequestHandler<GetFlightSeatMapQuer
                     HeldByMe = resolved.HeldByMe,
                     IsWindow = s.IsWindow,
                     IsAisle = s.IsAisle,
-                    IsExitRow = s.IsExitRow
+                    IsExitRow = s.IsExitRow,
+                    OccupantType = occupantType
                 };
             })
             .ToList();

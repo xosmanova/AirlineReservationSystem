@@ -24,6 +24,9 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>
     public DbSet<Ticket> Tickets => Set<Ticket>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<SeatHold> SeatHolds => Set<SeatHold>();
+    public DbSet<FlightSeatBlock> FlightSeatBlocks => Set<FlightSeatBlock>();
+    public DbSet<Review> Reviews => Set<Review>();
+    public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -65,7 +68,10 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>
             switch (entry.State)
             {
                 case EntityState.Added:
-                    entry.Entity.CreatedAt = DateTime.UtcNow;
+                    if (entry.Entity.CreatedAt == default)
+                    {
+                        entry.Entity.CreatedAt = DateTime.UtcNow;
+                    }
                     break;
                 case EntityState.Modified:
                     entry.Entity.UpdatedAt = DateTime.UtcNow;

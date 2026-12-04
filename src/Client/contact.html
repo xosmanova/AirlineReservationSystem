@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bizimlə Əlaqə | SkyReserve</title>
+  <meta data-i18n-page-title="contactPage.pageTitle">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="css/tokens.css?v=0.4">
+  <link rel="stylesheet" href="css/base.css?v=0.3">
+  <link rel="stylesheet" href="css/components.css?v=0.4">
+  <link rel="stylesheet" href="css/navbar.css?v=0.9">
+  <link rel="stylesheet" href="css/toast.css?v=0.5">
+  <link rel="stylesheet" href="css/landing.css?v=0.15">
+  <link rel="stylesheet" href="css/info-pages.css?v=0.2">
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('skyreserve_theme');
+        if (t === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="info-page-body">
+  <!-- Header / Navigation -->
+  <div id="navbar-container"></div>
+
+  <!-- Main Content -->
+  <main class="info-main">
+    <!-- Hero Header -->
+    <header class="info-hero">
+      <div class="info-hero-badge">
+        <span>📞</span> <span data-i18n="contactPage.badge">Əlaqə</span>
+      </div>
+      <h1 class="info-hero-title" data-i18n="footer.linkContact">Bizimlə Əlaqə</h1>
+      <p class="info-hero-subtitle" data-i18n="contactPage.subtitle">
+        Sualınızı və ya təklifinizi aşağıdakı forma ilə göndərin, mesajınız komandamıza çatacaq.
+      </p>
+    </header>
+
+    <div class="info-container">
+      <div class="contact-grid">
+        <!-- Col 1: Contact Details -->
+        <div class="contact-info-list">
+          <div class="contact-item">
+            <div class="contact-item-icon">📍</div>
+            <div>
+              <div class="contact-item-label" data-i18n="contact.officeLabel">Baş Ofis Ünvanı</div>
+              <div class="contact-item-value" data-i18n="contact.officeValue">Nümunə ünvan (demo layihə)</div>
+            </div>
+          </div>
+
+          <div class="contact-item">
+            <div class="contact-item-icon">📞</div>
+            <div>
+              <div class="contact-item-label" data-i18n="contact.phoneLabel">Qaynar Xətt / Telefon</div>
+              <div class="contact-item-value">
+                <span>+994 00 000 00 00</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="contact-item">
+            <div class="contact-item-icon">✉️</div>
+            <div>
+              <div class="contact-item-label" data-i18n="contact.emailLabel">Elektron Poçt</div>
+              <div class="contact-item-value">
+                <span>support@example.com</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="contact-item">
+            <div class="contact-item-icon">⏰</div>
+            <div>
+              <div class="contact-item-label" data-i18n="contact.hoursLabel">Xidmət Saatları</div>
+              <div class="contact-item-value" data-i18n="contact.hoursValue">Demo layihə: canlı dəstək xidməti yoxdur</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Col 2: Interactive Contact Form -->
+        <div class="contact-form-box">
+          <h2 class="contact-form-title" data-i18n="contact.formTitle">Bizə Mesaj Göndərin</h2>
+          <p class="contact-form-subtitle" data-i18n="contact.formSubtitle">* ilə işarələnmiş xanalar mütləqdir. Mesajınızı komandamız oxuyacaq.</p>
+
+          <form id="contact-us-form" novalidate>
+            <div class="form-group-contact">
+              <label for="contact-name" class="form-label-contact" data-i18n="contact.nameLabel">Ad və Soyad *</label>
+              <input type="text" id="contact-name" name="name" class="form-input-contact" placeholder="Məs: Əli Əliyev" data-i18n-placeholder="contact.namePlaceholder" autocomplete="name" minlength="2" maxlength="100" required />
+            </div>
+
+            <div class="form-group-contact">
+              <label for="contact-email" class="form-label-contact" data-i18n="contact.emailInputLabel">E-poçt ünvanınız *</label>
+              <input type="email" id="contact-email" name="email" class="form-input-contact" placeholder="adiniz@example.com" autocomplete="email" maxlength="254" required />
+            </div>
+
+            <div class="form-group-contact">
+              <label for="contact-subject" class="form-label-contact" data-i18n="contact.subjectLabel">Müraciət mövzusu</label>
+              <select id="contact-subject" name="subject" class="form-select-contact">
+                <!-- Values must match ContactSubjects on the backend; the labels are the FAQ page categories -->
+                <option value="booking" data-i18n="faqPage.cat.booking">Axtarış və bron</option>
+                <option value="seats" data-i18n="faqPage.cat.seats">Oturacaq</option>
+                <option value="baggage" data-i18n="faqPage.cat.baggage">Baqaj və yemək</option>
+                <option value="payment" data-i18n="faqPage.cat.payment">Ödəniş və qiymət</option>
+                <option value="refund" data-i18n="faqPage.cat.refund">Ləğv və qaytarma</option>
+                <option value="ticket" data-i18n="faqPage.cat.ticket">Biletim</option>
+                <option value="other" data-i18n="contact.optOther">Digər sual və ya təklif</option>
+              </select>
+            </div>
+
+            <div class="form-group-contact">
+              <label for="contact-message" class="form-label-contact" data-i18n="contact.messageLabel">Mesajınız *</label>
+              <textarea id="contact-message" name="message" class="form-textarea-contact" rows="4" placeholder="Sualınızı və ya rəyinizi ətraflı qeyd edin..." data-i18n-placeholder="contact.messagePlaceholder" minlength="10" maxlength="2000" required></textarea>
+            </div>
+
+            <button type="submit" class="btn-contact-submit" id="btn-submit-contact">
+              <span aria-hidden="true">✉️</span> <span id="btn-submit-contact-label" data-i18n="contact.btnSend">Mesajı Göndər</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <!-- Col 1: Brand -->
+        <div class="footer-col footer-col-brand">
+          <a href="index.html" class="footer-brand-logo" aria-label="SkyReserve Ana Səhifə" data-i18n-aria="footer.homeAria">
+            <span class="footer-logo-icon" aria-hidden="true">✈️</span>
+            <div class="footer-logo-content">
+              <span class="footer-logo-title">SkyReserve</span>
+              <span class="footer-logo-tagline" data-i18n="footer.tagline">Aviasiya Rezervasiya Platforması</span>
+            </div>
+          </a>
+        </div>
+
+        <!-- Col 2: Quick Links -->
+        <div class="footer-col">
+          <h4 class="footer-heading" data-i18n="footer.quickLinks">Sürətli Keçidlər</h4>
+          <ul class="footer-nav-list">
+            <li><a href="index.html" class="footer-nav-link" data-i18n="footer.linkHome">Əsas Səhifə</a></li>
+            <li><a href="flights.html" class="footer-nav-link" data-i18n="footer.linkFlights">Uçuşlar</a></li>
+            <li><a href="tracking.html" class="footer-nav-link" data-i18n="nav.tracking">Canlı İzləmə</a></li>
+            <li><a href="index.html#popular" class="footer-nav-link" data-i18n="footer.linkPopular">Populyar İstiqamətlər</a></li>
+            <li><a href="my-trips.html" class="footer-nav-link" data-i18n="footer.linkMyTrips">Biletlərim</a></li>
+            <li><a href="contact.html" class="footer-nav-link" data-i18n="footer.linkContact">Bizimlə Əlaqə</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 3: Help Center (FAQ categories) -->
+        <div class="footer-col">
+          <h4 class="footer-heading" data-i18n="footer.helpCenter">Dəstək Mərkəzi</h4>
+          <ul class="footer-nav-list">
+            <li><a href="faq.html" class="footer-nav-link" data-i18n="footer.faq">Tez-tez Verilən Suallar</a></li>
+            <li><a href="faq.html#seats" class="footer-nav-link" data-i18n="footer.seats">Oturacaq seçimi</a></li>
+            <li><a href="faq.html#payment" class="footer-nav-link" data-i18n="footer.payment">Ödəniş və qiymət</a></li>
+            <li><a href="faq.html#refund" class="footer-nav-link" data-i18n="footer.refund">Ləğv və qaytarma</a></li>
+            <li><a href="terms.html" class="footer-nav-link" data-i18n="footer.terms">İstifadəçi Şərtləri</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom-bar">
+        <p class="footer-copy-text">&copy; 2026 SkyReserve</p>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- Scripts -->
+  <script type="module">
+    import { i18n } from './js/utils/i18n.js';
+    import { initNavbar } from './js/components/navbar.js';
+    import { toast } from './js/components/toast.js';
+    import { validateEmail } from './js/utils/validators.js';
+    import { http, HttpError } from './js/api/http.js';
+    import { API_CONFIG } from './js/api/config.js';
+
+    initNavbar('#navbar-container');
+    i18n.init();
+
+    // Contact form → POST /api/v1/contact (limits match the backend validator)
+    const NAME_MIN = 2, NAME_MAX = 100, MESSAGE_MIN = 10, MESSAGE_MAX = 2000;
+
+    const cForm = document.getElementById('contact-us-form');
+    if (cForm) {
+      const nameInput = document.getElementById('contact-name');
+      const emailInput = document.getElementById('contact-email');
+      const subjectSelect = document.getElementById('contact-subject');
+      const messageInput = document.getElementById('contact-message');
+      const submitBtn = document.getElementById('btn-submit-contact');
+      const submitLabel = document.getElementById('btn-submit-contact-label');
+      let sending = false;
+
+      const markInvalid = (input, invalid) => input.setAttribute('aria-invalid', String(invalid));
+
+      const setSending = (value) => {
+        sending = value;
+        submitBtn.disabled = value;
+        submitBtn.setAttribute('aria-busy', String(value));
+        submitLabel.textContent = i18n.t(value ? 'contact.sending' : 'contact.btnSend');
+      };
+
+      cForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (sending) return;
+
+        const name = nameInput.value.trim();
+        const email = emailInput.value.trim();
+        const msg = messageInput.value.trim();
+
+        [nameInput, emailInput, messageInput].forEach(el => markInvalid(el, false));
+
+        if (!name || !email || !msg) {
+          if (!name) markInvalid(nameInput, true);
+          if (!email) markInvalid(emailInput, true);
+          if (!msg) markInvalid(messageInput, true);
+          toast.warning(i18n.t('contact.warnFields'), 'SkyReserve');
+          return;
+        }
+
+        if (name.length < NAME_MIN || name.length > NAME_MAX) {
+          markInvalid(nameInput, true);
+          toast.warning(i18n.t('contact.errNameLength'), 'SkyReserve');
+          nameInput.focus();
+          return;
+        }
+
+        const emailCheck = validateEmail(email);
+        if (!emailCheck.isValid) {
+          markInvalid(emailInput, true);
+          toast.warning(emailCheck.error, 'SkyReserve');
+          emailInput.focus();
+          return;
+        }
+
+        if (msg.length < MESSAGE_MIN || msg.length > MESSAGE_MAX) {
+          markInvalid(messageInput, true);
+          toast.warning(i18n.t('contact.errMessageLength'), 'SkyReserve');
+          messageInput.focus();
+          return;
+        }
+
+        setSending(true);
+        try {
+          await http.post(API_CONFIG.ENDPOINTS.CONTACT, {
+            name,
+            email,
+            subject: subjectSelect.value,
+            message: msg
+          });
+
+          toast.success(i18n.t('contact.sentSuccess'), 'SkyReserve');
+          cForm.reset();
+        } catch (err) {
+          // What the user typed is kept so they can fix it or try again.
+          const status = err instanceof HttpError ? err.statusCode : -1;
+          if (status === 400) {
+            toast.warning(i18n.t('contact.errValidation'), 'SkyReserve');
+          } else if (status === 429) {
+            toast.warning(i18n.t('contact.errRateLimit'), 'SkyReserve');
+          } else if (status === 0) {
+            toast.error(err.message, 'SkyReserve'); // already localized network error
+          } else {
+            toast.error(i18n.t('contact.errServer'), 'SkyReserve');
+          }
+        } finally {
+          setSending(false);
+        }
+      });
+    }
+  </script>
+</body>
+</html>

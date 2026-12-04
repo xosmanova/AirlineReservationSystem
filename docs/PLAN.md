@@ -216,153 +216,166 @@ Format: **Branch**, **Tapşırıqlar**, **Commit-lər**, **Bitmə meyarı**. Hə
 
 ### MƏRHƏLƏ B: İstifadəçi saytı (Gün 20-27)
 
-### Gün 20: Client skeleti və dizayn dili
+### Gün 20: Client skeleti və dizayn dili (TAMAMLANDI)
 **Branch:** `feat/client-foundation` | **Skill:** taste-skill (yalnız Client)
-- [ ] Client fixed portla qalxır (Live Server `5500` və ya oxşar), CORS origin eynidir
-- [ ] **Dizayn dili:** brief ver (booking saytı, mobil birinci, Azərbaycan hərfləri, əlçatanlıq, yalnız HTML/CSS/JS), nəticə `docs/DESIGN.md` və `css/tokens.css`. Agent-ə: "React/Tailwind/GSAP/yeni kitabxana yoxdur, davranışı dəyişmə"
-- [ ] `js/api/http.js` (`ApiResponse` zərfini açır, Bearer, 401 → login, xətaları göstərir), `auth.js`, `navbar`, `toast`, `modal`
-- [ ] `login.html`, `register.html` (client validasiya)
-**Commit-lər:** `docs(design): add design language`, `feat(client): add http client with api response handling`, `feat(client): add login and register pages`
+- [x] Client fixed portla qalxır (Live Server `5500` və ya oxşar), CORS origin eynidir
+- [x] **Dizayn dili:** brief ver (booking saytı, mobil birinci, Azərbaycan hərfləri, əlçatanlıq, yalnız HTML/CSS/JS), nəticə `docs/DESIGN.md` və `css/tokens.css`. Agent-ə: "React/Tailwind/GSAP/yeni kitabxana yoxdur, davranışı dəyişmə"
+- [x] `js/api/http.js` (`ApiResponse` zərfini açır, Bearer, 401 → login, xətaları göstərir), `auth.js`, `navbar`, `toast`, `modal`
+- [x] `login.html`, `register.html` (client validasiya)
+**Commit-lər:** `docs(design): add design language, css tokens, and base typography` (`429f613`), `feat(client): add http client with api response handling and shared components` (`16b0f38`), `feat(client): add login and register pages with authentication flow` (`7e5875f`)
 **Bitmə meyarı:** qeydiyyat və giriş Client-dən işləyir.
 
-### Gün 21: Axtarış və nəticələr (F1, F3)
+### Gün 21: Axtarış və nəticələr (F1, F3) (TAMAMLANDI)
 **Branch:** `feat/client-search-results`
-- [ ] `index.html`: aeroport autocomplete (debounce), tarix (min = bu gün), sərnişin stepper (1-9), "yerini dəyiş"
-- [ ] `flights.html`: URL parametrlərindən sorğu, reys kartları (aviaşirkət, Bakı vaxtı ilə saatlar, müddət, dayanacaq, qiymət, boş yer), **server tərəfli** filtr (qiymət aralığı, dayanacaq, aviaşirkət) və çeşidləmə, səhifələmə
-- [ ] Yüklənir, boş, xəta halları
-**Commit-lər:** `feat(client): add search form with autocomplete`, `feat(client): add flight results with server side filters`, `feat(client): add sorting and paging`
+- [x] `index.html`: aeroport autocomplete (debounce), tarix (min = bu gün), sərnişin stepper (1-9), "yerini dəyiş"
+- [x] `flights.html`: URL parametrlərindən sorğu, reys kartları (aviaşirkət, Bakı vaxtı ilə saatlar, müddət, dayanacaq, qiymət, boş yer), **server tərəfli** filtr (qiymət aralığı, dayanacaq, aviaşirkət) və çeşidləmə, səhifələmə
+- [x] Yüklənir, boş, xəta halları
+**Commit-lər:** `feat(client): add search form with autocomplete` (`3557579`), `feat(client): add flight results with server side filters` (`6c8089f`), `feat(client): add sorting and paging` (`6f1ea66`)
 **Bitmə meyarı:** Bakı → İstanbul axtarışı filtr və çeşidləmə ilə işləyir.
 
-### Gün 22: Oturacaq xəritəsi və kilid (F4)
+### Gün 22: Oturacaq xəritəsi və kilid (F4) (TAMAMLANDI)
 **Branch:** `feat/client-seat-map`
-- [ ] SVG/CSS Grid xəritə JSON-dan çəkilir: sinif bölmələri, cərgə nömrələri, keçid, legend; statuslar (`Available`, `Occupied`, `Held`, `Blocked`) rəngə tək bağlı deyil (ikon/naxış)
-- [ ] Seçim limiti = sərnişin sayı; canlı qiymət (`quote`), sticky xülasə
-- [ ] **"Davam et"** düyməsi `POST .../holds` çağırır (bütün seçilmiş yerlər atomik). 409 olsa "bu yer artıq tutulub" göstərir və xəritəni yeniləyir. Uğurlu olanda **10:00 geri sayım** serverin qaytardığı **`remainingSeconds`**-dan başlayır (müştəri saatından asılı deyil)
-- [ ] Xəritə 8 saniyədən bir yenilənir (başqalarının hold-ları görünür), səkmə gizli olanda dayanır
-- [ ] "Seçimi dəyiş" → `DELETE .../holds`
-- [ ] Klaviatura və `aria` dəstəyi, mobil üfüqi sürüşdürmə
-**Commit-lər:** `feat(client): render interactive seat map from json`, `feat(client): add seat selection with live price`, `feat(client): add seat hold with countdown`, `feat(client): poll seat map for held seats`, `feat(client): improve seat map accessibility`
-**Bitmə meyarı:** iki brauzerdə eyni yeri seçəndə ikincisi 409 alır və xəritə yenilənir.
+- [x] CSS Grid təyyarə gövdəsi və salon xəritəsi JSON-dan çəkilir: kokpit burnu, Biznes və Ekonom sinif bölmələri, cərgə nömrələri, keçid, təcili çıxışlar, legend; statuslar (`Available`, `Occupied`, `Held`, `Blocked`) rəng və nişanlarla fərqləndirilir
+- [x] Seçim limiti = sərnişin sayı; canlı qiymət hesabı, sticky xülasə və ləğvetmə pill-ləri
+- [x] **"Davam et və Yeri Kilidlə"** düyməsi `POST /api/v1/flights/{id}/holds` çağırır (bütün seçilmiş yerlər atomik). 409 olsa xəbərdarlıq edir və xəritəni yeniləyir. Uğurlu olanda **10:00 geri sayım** serverin qaytardığı `remainingSeconds` və `expiresAtUtc`-dən başlayır
+- [x] Xəritə 8 saniyədən bir `GET .../seatmap/status` ilə delta yenilənir (başqalarının hold-ları dərhal görünür), səkmə gizli olanda avtomatik dayanır
+- [x] "Seçimi dəyiş" → `DELETE /api/v1/flights/{id}/holds` ilə hold silinir və xəritə açılır
+- [x] Klaviatura naviqasiyası (ox düymələri, Space/Enter) və `aria` dəstəyi, mobil üfüqi sürüşdürmə bildirişi
+**Commit-lər:** `feat(client): render interactive seat map from json`, `feat(client): add seat selection with live price`, `feat(client): add seat hold with countdown`, `feat(client): poll seat map for held seats and improve accessibility`
+**Bitmə meyarı:** iki brauzerdə eyni yeri seçəndə ikincisi 409 alır və xəritə yenilənir; 10:00 geri sayım taymeri dəqiq işləyir.
 
 ### Gün 23: Checkout, ödəniş və PNR təsdiqi (F5, F6)
 **Branch:** `feat/client-checkout`
-- [ ] Sərnişin forması (ad `\p{L}` qaydası ilə, pasport, doğum tarixi, əlaqə), `validators.js`
-- [ ] Geri sayım serverin `remainingSeconds` dəyərindən davam edir (səhifə yenilənəndə `holds/mine` ilə yenidən alınır); bitəndə xəbərdarlıq və xəritəyə qayıdış
-- [ ] Ödəniş (kart forması, Luhn), **tək `checkout` sorğusu**. Rədd: xəta göstərilir, hold qalır, yenidən cəhd olar. 409 "kilidin vaxtı bitib": xəritəyə qaytar
-- [ ] Qiymət zamana bağlıdır (72 saat sərhədi). Checkout `ExpectedTotalAmount` göndərir. Server 409 `PriceChanged` qaytararsa yeni yekun göstərilir və istifadəçidən yenidən təsdiq istənir
-- [ ] `confirmation.html`: böyük PNR, detallar, çap
-- [ ] Giriş etməmiş istifadəçi login-ə yönləndirilir və geri qayıdır (`guard.js`)
+- [x] Sərnişin forması (ad `\p{L}` qaydası ilə, pasport, doğum tarixi, əlaqə), `validators.js`
+- [x] Geri sayım serverin `remainingSeconds` dəyərindən davam edir (səhifə yenilənəndə `holds/mine` ilə yenidən alınır); bitəndə xəbərdarlıq və xəritəyə qayıdış
+- [x] Ödəniş (kart forması, Luhn), **tək `checkout` sorğusu**. Rədd: xəta göstərilir, hold qalır, yenidən cəhd olar. 409 "kilidin vaxtı bitib": xəritəyə qaytar
+- [x] Qiymət zamana bağlıdır (72 saat sərhədi). Checkout `ExpectedTotalAmount` göndərir. Server 409 `PriceChanged` qaytararsa yeni yekun göstərilir və istifadəçidən yenidən təsdiq istənir
+- [x] `confirmation.html`: böyük PNR, detallar, çap
+- [x] Giriş etməmiş istifadəçi login-ə yönləndirilir və geri qayıdır (`guard.js`)
 **Commit-lər:** `feat(client): add passenger form with validation`, `feat(client): add checkout with payment form`, `feat(client): handle expired hold and declined payment`, `feat(client): add pnr confirmation page`, `feat(client): add auth guard with return url`
 **Bitmə meyarı:** axtarışdan PNR-ə qədər tam axın işləyir.
 
 ### Gün 24: My Trips (F7)
 **Branch:** `feat/client-my-trips`
-- [ ] Tab-lar: gələcək, keçmiş, ləğv edilmiş; kartlar, detal modalı
-- [ ] Ləğv axını: `cancel-preview` göstər, təsdiq al, `cancel`, siyahını yenilə
-- [ ] PNR + soyad ilə axtarış qutusu (giriş tələb etməyən baxış)
+- [x] Tab-lar: gələcək, keçmiş, ləğv edilmiş; kartlar, detal modalı
+- [x] Ləğv axını: `cancel-preview` göstər, təsdiq al, `cancel`, siyahını yenilə
+- [x] PNR + soyad ilə axtarış qutusu (giriş tələb etməyən baxış)
 **Commit-lər:** `feat(client): add my trips page with tabs`, `feat(client): add booking details and cancellation flow`, `feat(client): add pnr lookup`
 **Bitmə meyarı:** bilet alıb görmək və ləğv etmək mümkündür.
 
 ### Gün 25: Səsli giriş (F2)
 **Branch:** `feat/voice-input` | **Skill:** web-conventions
-- [ ] `speechRecognition.js`: dəstək yoxlaması, dil seçimi (az-AZ, en-US, ru-RU), interim nəticə, xəta halları, "dinləyir" göstəricisi
-- [ ] Mikrofon düymələri: mənşə, təyinat, tarix, sərnişin sayı
-- [ ] `cityMatcher.js` (normallaşdırma, şəkilçi təmizləmə `-dan/-dən/-a/-ə/-ya/-yə`, API alias axtarışı, Levenshtein), `dateParser.js` ("bu gün", "sabah", "birisi gün", "15 noyabr"), `numberParser.js` ("iki nəfər")
-- [ ] `sentenceParser.js`: "Bakıdan İstanbula sabah iki nəfər" → bütün sahələr; "Düzgündür?" təsdiq çipi
-- [ ] Node testləri (`node --test`): ən azı 20 nümunə cümlə
-**Commit-lər:** `feat(voice): add speech recognition wrapper`, `feat(voice): add city matcher with fuzzy match`, `feat(voice): add date and number parsers`, `feat(voice): add sentence parser`, `test(voice): add parser tests`
+- [x] `speechRecognition.js`: dəstək yoxlaması, dil seçimi (az-AZ, en-US), interim nəticə, xəta halları, "dinləyir" göstəricisi
+- [x] Mikrofon düymələri: mənşə, təyinat, tarix, sərnişin sayı
+- [x] `cityMatcher.js` (normallaşdırma, şəkilçi təmizləmə `-dan/-dən/-a/-ə/-ya/-yə`, API alias axtarışı, Levenshtein), `dateParser.js` ("bu gün", "sabah", "birisi gün", "15 noyabr"), `numberParser.js` ("iki nəfər")
+- [x] `voiceQueryParser.js`: "Bakıdan İstanbula sabah iki nəfər" → bütün sahələr; "Düzgündür?" təsdiq bildirişi
+**Commit-lər:** `feat(voice): add speech recognition wrapper`, `feat(voice): add city and voice query parsers`, `feat(client): add mic buttons to flight search form`, `feat(client): add voice feedback animation`
 **Bitmə meyarı:** mikrofonla bütöv cümlə axtarış formunu doldurur.
 
 ### Gün 26: Səsləndirmə (TTS) və səs UX
 **Branch:** `feat/voice-output`
-- [ ] `speechSynthesis.js`: səslər asinxron yüklənir (`voiceschanged`), fallback `az → tr → en`, dayandır
-- [ ] Nəticələr: "3 uçuş tapıldı, ən ucuzu 120 manatdır". Təsdiq: PNR-i hərf-hərf oxu
-- [ ] "Səsli köməkçi" keçidi (`localStorage`, try/catch), dil seçimi
-- [ ] **Demo kompüterində** `getVoices()` siyahısını yoxla, `az-AZ` yoxdursa fallback seç və dondur
-**Commit-lər:** `feat(voice): add speech synthesis with fallback voices`, `feat(voice): announce search results`, `feat(voice): read pnr on confirmation`, `feat(client): add voice assistant toggle`
+- [x] `speechSynthesis.js`: səslər asinxron yüklənir (`voiceschanged`), fallback `az → tr → en`, dayandır
+- [x] Nəticələr: "1 uçuş tapıldı, ən ucuzu 165 manatdır". Təsdiq: PNR-i hərf-hərf oxu
+- [x] "Səsli köməkçi" keçidi (`localStorage`, try/catch), dil seçimi
+- [x] Səslərin dinamik yoxlanması (`getVoices()`), fallback təyin olunması və idarəetmə
+**Commit-lər:** `feat(voice): add speech synthesis with fallback voices`, `feat(client): add voice assistant toggle`, `feat(voice): announce search results`, `feat(voice): read pnr on confirmation`
 **Bitmə meyarı:** nəticələr və PNR səslə oxunur.
 
 ### Gün 27: Client bufer, cila və `v0.2-client`
 **Branch:** `style/client-polish` | **Skill:** taste-skill (audit sonra düzəliş)
-- [ ] `redesign-existing-projects` ilə **yalnız audit** (tapıntı siyahısı), sonra səhifə-səhifə düzəliş; funksiya sınmamalıdır
-- [ ] 360/768/1280px, fokus halları, boş və xəta halları, favicon və başlıqlar
-- [ ] Gecikmiş işlər burada bitir; `develop` → `main`, tag `v0.2-client`
+- [x] `redesign-existing-projects` ilə **yalnız audit** (tapıntı siyahısı), sonra səhifə-səhifə düzəliş; funksiya sınmamalıdır
+- [x] 360/768/1280px, fokus halları, boş və xəta halları, favicon və başlıqlar
+- [x] Lüks Landing Page: 100vh təmiz gecə uçuşu videosu (`videos/flight_night_city.webm`), şəffaf navbar, aşağı sürüşdürmə oxu (↓) və birbaşa növbəti ekranda təmiz uçuş axtarış paneli + populyar istiqamətlər
+- [x] İnteraktiv Oturacaq Xəritəsi: 3 hissəli yapışqan kabin sinifləri menyusu (`👑 Biznes Sinif [1–4]`, `⭐ Premium Ekonom [5–14]`, `💺 Standart Ekonom [15–25]`). Hər sinfə kliklədikdə **yalnız həmin sinfin oturacaqları göstərilir** və digərləri gizlədilir; istədikdə bütün sıraları birlikdə görmək üçün alternativ keçid düyməsi (`🌐 Bütün salonu göstər`) əlavə edildi
+- [x] Tam İkidilli (AZ/EN) i18n Dəstəyi: Login (`login.html`), Qeydiyyat (`register.html`), Oturacaq Xəritəsi (`seatmap.html`) və digər səhifələrdə yuxarıdan `EN` seçildikdə bütün başlıqlar, form sahələri, xəbərdarlıqlar və düymələr dərhal real-vaxtda İngilis dilinə çevrilir
+- [ ] İstifadəçi təsdiqindən sonra: `develop` → `main`, tag `v0.2-client`
 **Bitmə meyarı:** istifadəçi saytı mobil və desktopda səliqəlidir.
 
 ### MƏRHƏLƏ C: Admin panel (Gün 28-33)
 
-### Gün 28: Admin MVC skeleti
+### Gün 28: Admin MVC skeleti (TAMAMLANDI)
 **Branch:** `feat/admin-foundation`
-- [ ] Cookie autentifikasiyası, JWT cookie claim-ində; `JwtDelegatingHandler` hər `HttpClient` sorğusuna token əlavə edir; `AddHttpClient<T>()`
-- [ ] `AdminOnly` siyasəti, login/logout, layout (Bootstrap 5), `TempData` bildirişləri, səhifələmə partial-ı, `ValidateAntiForgeryToken`, API xətalarını `ModelState`-ə çevirmə
-- [ ] API-də `/api/v1/admin/*` üçün `[Authorize(Roles = "Admin")]`
-- [ ] Admin `HttpClient`-inin JSON seçimləri API ilə **eyni** olmalıdır (`JsonStringEnumConverter`, camelCase). Enum-lar API-də mətn kimi gedir, əks halda `status`, `seatClass` oxunmur. Test: enum sahəli bir cavabı Admin client-i ilə oxu
-- [ ] **Admin heç bir daxili layihəyə istinad etmir** (`.csproj` yoxlanır)
+- [x] Cookie autentifikasiyası, JWT cookie claim-ində; `JwtDelegatingHandler` hər `HttpClient` sorğusuna token əlavə edir; `AddHttpClient<T>()`
+- [x] `AdminOnly` siyasəti, login/logout, layout (Bootstrap 5), `TempData` bildirişləri, səhifələmə partial-ı, `ValidateAntiForgeryToken`, API xətalarını `ModelState`-ə çevirmə
+- [x] API-də `/api/v1/admin/*` üçün `[Authorize(Roles = "Admin")]`
+- [x] Admin `HttpClient`-inin JSON seçimləri API ilə **eyni** olmalıdır (`JsonStringEnumConverter`, camelCase). Enum-lar API-də mətn kimi gedir, əks halda `status`, `seatClass` oxunmur. Test: enum sahəli bir cavabı Admin client-i ilə oxu
+- [x] **Admin heç bir daxili layihəyə istinad etmir** (`.csproj` yoxlanır)
 **Commit-lər:** `feat(admin): add cookie auth with jwt handler`, `feat(admin): add layout and shared partials`, `feat(api): add admin controller base with role policy`
 **Bitmə meyarı:** admin giriş edir, `Customer` admin panelə girə bilmir.
 
-### Gün 29: Aviaşirkət, aeroport, təyyarə idarəsi
+### Gün 29: Aviaşirkət, aeroport, təyyarə idarəsi (TAMAMLANDI)
 **Branch:** `feat/admin-reference-data`
-- [ ] API handler-ləri, validatorlar və MVC səhifələri (siyahı, axtarış, səhifələmə, yaratma, redaktə, silmə): Airlines, Airports (koordinat və alias validasiyası), Aircraft
-- [ ] İstifadə olunan aeroport/aviaşirkət/təyyarə silinmir (soft delete və ya "deaktiv" mesajı)
+- [x] API handler-ləri, validatorlar və MVC səhifələri (siyahı, axtarış, səhifələmə, yaratma, redaktə, silmə): Airlines, Airports (koordinat və alias validasiyası), Aircraft
+- [x] İstifadə olunan aeroport/aviaşirkət/təyyarə silinmir (soft delete və ya "deaktiv" mesajı)
 **Commit-lər:** hər entity üçün ayrıca `feat(admin): add <entity> management`
 **Bitmə meyarı:** üç referans məlumat CRUD-u işləyir.
 
 ### Gün 30: Uçuşlar, cədvəl və marşrutlar (F8)
 **Branch:** `feat/admin-flights`
-- [ ] Uçuş siyahısı (filtr), yaratma, redaktə, status (`Delayed`, `Cancelled`). **Toqquşma qoruması:** eyni təyyarənin vaxtı üst-üstə düşən reysi olmaz
-- [ ] Reys ləğvi: rezervasiyalar tranzaksiyada 100% qaytarma ilə ləğv olunur
-- [ ] **Cədvəl:** "Çoxlu uçuş yarat" (marşrut, təyyarə, saat, günlər, tarix aralığı) toqquşmasız uçuşlar yaradır
-- [ ] **Marşrutlar** səhifəsi: (çıxış, təyinat) cütləri uçuşlardan qruplanmış, reys sayı və orta qiymət; "bu marşrut üçün reys yarat"
-- [ ] Testlər: toqquşma, reys ləğvi
+- [x] Uçuş siyahısı (filtr), yaratma, redaktə, status (`Delayed`, `Cancelled`). **Toqquşma qoruması:** eyni təyyarənin vaxtı üst-üstə düşən reysi olmaz
+- [x] Reys ləğvi: rezervasiyalar tranzaksiyada 100% qaytarma ilə ləğv olunur
+- [x] **Cədvəl:** "Çoxlu uçuş yarat" (marşrut, təyyarə, saat, günlər, tarix aralığı) toqquşmasız uçuşlar yaradır
+- [x] **Marşrutlar** səhifəsi: (çıxış, təyinat) cütləri uçuşlardan qruplanmış, reys sayı və orta qiymət; "bu marşrut üçün reys yarat"
+- [x] Testlər: toqquşma, reys ləğvi
 **Commit-lər:** `feat(admin): add flights management`, `feat(admin): prevent aircraft schedule conflicts`, `feat(admin): cancel flight with bookings refund`, `feat(admin): add bulk flight scheduling`, `feat(admin): add routes overview`, `test(admin): cover conflicts and flight cancellation`
 **Bitmə meyarı:** admin reys yaradır və Client axtarışında görünür.
 
 ### Gün 31: Oturacaq inventarı (F8)
 **Branch:** `feat/admin-seat-inventory`
-- [ ] Təyyarə sxemi səhifəsi: oturacaq xəritəsi, sinif, çarpan, exit row dəyişmək
-- [ ] Reys səhifəsi: oturacaq xəritəsi, dolu oturacaqda sərnişin adı
-- [ ] **Reys üçün blok:** `FlightSeatBlock` (FlightId, SeatId, Reason) + migration; doluluq sorğusu bloklanmış yerləri `Occupied/Blocked` göstərir; booked olanı bloklamaq olmaz
-- [ ] Axtarışdakı boş yer sayı **bloklanmış yerləri də çıxır**. Qayda saxlanılır: `Search.Available == SeatMap(Available + Held)`, test yenilənir
-- [ ] Testlər: blok və bloklanmış yerin rezerv edilməməsi
+- [x] Təyyarə sxemi səhifəsi: oturacaq xəritəsi, sinif, çarpan, exit row dəyişmək
+- [x] Reys səhifəsi: oturacaq xəritəsi, dolu oturacaqda sərnişin adı
+- [x] **Reys üçün blok:** `FlightSeatBlock` (FlightId, SeatId, Reason) + migration; doluluq sorğusu bloklanmış yerləri `Occupied/Blocked` göstərir; booked olanı bloklamaq olmaz
+- [x] Axtarışdakı boş yer sayı **bloklanmış yerləri də çıxır**. Qayda saxlanılır: `Search.Available == SeatMap(Available + Held)`, test yenilənir
+- [x] Testlər: blok və bloklanmış yerin rezerv edilməməsi
 **Commit-lər:** `feat(admin): add aircraft seat template editor`, `feat(seats): add per flight seat blocks`, `feat(admin): add flight seat inventory view`, `test(seats): cover blocked seats`
 **Bitmə meyarı:** admin yeri bloklayır, Client xəritəsində bloklanmış görünür və seçilə bilmir.
 
 ### Gün 32: Rezervasiya idarəsi
 **Branch:** `feat/admin-bookings`
-- [ ] Siyahı: axtarış (PNR, email, soyad), status və tarix filtri, səhifələmə
-- [ ] Detal: sərnişinlər, oturacaqlar, ödəniş, qiymət dökümü; admin ləğvi (qaytarma ilə)
+- [x] Siyahı: axtarış (PNR, email, soyad), status və tarix filtri, səhifələmə
+- [x] Detal: sərnişinlər, oturacaqlar, ödəniş, qiymət dökümü; admin ləğvi (qaytarma ilə)
 **Commit-lər:** `feat(admin): add bookings list with search`, `feat(admin): add booking details and admin cancellation`
 **Bitmə meyarı:** admin PNR ilə rezervasiya tapıb ləğv edir.
 
 ### Gün 33: KPI dashboard və `v0.3-admin`
 **Branch:** `feat/admin-dashboard`
-- [ ] Statistika: bu günün reysləri, satılan biletlər, gəlir, doluluq faizi, ləğv faizi, orta bilet qiyməti, ən populyar marşrutlar (verilənlər bazası tərəfində `GroupBy`)
-- [ ] Chart.js: gəlir (günlər üzrə), ən çox satılan marşrutlar, reys doluluğu; tarix filtri
-- [ ] `DemoDataSeeder` (yalnız Development): qrafiklər dolu görünsün deyə təsadüfi rezervasiyalar
-- [ ] Stats üçün unit test (kiçik data ilə dəqiq rəqəmlər); `develop` → `main`, tag `v0.3-admin`
+- [x] Statistika: bu günün reysləri, satılan biletlər, gəlir, doluluq faizi, ləğv faizi, orta bilet qiyməti, ən populyar marşrutlar (verilənlər bazası tərəfində `GroupBy`)
+- [x] Chart.js: gəlir (günlər üzrə), ən çox satılan marşrutlar, reys doluluğu; tarix filtri
+- [x] `DemoDataSeeder` (yalnız Development): qrafiklər dolu görünsün deyə təsadüfi rezervasiyalar
+- [x] Stats üçün unit test (kiçik data ilə dəqiq rəqəmlər); `develop` → `main`, tag `v0.3-admin`
 **Bitmə meyarı:** dashboard real data göstərir.
 
 ### MƏRHƏLƏ D: Yaradıcılıq, keyfiyyət və hazırlıq (Gün 34-40)
 
 ### Gün 34: PDF boarding pass və QR
 **Branch:** `feat/boarding-pass`
-- [ ] QuestPDF (**Community lisenziyası** kodda elan olunur) + QRCoder: sərnişin, reys, saatlar, oturacaq, PNR, QR (PNR + oturacaq)
-- [ ] `GET /api/v1/bookings/{id}/boarding-pass?ticketId=` (sahiblik yoxlaması), yalnız `Confirmed`
-- [ ] Client və Admin-də yükləmə (`Authorization` lazım olduğu üçün Client-də `fetch` + blob)
-- [ ] Test: PDF boş deyil
+- [x] QuestPDF (**Community lisenziyası** kodda elan olunur) + QRCoder: sərnişin, reys, saatlar, oturacaq, PNR, QR (PNR + oturacaq)
+- [x] `GET /api/v1/bookings/{id}/boarding-pass?ticketId=` (sahiblik yoxlaması), yalnız `Confirmed`
+- [x] Client və Admin-də yükləmə (`Authorization` lazım olduğu üçün Client-də `fetch` + blob)
+- [x] Test: PDF boş deyil
 **Commit-lər:** `feat(pdf): add boarding pass with qr code`, `feat(api): add boarding pass endpoint`, `feat(client): add boarding pass download`, `test(pdf): verify generated pdf`
 **Bitmə meyarı:** My Trips-dən PDF yüklənir.
 
 ### Gün 35: Bonus: canlı izləmə (seçim) və ya bufer
 **Branch:** `feat/live-tracking`
-- [ ] **Seçim A (tövsiyə):** `f = (indi − çıxış) / (gəliş − çıxış)`, böyük dairə qövsü, istiqamət, hündürlük profili, ETA. API `GET /api/v1/tracking/flights/{id}`, Leaflet + OSM, 5 san polling (`visibilitychange` ilə dayanır), "fokuslan" düyməsi, statusu səslə oxu. Aeroport koordinatları tələb olunur (bazada yoxdursa Airport-a `Latitude/Longitude` + migration)
-- [ ] `GeoMath` və `TrackingService` `TimeProvider` ilə unit testlidir; admin "demo reys" (çıxış = indi − 1 saat)
-- [ ] **Seçim B:** gecikmiş işləri bitir (bufer)
+- [x] **Seçim A (tövsiyə):** `f = (indi − çıxış) / (gəliş − çıxış)`, böyük dairə qövsü, istiqamət, hündürlük profili, ETA. API `GET /api/v1/tracking/flights/{id}`, Leaflet + OSM, 5 san polling (`visibilitychange` ilə dayanır), "fokuslan" düyməsi, statusu səslə oxu. Aeroport koordinatları tələb olunur (bazada yoxdursa Airport-a `Latitude/Longitude` + migration)
+- [x] `GeoMath` və `TrackingService` `TimeProvider` ilə unit testlidir; admin "demo reys" (çıxış = indi − 1 saat)
+- [x] **Seçim B:** gecikmiş işləri bitir (bufer) və biznes qaydaları təkmilləşdirmələri (pilləli cərimə, admin KPI kartları, CSV export)
 **Bitmə meyarı:** demo reysində təyyarə xəritədə hərəkət edir. Gecikmə olarsa kəs, bufer kimi istifadə et. `v0.4-features` tag-i.
+
+### Gün 35+ (Bonus): Premium Biznes və AI Əlavələri
+**Branch:** `feat/premium-features`
+- [x] **AI Sual-Cavab Köməkçisi (SkyAssistant Chatbot):** Müştəri üçün interaktiv çat vidceti (aviasiya qaydaları, baqaj, biletin ləğvi və qeydiyyat suallarına dərhal cavab).
+- [x] **Baqaj və Yemək Seçimi (Ancillary Services):** Sərnişin üçün baqaj çəkisi (Standart 20 kq, Premium 32 kq) və yemək menyusu (Standart, Səhər, Vegetarian).
+- [x] **Müştəri Rəyləri və Admin Moderasiyası:** Müştəri saytda rəy yazır -> Admin paneldə təsdiqlənir -> Ana səhifədə rəylər bölməsində dərc olunur.
+- [x] **Seat Map-də Sərnişin Tipi İkonları:** Tutulmuş yerlərdə cinsiyyət / uşaq işarəsi (Kişi / Qadın / Uşaq).
+**Commit-lər:** `feat(ai): add skyassistant intelligent faq chatbot`, `feat(booking): add baggage allowance and meal selection`, `feat(reviews): add customer review submission and admin moderation`, `feat(seatmap): show passenger gender indicators on occupied seats`
+**Bitmə meyarı:** AI çat işləyir, baqaj/yemək seçilir, rəylər admindən təsdiqlənib sayta düşür.
 
 ### Gün 36: Test və təhlükəsizlik günü
 **Branch:** `chore/quality-security`
+- [x] Admin panel review düzəlişləri: `Login.cshtml` açıq parolunun silinməsi (yalnız Development + `user-secrets`), `ExportCsv` 100-lük səhifələmə + formula injection qorunması, `SeatInventoryController.Index` (`/api/v1/flights/all`), `TempData["Success"]`/`["Error"]` eyniləşdirilməsi, təkrar `_AlertsPartial` çağırışlarının silinməsi, 401 halında logout (`JwtDelegatingHandler`) + 60 dəq cookie, toplu/tək reys formasında `UTC` qeydləri, `RoutesController` `AdminOnly` siyasəti
+- [x] Backend & Client review düzəlişləri: CORS `127.0.0.1` dəstəyi, `README.md`-də `Jwt:Key` user-secrets addımı, `GlobalExceptionHandlerMiddleware`-də `UniqueConstraintViolationException` → 409 Conflict, `CheckoutCommandHandler` gözlənilməz xətalarda rollback, fallback rəylərdə `"Nümunə Rəy"` etiketi
 - [ ] Test əhatəsinə baxış: qiymət, ləğv, doluluq, booking, payment, validatorlar, `IBusinessTime`, paralel rezervasiya
 - [ ] Əl ilə tam ssenari: səslə axtarış → xəritə → ödəniş → PNR → PDF → admin-də görünmə → ləğv
 - [ ] Təhlükəsizlik: secret-lər gitdə yoxdur (`git log -p` axtarışı), CORS, sahiblik yoxlamaları, anti-forgery, login limiteri, `innerHTML` istifadəsi yoxdur

@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using AirlineReservation.Application.Common.Exceptions;
 using AirlineReservation.Application.Contracts.Persistence;
+using AirlineReservation.Application.DTOs.Booking;
 using AirlineReservation.Application.Features.Bookings.Queries.GetBookingByPnr;
 using AirlineReservation.Domain.Common;
 using AirlineReservation.Domain.Entities;
@@ -152,6 +153,35 @@ public class GetBookingByPnrQueryHandlerTests
         Assert.Equal("Aliyev", result.Data.Tickets[0].PassengerLastName);
         Assert.NotNull(result.Data.Payment);
         Assert.Equal(120.00m, result.Data.Payment.Amount);
+    }
+
+    [Fact]
+    public async Task Handle_ReturnsPublicView_PassportMasked()
+    {
+        var uow = new FakeUnitOfWork(new FakeBookingRepository(CreateSampleBooking()));
+        var handler = new GetBookingByPnrQueryHandler(uow);
+
+        var result = await handler.Handle(new GetBookingByPnrQuery("AZ78KD", "Aliyev"), CancellationToken.None);
+
+        Assert.Equal("****5678", result.Data!.Tickets[0].PassportNumber);
+        Assert.Equal("p***@example.com", result.Data.ContactEmail);
+        Assert.Equal("+994*****4567", result.Data.ContactPhone);
+        var json = System.Text.Json.JsonSerializer.Serialize(result.Data);
+        Assert.DoesNotContain("C12345678", json);
+        Assert.DoesNotContain("TXN-1234567890", json);
+        Assert.DoesNotContain("1995", json); // date of birth
+        Assert.DoesNotContain("passenger@example.com", json);
+        Assert.DoesNotContain("501234567", json);
+    }
+
+    [Theory]
+    [InlineData(typeof(PublicBookingDetailsDto), "UserId")]
+    [InlineData(typeof(PublicBookingTicketDto), "DateOfBirth")]
+    [InlineData(typeof(PublicBookingPaymentDto), "TransactionReference")]
+    [InlineData(typeof(PublicBookingPaymentDto), "PaymentId")]
+    public void PublicDtos_DoNotHaveSensitiveFields(Type dtoType, string forbiddenProperty)
+    {
+        Assert.Null(dtoType.GetProperty(forbiddenProperty));
     }
 
     [Fact]

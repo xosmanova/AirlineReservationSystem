@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tez-tez verilən suallar | SkyReserve</title>
+  <meta data-i18n-page-title="faqPage.pageTitle">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="css/tokens.css?v=0.4">
+  <link rel="stylesheet" href="css/base.css?v=0.3">
+  <link rel="stylesheet" href="css/components.css?v=0.4">
+  <link rel="stylesheet" href="css/navbar.css?v=0.9">
+  <link rel="stylesheet" href="css/toast.css?v=0.5">
+  <link rel="stylesheet" href="css/landing.css?v=0.15">
+  <link rel="stylesheet" href="css/info-pages.css?v=0.2">
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('skyreserve_theme');
+        if (t === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="info-page-body">
+  <!-- Header / Navigation -->
+  <div id="navbar-container"></div>
+
+  <!-- Main Content -->
+  <main class="info-main">
+    <!-- Hero Header -->
+    <header class="info-hero">
+      <div class="info-hero-badge">
+        <span aria-hidden="true">🎧</span> <span data-i18n="faqPage.badge">Kömək mərkəzi</span>
+      </div>
+      <h1 class="info-hero-title" data-i18n="faqPage.title">Tez-tez verilən suallar</h1>
+      <p class="info-hero-subtitle" data-i18n="faqPage.subtitle">
+        Bilet alışı, oturacaq, baqaj, ödəniş və ləğv barədə qısa cavablar.
+      </p>
+    </header>
+
+    <!-- Sticky Section Nav Pills -->
+    <nav class="info-nav-bar" aria-label="Mövzular" data-i18n-aria="faqPage.topicsAria">
+      <div class="info-nav-container">
+        <a href="#booking" class="info-nav-btn active">
+          <span aria-hidden="true">🔎</span> <span data-i18n="faqPage.cat.booking">Axtarış və bron</span>
+        </a>
+        <a href="#seats" class="info-nav-btn">
+          <span aria-hidden="true">💺</span> <span data-i18n="faqPage.cat.seats">Oturacaq</span>
+        </a>
+        <a href="#baggage" class="info-nav-btn">
+          <span aria-hidden="true">🧳</span> <span data-i18n="faqPage.cat.baggage">Baqaj və yemək</span>
+        </a>
+        <a href="#payment" class="info-nav-btn">
+          <span aria-hidden="true">💳</span> <span data-i18n="faqPage.cat.payment">Ödəniş və qiymət</span>
+        </a>
+        <a href="#refund" class="info-nav-btn">
+          <span aria-hidden="true">🔄</span> <span data-i18n="faqPage.cat.refund">Ləğv və qaytarma</span>
+        </a>
+        <a href="#ticket" class="info-nav-btn">
+          <span aria-hidden="true">🎫</span> <span data-i18n="faqPage.cat.ticket">Biletim</span>
+        </a>
+      </div>
+    </nav>
+
+    <!-- id="faq" keeps old faq.html#faq links working -->
+    <div class="info-container" id="faq">
+      <section class="info-section-block" id="booking">
+        <div class="info-section-header">
+          <div class="info-section-icon" aria-hidden="true">🔎</div>
+          <h2 class="info-section-title" data-i18n="faqPage.cat.booking">Axtarış və bron</h2>
+        </div>
+
+        <div class="accordion-list">
+          <div class="accordion-item" id="q1">
+            <button type="button" class="accordion-header" aria-expanded="false" aria-controls="faq-answer-1">
+              <span data-i18n="faqPage.q1">Bilet necə alım?</span>
+              <span class="accordion-arrow" aria-hidden="true">▼</span>
+            </button>
+            <div class="accordion-body" id="faq-answer-1" role="region" data-i18n="faqPage.a1">Ana səhifədə haradan, haraya və tarixi seçib axtarın, sonra uyğun reysi seçin. Oturacağı seçib "Davam et və Yeri Kilidlə" düyməsini basın, sərnişin məlumatlarını doldurub ödənişi tamamlayın. Ödənişdən sonra bron kodunuz (PNR) ekranda göstərilir.</div>
+          </div>
+          <div class="accordion-item" id="q2">
+            <button type="button" class="accordion-header" aria-expanded="false" aria-controls="faq-answer-2">
+              <span data-i18n="faqPage.q2">Qeydiyyat lazımdırmı?</span>
+              <span class="accordion-arrow" aria-hidden="true">▼</span>
+            </button>
+            <div class="accordion-body" id="faq-answer-2" role="region" data-i18n="faqPage.a2">Reysləri axtarmaq və qiymətlərə baxmaq üçün qeydiyyat lazım deyil. Bilet almaq üçün hesabınıza daxil olmalısınız. Biletinizə isə hesabsız da baxa bilərsiniz, bunun üçün PNR kodu və soyad kifayətdir.</div>
+          </div>
+          <div class="accordion-item" id="q3">
+            <button type="button" class="accordion-header" aria-expanded="false" aria-controls="faq-answer-3">
+              <span data-i18n="faqPage.q3">Səslə necə axtarım?</span>
+              <span class="accordion-arrow" aria-hidden="true">▼</span>
+            </button>
+            <div class="accordion-body" id="faq-answer-3" role="region" data-i18n="faqPage.a3">Ana səhifədəki mikrofon düyməsini basın və marşrutu deyin, məsələn: "Bakıdan İstanbula sabah iki nəfər". Axtarış Azərbaycan və ingilis dilində, Google Chrome və Microsoft Edge brauzerlərində işləyir.</div>
+          </div>
+          <div class="accordion-item" id="q4">
+            <button type="button" class="accordion-header" aria-expanded="false" aria-controls="faq-answer-4">
+              <span data-i18n="faqPage.q4">Bir neçə sərnişin üçün ala bilərəmmi?</span>
+              <span class="accordion-arrow" aria-hidden="true">▼</span>
+            </button>
+            <div class="accordion-body" id="faq-answer-4" role="region" data-i18n="faqPage.a4">Bəli, bir bronda 1-dən 9-a qədər sərnişin ola bilər. Hər sərnişin üçün ayrıca oturacaq seçilir və ad, soyad, sənəd məlumatları doldurulur.</div>
+          </div>
+          <div class="accordion-item" id="q5">
+            <button type="button" class="accordion-header" aria-expanded="false" aria-controls="faq-answer-5">
+              <span data-i18n="faqPage.q5">Gediş-dönüş bileti necə alım?</span>
+              <span class="accordion-arrow" aria-hidden="true">▼</span>
+            </button>
+            <div class="accordion-body" id="faq-answer-5" role="region" data-i18n="faqPage.a5">Axtarışda "Gediş-dönüş" seçib qayıdış tarixini daxil edin, nəticələrdə hər iki istiqamətin reysləri göstəriləcək. Gediş və qayıdış biletləri ayrı-ayrılıqda bron edilir.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="info-section-block" id="seats">
+        <div class="info-section-header">
+          <div class="info-section-icon" aria-hidden="true">💺</div>
+          <h2 class="info-section-title" data-i18n="faqPage.cat.seats">Oturacaq</h2>
+        </div>
+
+        <div class="accordion-list">
+          <div class="accordion-item" id="q6">
+            <button type="button" class="accordion-header" aria-expanded="false" aria-controls="faq-answer-6">
+              <span data-i18n="faqPage.q6">Oturacağı necə seçim, qiyməti niyə fərqlidir?</span>
+              <span class="accordion-arrow" aria-hidden="true">▼</span>
+            </button>
+            <div class="accordion-body" id="faq-answer-6" role="region" data-i18n="faqPage.a6">Reysi seçdikdən sonra təyyarə sxemində boş yerlərə klikləyin, hər yerin qiyməti üzərinə gələndə görünür. Biznes sinif ekonomdan 2,5 dəfə, təcili çıxış sırası 1,25 dəfə bahadır. Pəncərə kənarı yerə 10 ₼, keçid kənarı yerə 5 ₼ əlavə olunur.</div>
+          </div>
+          <div class="accordion-item" id="hold">
+            <button type="button" class="accordion-header" aria-expanded="false" aria-controls="faq-answer-7">
+              <span data-i18n="faqPage.q7">Seçdiyim oturacaq nə qədər saxlanılır?</span>
+              <span class="accordion-arrow" aria-hidden="true">▼</span>
+            </button>
+            <div class="accordion-body" id="faq-answer-7" role="region" data-i18n="faqPage.a7">Oturacaq xəritəsində yerləri seçib "Davam et və Yeri Kilidlə" düyməsini basdığınız andan həmin yerlər 10 dəqiqə yalnız sizin üçün saxlanılır. Bu müddətdə ödənişi tamamlamasanız, yerlər yenidən satışa çıxır.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="info-section-block" id="baggage">
+        <div class="info-section-header">
+          <div class="info-section-icon" aria-hidden="true">🧳</div>
+          <h2 class="info-section-title" data-i18n="faqPage.cat.baggage">Baqaj və yemək</h2>
+        </div>
+
+        <div class="accordion-list">
+          <div class="accordion-item" id="q8">
+            <button type="button" class="accordion-header" aria-expanded="false" aria-controls="faq-answer-8">
+              <span data-i18n="faqPage.q8">Neçə kq baqaj daxildir?</span>
+              <span class="accordion-arrow" aria-hidden="true">▼</span>
+            </button>
+            <div class="accordion-body" id="faq-answer-8" role="region" data-i18n="faqPage.a8">Hər biletə 20 kq baqaj daxildir, bunun üçün əlavə ödəniş yoxdur.</div>
+          </div>
+          <div class="accordion-item" id="q9">
+            <button type="button" class="accordion-header" aria-expanded="false" aria-controls="faq-answer-9">
+              <span data-i18n="faqPage.q9">Əlavə baqaj neçəyədir?</span>
+              <span class="accordion-arrow" aria-hidden="true">▼</span>
+            </button>
+            <div class="accordion-body" id="faq-answer-9" role="region" data-i18n="faqPage.a9">Ödəniş səhifəsində hər sərnişin üçün əlavə +20 kq (25 ₼) və ya +32 kq (45 ₼) seçə bilərsiniz. Məbləğ yekun qiymətə avtomatik əlavə olunur.</div>
+          </div>
+          <div class="accordion-item" id="q10">
+            <button type="button" class="accordion-header" aria-expanded="false" aria-controls="faq-answer-10">
+              <span data-i18n="faqPage.q10">Yemək seçə bilərəmmi?</span>
+              <span class="accordion-arrow" aria-hidden="true">▼</span>
+            </button>
+            <div class="accordion-body" id="faq-answer-10" role="region" data-i18n="faqPage.a10">Bəli. Standart qəlyanaltı pulsuzdur, ödəniş səhifəsində isə hər sərnişin üçün isti səhər yeməyi (15 ₼), vegetarian menyusu (18 ₼) və ya halal menyu (15 ₼) seçə bilərsiniz.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="info-section-block" id="payment">
+        <div class="info-section-header">
+          <div class="info-section-icon" aria-hidden="true">💳</div>
+          <h2 class="info-section-title" data-i18n="faqPage.cat.payment">Ödəniş və qiymət</h2>
+        </div>
+
+        <div class="accordion-list">
+          <div class="accordion-item" id="q11">
+            <button type="button" class="accordion-header" aria-expanded="false" aria-controls="faq-answer-11">
+              <span data-i18n="faqPage.q11">Hansı ödəniş üsulu var?</span>
+              <span class="accordion-arrow" aria-hidden="true">▼</span>
+            </button>
+            <div class="accordion-body" id="faq-answer-11" role="region" data-i18n="faqPage.a11">Ödəniş bank kartı ilə edilir: kart nömrəsi, kart sahibinin adı, bitmə tarixi və CVV kodu daxil edilir. Bu demo saytda ödəniş sınaq rejimindədir və kartınızdan real pul çıxılmır.</div>
+          </div>
+          <div class="accordion-item" id="q12">
+            <button type="button" class="accordion-header" aria-expanded="false" aria-controls="faq-answer-12">
+              <span data-i18n="faqPage.q12">Promo kodu necə istifadə edim?</span>
+              <span class="accordion-arrow" aria-hidden="true">▼</span>
+            </button>
+            <div class="accordion-body" id="faq-answer-12" role="region" data-i18n="faqPage.a12">Ödəniş səhifəsindəki "Promo kod" xanasına BLACKFRIDAY yazıb "Tətbiq et" düyməsini basın. Oturacaq, baqaj və yemək daxil olmaqla bütün məbləğə 10% endirim tətbiq olunur.</div>
+          </div>
+          <div class="accordion-item" id="q13">
+            <button type="button" class="accordion-header" aria-expanded="false" aria-controls="faq-answer-13">
+              <span data-i18n="faqPage.q13">Qiymət niyə dəyişə bilər?</span>
+              <span class="accordion-arrow" aria-hidden="true">▼</span>
+            </button>
+            <div class="accordion-body" id="faq-answer-13" role="region" data-i18n="faqPage.a13">Uçuşa 3 gün və daha az qaldıqda bilet qiymətləri 20% artır. Siz formanı doldurarkən qiymət dəyişərsə, sayt yeni məbləği göstərir və daxil etdiyiniz məlumatları saxlayır, siz isə ödənişi yenidən təsdiqləyirsiniz.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="info-section-block" id="refund">
+        <div class="info-section-header">
+          <div class="info-section-icon" aria-hidden="true">🔄</div>
+          <h2 class="info-section-title" data-i18n="faqPage.cat.refund">Ləğv və qaytarma</h2>
+        </div>
+
+        <div class="accordion-list">
+          <div class="accordion-item" id="q14">
+            <button type="button" class="accordion-header" aria-expanded="false" aria-controls="faq-answer-14">
+              <span data-i18n="faqPage.q14">Bileti necə ləğv edim?</span>
+              <span class="accordion-arrow" aria-hidden="true">▼</span>
+            </button>
+            <div class="accordion-body" id="faq-answer-14" role="region" data-i18n="faqPage.a14">"Səfərlərim" bölməsində biletin yanındakı "Ləğv et" düyməsini basın. Təsdiqləmədən əvvəl sizə qaytarılacaq məbləğ göstərilir. Ləğv edildikdən sonra oturacaqlar azad olunur.</div>
+          </div>
+          <div class="accordion-item" id="q15">
+            <button type="button" class="accordion-header" aria-expanded="false" aria-controls="faq-answer-15">
+              <span data-i18n="faqPage.q15">Nə qədər pul qaytarılır?</span>
+              <span class="accordion-arrow" aria-hidden="true">▼</span>
+            </button>
+            <div class="accordion-body" id="faq-answer-15" role="region" data-i18n="faqPage.a15">Məbləğ uçuşa qalan vaxtdan asılıdır: 30 gündən çox qaldıqda 100%, 20–30 gün 80%, 14–20 gün 60%, 7–14 gün 50%, 1–7 gün 40%, son 24 saatda 20%. Uçuş başladıqdan sonra bilet ləğv edilmir.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="info-section-block" id="ticket">
+        <div class="info-section-header">
+          <div class="info-section-icon" aria-hidden="true">🎫</div>
+          <h2 class="info-section-title" data-i18n="faqPage.cat.ticket">Biletim</h2>
+        </div>
+
+        <div class="accordion-list">
+          <div class="accordion-item" id="q16">
+            <button type="button" class="accordion-header" aria-expanded="false" aria-controls="faq-answer-16">
+              <span data-i18n="faqPage.q16">PNR nədir, biletimi necə tapım?</span>
+              <span class="accordion-arrow" aria-hidden="true">▼</span>
+            </button>
+            <div class="accordion-body" id="faq-answer-16" role="region" data-i18n="faqPage.a16">PNR bronunuzun 6 simvollu kodudur və ödənişdən sonra göstərilir. Biletinizi "Səfərlərim" bölməsində tapa bilərsiniz. Hesaba daxil olmadan isə PNR kodu və soyadınızla axtarmaq olar.</div>
+          </div>
+          <div class="accordion-item" id="q17">
+            <button type="button" class="accordion-header" aria-expanded="false" aria-controls="faq-answer-17">
+              <span data-i18n="faqPage.q17">Boarding pass necə alım?</span>
+              <span class="accordion-arrow" aria-hidden="true">▼</span>
+            </button>
+            <div class="accordion-body" id="faq-answer-17" role="region" data-i18n="faqPage.a17">Bron təsdiqləndikdən sonra təsdiq səhifəsində və ya "Səfərlərim" bölməsində "Boarding Pass" düyməsini basın, PDF faylı yüklənəcək. Bunun üçün hesabınıza daxil olmalısınız. Bütün sərnişinlər üçün birlikdə və ya hər biri üçün ayrıca yükləmək mümkündür.</div>
+          </div>
+          <div class="accordion-item" id="q18">
+            <button type="button" class="accordion-header" aria-expanded="false" aria-controls="faq-answer-18">
+              <span data-i18n="faqPage.q18">Eyni sərnişin eyni vaxtda iki bilet ala bilərmi?</span>
+              <span class="accordion-arrow" aria-hidden="true">▼</span>
+            </button>
+            <div class="accordion-body" id="faq-answer-18" role="region" data-i18n="faqPage.a18">Xeyr. Eyni sənəd nömrəsi ilə eyni reysə ikinci bilet və ya vaxtı üst-üstə düşən reyslərə bilet almaq olmaz, reyslər arasında ən azı 2 saat fərq olmalıdır. Məsələn, reysiniz 12:00-da enirsə, eyni sənədlə saat 14:00-dan tez uçan reysə bilet ala bilməzsiniz.</div>
+          </div>
+          <div class="accordion-item" id="q19">
+            <button type="button" class="accordion-header" aria-expanded="false" aria-controls="faq-answer-19">
+              <span data-i18n="faqPage.q19">Uçuşu canlı izləmək olarmı?</span>
+              <span class="accordion-arrow" aria-hidden="true">▼</span>
+            </button>
+            <div class="accordion-body" id="faq-answer-19" role="region" data-i18n="faqPage.a19">Bəli, "Səfərlərim" bölməsindəki "Canlı İzlə" düyməsi və ya Canlı İzləmə səhifəsi ilə uçuşu xəritədə görə bilərsiniz. Reys uçuşdan 3 saat əvvəldən enişdən 30 dəqiqə sonraya qədər izlənə bilər.</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Luxury 4-Column Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <!-- Col 1: Brand -->
+        <div class="footer-col footer-col-brand">
+          <a href="index.html" class="footer-brand-logo" aria-label="SkyReserve Ana Səhifə" data-i18n-aria="footer.homeAria">
+            <span class="footer-logo-icon" aria-hidden="true">✈️</span>
+            <div class="footer-logo-content">
+              <span class="footer-logo-title">SkyReserve</span>
+              <span class="footer-logo-tagline" data-i18n="footer.tagline">Aviasiya Rezervasiya Platforması</span>
+            </div>
+          </a>
+        </div>
+
+        <!-- Col 2: Quick Links -->
+        <div class="footer-col">
+          <h4 class="footer-heading" data-i18n="footer.quickLinks">Sürətli Keçidlər</h4>
+          <ul class="footer-nav-list">
+            <li><a href="index.html" class="footer-nav-link" data-i18n="footer.linkHome">Əsas Səhifə</a></li>
+            <li><a href="flights.html" class="footer-nav-link" data-i18n="footer.linkFlights">Uçuşlar</a></li>
+            <li><a href="tracking.html" class="footer-nav-link" data-i18n="nav.tracking">Canlı İzləmə</a></li>
+            <li><a href="index.html#popular" class="footer-nav-link" data-i18n="footer.linkPopular">Populyar İstiqamətlər</a></li>
+            <li><a href="my-trips.html" class="footer-nav-link" data-i18n="footer.linkMyTrips">Biletlərim</a></li>
+            <li><a href="contact.html" class="footer-nav-link" data-i18n="footer.linkContact">Bizimlə Əlaqə</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 3: Help Center (FAQ categories) -->
+        <div class="footer-col">
+          <h4 class="footer-heading" data-i18n="footer.helpCenter">Dəstək Mərkəzi</h4>
+          <ul class="footer-nav-list">
+            <li><a href="faq.html" class="footer-nav-link" data-i18n="footer.faq">Tez-tez Verilən Suallar</a></li>
+            <li><a href="faq.html#seats" class="footer-nav-link" data-i18n="footer.seats">Oturacaq seçimi</a></li>
+            <li><a href="faq.html#payment" class="footer-nav-link" data-i18n="footer.payment">Ödəniş və qiymət</a></li>
+            <li><a href="faq.html#refund" class="footer-nav-link" data-i18n="footer.refund">Ləğv və qaytarma</a></li>
+            <li><a href="terms.html" class="footer-nav-link" data-i18n="footer.terms">İstifadəçi Şərtləri</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom-bar">
+        <p class="footer-copy-text">&copy; 2026 SkyReserve</p>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- Scripts -->
+  <script type="module">
+    import { i18n } from './js/utils/i18n.js';
+    import { initNavbar } from './js/components/navbar.js';
+
+    initNavbar('#navbar-container');
+    i18n.init();
+
+    // Accordion: each question opens and closes on its own; aria-expanded follows the state
+    const setOpen = (item, open) => {
+      item.classList.toggle('is-open', open);
+      item.querySelector('.accordion-header')?.setAttribute('aria-expanded', String(open));
+    };
+    document.querySelectorAll('.accordion-header').forEach(header => {
+      header.addEventListener('click', () => {
+        const item = header.parentElement;
+        setOpen(item, !item.classList.contains('is-open'));
+      });
+    });
+
+    // A link to one question (e.g. faq.html#hold) opens that question
+    const openFromHash = () => {
+      const target = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+      if (target && target.classList.contains('accordion-item')) {
+        setOpen(target, true);
+        target.scrollIntoView({ block: 'center' });
+      }
+    };
+    openFromHash();
+    window.addEventListener('hashchange', openFromHash);
+
+    // Active pill update on scroll
+    const navLinks = document.querySelectorAll('.info-nav-btn');
+    const sections = document.querySelectorAll('.info-section-block');
+    window.addEventListener('scroll', () => {
+      let current = '';
+      sections.forEach(section => {
+        const sectionTop = section.offsetTop - 180;
+        if (window.pageYOffset >= sectionTop) {
+          current = section.getAttribute('id');
+        }
+      });
+      navLinks.forEach(link => {
+        link.classList.toggle('active', link.getAttribute('href') === `#${current}`);
+      });
+    });
+  </script>
+</body>
+</html>

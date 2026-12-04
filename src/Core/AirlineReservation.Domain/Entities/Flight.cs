@@ -33,4 +33,5 @@ public class Flight : BaseEntity
 
     // Navigation properties
     public ICollection<Ticket> Tickets { get; set; } = [];
+    public ICollection<FlightSeatBlock> SeatBlocks { get; set; } = [];
 }

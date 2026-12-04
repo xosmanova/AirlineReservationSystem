@@ -37,8 +37,20 @@ public static class ApplicationServiceRegistration
         // Register ICancellationPolicyService for refund tier calculations
         services.AddSingleton<ICancellationPolicyService, CancellationPolicyService>();
 
+        // Register ITrackingService for real-time flight position and great-circle telemetry calculations
+        services.AddSingleton<ITrackingService, TrackingService>();
+
+        // Register ICheapestFlightFinder (shared by the assistant and the popular route prices query)
+        services.AddScoped<ICheapestFlightFinder, CheapestFlightFinder>();
+
+        // Register IAiAssistantService for bilingual intelligent FAQ and concierge assistant
+        services.AddScoped<IAiAssistantService, AiAssistantService>();
+
         // Register IPaymentGateway (Simulated mock gateway with Luhn and decline test cards)
         services.TryAddSingleton<IPaymentGateway, MockPaymentGateway>();
+
+        // Register IFlightCancellationService (single flight cancellation path for /cancel and /status)
+        services.AddScoped<IFlightCancellationService, FlightCancellationService>();
 
         // Register MediatR handlers and validation pipeline behavior
         services.AddMediatR(cfg =>

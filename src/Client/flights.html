@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Uçuş Nəticələri | SkyReserve</title>
+  <meta data-i18n-page-title="flights.pageTitle">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="css/tokens.css?v=0.4">
+  <link rel="stylesheet" href="css/base.css?v=0.3">
+  <link rel="stylesheet" href="css/components.css?v=0.4">
+  <link rel="stylesheet" href="css/navbar.css?v=0.9">
+  <link rel="stylesheet" href="css/toast.css?v=0.5">
+  <link rel="stylesheet" href="css/autocomplete.css?v=0.3">
+  <link rel="stylesheet" href="css/voice.css?v=0.2">
+  <link rel="stylesheet" href="css/landing.css?v=0.15">
+  <link rel="stylesheet" href="css/flights.css?v=0.5">
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('skyreserve_theme');
+        if (t === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <!-- Header / Navigation -->
+  <div id="navbar-container"></div>
+
+  <!-- Top Luxury Flight Search Section (Matches Design Spec) -->
+  <section class="flights-search-hero" style="background-color: var(--color-bg-muted, #f1f5f9); padding: 28px 0 20px; border-bottom: 1px solid var(--color-border, #e2e8f0);">
+    <div class="container">
+      <div class="search-card-hero" style="box-shadow: 0 10px 30px rgba(10,37,64,0.06);">
+        <div class="search-card-tabs">
+          <div class="trip-switch-group">
+            <button type="button" class="trip-tab-btn active" data-trip-type="oneway" id="tab-trip-oneway">
+              <span>✈️</span> <span data-i18n="search.tripOneWay">Tək istiqamət</span>
+            </button>
+            <button type="button" class="trip-tab-btn" data-trip-type="roundtrip" id="tab-trip-roundtrip">
+              <span>⇄</span> <span data-i18n="search.tripRound">Gediş-Dönüş</span>
+            </button>
+          </div>
+          <div class="search-card-pill-tag">
+            <span>⚡</span> <span data-i18n="search.tabGuarantee">10 Dəqiqəlik Zəmanətli Rezerv</span>
+          </div>
+        </div>
+
+        <form id="flight-search-form" novalidate>
+          <div class="search-form-grid" id="search-form-grid">
+            <!-- Origin (Departure) -->
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="origin-input" class="form-label">
+                <span class="label-icon" aria-hidden="true">🛫</span>
+                <span data-i18n="search.labelOrigin">Haradan (Çıxış)</span>
+                <span class="required" aria-hidden="true">*</span>
+              </label>
+              <div class="autocomplete-wrapper input-with-mic">
+                <input
+                  type="text"
+                  id="origin-input"
+                  class="form-input"
+                  placeholder="Bakı (GYD), Şəhər..."
+                  data-i18n-placeholder="search.placeholderOrigin"
+                  autocomplete="off"
+                  required
+                />
+                <input type="hidden" id="origin-id" name="departureAirportId" />
+                <button type="button" class="btn-field-mic" id="btn-mic-origin" data-field="origin" data-i18n-title="search.titleMicOrigin" title="Çıxış şəhərini səslə deyin (məs: 'Bakı')">🎙️</button>
+              </div>
+              <div class="form-error" id="origin-error" role="alert"></div>
+            </div>
+
+            <!-- Swap Button -->
+            <div class="swap-wrapper">
+              <button
+                type="button"
+                class="btn-swap"
+                id="btn-swap-airports"
+                data-i18n-title="search.swapTooltip"
+                data-i18n-aria="search.swapTooltip"
+                title="Çıxış və təyinat yerlərini dəyiş"
+                aria-label="Çıxış və təyinat yerlərini dəyiş"
+              >
+                ⇄
+              </button>
+            </div>
+
+            <!-- Destination (Arrival) -->
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="dest-input" class="form-label">
+                <span class="label-icon" aria-hidden="true">🛬</span>
+                <span data-i18n="search.labelDest">Haraya (Təyinat)</span>
+                <span class="required" aria-hidden="true">*</span>
+              </label>
+              <div class="autocomplete-wrapper input-with-mic">
+                <input
+                  type="text"
+                  id="dest-input"
+                  class="form-input"
+                  placeholder="İstanbul (IST), Şəhər..."
+                  data-i18n-placeholder="search.placeholderDest"
+                  autocomplete="off"
+                  required
+                />
+                <input type="hidden" id="dest-id" name="arrivalAirportId" />
+                <button type="button" class="btn-field-mic" id="btn-mic-dest" data-field="dest" data-i18n-title="search.titleMicDest" title="Təyinat şəhərini səslə deyin (məs: 'İstanbul')">🎙️</button>
+              </div>
+              <div class="form-error" id="dest-error" role="alert"></div>
+            </div>
+
+            <!-- Departure Date Picker -->
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="departure-date" class="form-label">
+                <span class="label-icon" aria-hidden="true">📅</span>
+                <span data-i18n="search.labelDate">Uçuş tarixi</span>
+                <span class="required" aria-hidden="true">*</span>
+              </label>
+              <div class="input-with-mic">
+                <input
+                  type="date"
+                  id="departure-date"
+                  name="departureDate"
+                  class="form-input"
+                  required
+                />
+                <button type="button" class="btn-field-mic" id="btn-mic-date" data-field="date" data-i18n-title="search.titleMicDate" title="Uçuş tarixini səslə deyin">🎙️</button>
+              </div>
+              <div class="form-error" id="date-error" role="alert"></div>
+            </div>
+
+            <!-- Return Date Picker (For Round-Trip) -->
+            <div class="form-group" id="return-date-group" style="margin-bottom: 0; display: none;">
+              <label for="return-date" class="form-label">
+                <span class="label-icon" aria-hidden="true">🔄</span>
+                <span data-i18n="search.labelReturnDate">Dönüş tarixi</span>
+                <span class="required" aria-hidden="true">*</span>
+              </label>
+              <div class="input-with-mic">
+                <input
+                  type="date"
+                  id="return-date"
+                  name="returnDate"
+                  class="form-input"
+                />
+                <button type="button" class="btn-field-mic" id="btn-mic-return-date" data-field="returnDate" data-i18n-title="search.titleMicReturnDate" title="Dönüş tarixini səslə deyin">🎙️</button>
+              </div>
+              <div class="form-error" id="return-date-error" role="alert"></div>
+            </div>
+
+            <!-- Passenger Stepper -->
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label">
+                <span class="label-icon" aria-hidden="true">👥</span>
+                <span data-i18n="search.labelPassengers">Sərnişin sayı</span>
+              </label>
+              <div class="passenger-stepper-container" style="display: flex; align-items: center; gap: 8px;">
+                <div class="stepper-group" style="flex: 1;">
+                  <button
+                    type="button"
+                    class="stepper-btn"
+                    id="btn-passenger-minus"
+                    data-i18n-aria="search.passengerMinus"
+                    aria-label="Sərnişin sayını bir nəfər azalt"
+                  >
+                    −
+                  </button>
+                  <span class="stepper-value" id="passenger-display">1 sərnişin</span>
+                  <button
+                    type="button"
+                    class="stepper-btn"
+                    id="btn-passenger-plus"
+                    data-i18n-aria="search.passengerPlus"
+                    aria-label="Sərnişin sayını bir nəfər artır"
+                  >
+                    +
+                  </button>
+                  <input type="hidden" id="passenger-count" name="passengersCount" value="1" />
+                </div>
+                <button type="button" class="btn-field-mic" id="btn-mic-passengers" data-field="passengers" data-i18n-title="search.titleMicPassengers" title="Sərnişin sayını səslə deyin">🎙️</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Footer with Global Voice Search and Submit -->
+          <div class="search-form-footer">
+            <div class="global-voice-container">
+              <button type="button" class="btn-voice-global" id="btn-voice-search" data-i18n-title="search.voiceTitle" title="Təbii cümlə ilə səsli axtarış">
+                <span class="voice-mic-icon">🎙️</span>
+                <span id="voice-btn-label" data-i18n="search.voicePrompt">Səslə axtar ("Bakıdan İstanbula sabah 2 nəfər")</span>
+              </button>
+
+              <div class="voice-lang-switch" role="group" data-i18n-aria="search.voiceLangGroup" aria-label="Səs tanıma dili">
+                <button type="button" class="voice-lang-btn active" id="btn-lang-az" data-lang="az-AZ" title="Azərbaycan dili">AZ</button>
+                <button type="button" class="voice-lang-btn" id="btn-lang-en" data-lang="en-US" title="English">EN</button>
+              </div>
+            </div>
+
+            <button type="submit" class="btn" id="btn-search-flights">
+              <span>✈️</span> <span data-i18n="search.btnSubmit">Uçuşları Axtar</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Voice Recognition Floating Feedback Overlay -->
+  <aside class="voice-listening-overlay" id="voice-overlay" aria-live="assertive" role="status">
+    <div class="voice-wave-bars">
+      <div class="voice-bar"></div>
+      <div class="voice-bar"></div>
+      <div class="voice-bar"></div>
+      <div class="voice-bar"></div>
+      <div class="voice-bar"></div>
+    </div>
+    <div class="voice-transcript-wrapper">
+      <div class="voice-listening-status" id="voice-status" data-i18n="voice.listening">Dinləyirəm...</div>
+      <div class="voice-live-transcript" id="voice-transcript" data-i18n="voice.speakPrompt">Danışın...</div>
+    </div>
+    <button type="button" class="voice-btn-close" id="btn-voice-cancel" data-i18n-aria="voice.cancel" aria-label="Səs qəbulunu dayandır">✕</button>
+  </aside>
+
+  <!-- Search Summary Bar -->
+  <section class="search-summary-bar">
+    <div class="container">
+      <div class="summary-content">
+        <div class="summary-route" id="summary-route">
+          <span data-i18n="flights.loading">Yüklənir...</span>
+        </div>
+
+        <div class="summary-details">
+          <div class="summary-pill" id="summary-date" data-i18n="flights.summaryDate">Tarix</div>
+          <div class="summary-pill" id="summary-passengers">1 sərnişin</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Flight Results Content -->
+  <main class="container">
+    <!-- Mobile Filter Toggle Bar -->
+    <div class="mobile-filter-bar">
+      <span style="font-weight: 600; font-size: var(--text-sm); color: var(--color-heading);" data-i18n="flights.filterSortTitle">Filtrləmə və çeşidləmə</span>
+      <button type="button" class="btn btn-outline btn-sm" id="btn-toggle-mobile-filters">⚙️ Filtrləri göstər</button>
+    </div>
+
+    <div class="flights-layout">
+      <!-- Sidebar Filters -->
+      <aside class="filters-sidebar" id="filters-sidebar" aria-label="Uçuş filtrləri" data-i18n-aria="flights.filtersAria">
+        <div class="filter-heading" style="margin-bottom: var(--space-4); border-bottom: 1px solid var(--color-border); padding-bottom: var(--space-3);">
+          <span data-i18n="flights.filters">Filtrlər</span>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-filters" style="font-size: var(--text-xs); padding: 2px 6px;" data-i18n="flights.reset">Sıfırla</button>
+        </div>
+
+        <!-- Stops Filter -->
+        <div class="filter-section">
+          <div class="filter-heading" data-i18n="flights.stops">Dayanacaqlar</div>
+          <div class="filter-options">
+            <label class="filter-checkbox-label">
+              <input type="radio" name="stops-filter" value="all" checked />
+              <span data-i18n="flights.stopsAll">Bütün uçuşlar</span>
+            </label>
+            <label class="filter-checkbox-label">
+              <input type="radio" name="stops-filter" value="0" />
+              <span data-i18n="flights.stopsDirectOnly">Yalnız birbaşa</span>
+            </label>
+            <label class="filter-checkbox-label">
+              <input type="radio" name="stops-filter" value="1" />
+              <span data-i18n="flights.stopsMaxOne">Maksimum 1 dayanacaq</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Airlines Filter -->
+        <div class="filter-section">
+          <div class="filter-heading" data-i18n="flights.airlines">Aviaşirkətlər</div>
+          <div class="filter-options" id="airline-filters-list">
+            <span style="font-size: var(--text-xs); color: var(--color-text-muted);" data-i18n="flights.loading">Yüklənir...</span>
+          </div>
+        </div>
+
+        <!-- Price Range Filter -->
+        <div class="filter-section">
+          <div class="filter-heading" data-i18n="flights.priceRange">Qiymət aralığı (AZN)</div>
+          <div class="price-inputs-row" style="margin-bottom: var(--space-3);">
+            <input type="number" id="min-price-input" class="price-input-field" placeholder="Min ₼" data-i18n-placeholder="flights.priceMin" min="0" />
+            <span>—</span>
+            <input type="number" id="max-price-input" class="price-input-field" placeholder="Maks ₼" data-i18n-placeholder="flights.priceMax" min="0" />
+          </div>
+          <button type="button" class="btn btn-outline btn-sm btn-block" id="btn-apply-price" data-i18n="flights.apply">Tətbiq et</button>
+        </div>
+      </aside>
+
+      <!-- Results Main Content -->
+      <section class="flights-results-main" aria-label="Uçuşların nəticələri" data-i18n-aria="flights.resultsAria">
+        <!-- Results Header: Count & Sort -->
+        <div class="results-header">
+          <div class="results-count-wrap">
+            <div class="results-count" id="results-count" data-i18n="flights.searching">Uçuşlar axtarılır...</div>
+            <button type="button" class="btn-voice-announce" id="btn-speak-results" title="Axtarış nəticələrini səslə dinlə" aria-label="Axtarış nəticələrini səslə dinlə" data-i18n-title="flights.listenTitle" data-i18n-aria="flights.listenTitle">
+              <span class="announce-icon" aria-hidden="true">🔊</span>
+              <span class="announce-label" data-i18n="flights.listen">Nəticələri Dinlə</span>
+            </button>
+          </div>
+
+          <div class="sort-wrapper">
+            <label for="sort-select" class="sort-label" data-i18n="flights.sortLabel">Sırala:</label>
+            <select id="sort-select" class="sort-select" aria-label="Uçuşları sırala" data-i18n-aria="flights.sortAria">
+              <option value="price_asc" data-i18n="flights.sortPriceAsc">Ən ucuz (AZN)</option>
+              <option value="price_desc" data-i18n="flights.sortPriceDesc">Ən baha (AZN)</option>
+              <option value="departure_asc" data-i18n="flights.sortDepartureAsc">Ən tez çıxan saat</option>
+              <option value="departure_desc" data-i18n="flights.sortDepartureDesc">Ən gec çıxan saat</option>
+              <option value="duration_asc" data-i18n="flights.sortDurationAsc">Ən qısa uçuş müddəti</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Dynamic Flight Cards List -->
+        <div class="flight-cards-list" id="flight-cards-container">
+          <!-- Populated by flights.js -->
+        </div>
+
+        <!-- Pagination Controls -->
+        <div id="pagination-container"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modern 4-Column Luxury Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <!-- Col 1: Brand -->
+        <div class="footer-col footer-col-brand">
+          <a href="index.html" class="footer-brand-logo" aria-label="SkyReserve Ana Səhifə" data-i18n-aria="footer.homeAria">
+            <span class="footer-logo-icon" aria-hidden="true">✈️</span>
+            <div class="footer-logo-content">
+              <span class="footer-logo-title">SkyReserve</span>
+              <span class="footer-logo-tagline" data-i18n="footer.tagline">Aviasiya Rezervasiya Platforması</span>
+            </div>
+          </a>
+        </div>
+
+        <!-- Col 2: Quick Links -->
+        <div class="footer-col">
+          <h4 class="footer-heading" data-i18n="footer.quickLinks">Sürətli Keçidlər</h4>
+          <ul class="footer-nav-list">
+            <li><a href="index.html" class="footer-nav-link" data-i18n="footer.linkHome">Əsas Səhifə</a></li>
+            <li><a href="flights.html" class="footer-nav-link" data-i18n="footer.linkFlights">Uçuşlar</a></li>
+            <li><a href="tracking.html" class="footer-nav-link" data-i18n="nav.tracking">Canlı İzləmə</a></li>
+            <li><a href="index.html#popular" class="footer-nav-link" data-i18n="footer.linkPopular">Populyar İstiqamətlər</a></li>
+            <li><a href="my-trips.html" class="footer-nav-link" data-i18n="footer.linkMyTrips">Biletlərim</a></li>
+            <li><a href="contact.html" class="footer-nav-link" data-i18n="footer.linkContact">Bizimlə Əlaqə</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 3: Help Center (FAQ categories) -->
+        <div class="footer-col">
+          <h4 class="footer-heading" data-i18n="footer.helpCenter">Dəstək Mərkəzi</h4>
+          <ul class="footer-nav-list">
+            <li><a href="faq.html" class="footer-nav-link" data-i18n="footer.faq">Tez-tez Verilən Suallar</a></li>
+            <li><a href="faq.html#seats" class="footer-nav-link" data-i18n="footer.seats">Oturacaq seçimi</a></li>
+            <li><a href="faq.html#payment" class="footer-nav-link" data-i18n="footer.payment">Ödəniş və qiymət</a></li>
+            <li><a href="faq.html#refund" class="footer-nav-link" data-i18n="footer.refund">Ləğv və qaytarma</a></li>
+            <li><a href="terms.html" class="footer-nav-link" data-i18n="footer.terms">İstifadəçi Şərtləri</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom-bar">
+        <p class="footer-copy-text">&copy; 2026 SkyReserve</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast Alerts Container -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- Scripts -->
+  <script type="module" src="js/flights.js?v=0.9"></script>
+</body>
+</html>

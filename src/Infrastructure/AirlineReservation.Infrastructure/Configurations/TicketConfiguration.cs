@@ -23,6 +23,14 @@ public class TicketConfiguration : IEntityTypeConfiguration<Ticket>
         builder.Property(t => t.Price)
             .HasColumnType("decimal(18,2)");
 
+        builder.Property(t => t.BaggageOption)
+            .HasMaxLength(30)
+            .HasDefaultValue("Standard");
+
+        builder.Property(t => t.MealOption)
+            .HasMaxLength(30)
+            .HasDefaultValue("Standard");
+
         // A seat cannot be double-booked for the same flight unless the previous ticket is deleted or cancelled
         builder.HasIndex(t => new { t.FlightId, t.SeatId })
             .HasDatabaseName(DatabaseIndexNames.TicketFlightSeatUnique)

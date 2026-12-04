@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Səfərlərim | SkyReserve</title>
+  <meta data-i18n-page-title="trips.pageTitle">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="css/tokens.css?v=0.4">
+  <link rel="stylesheet" href="css/base.css?v=0.3">
+  <link rel="stylesheet" href="css/components.css?v=0.4">
+  <link rel="stylesheet" href="css/navbar.css?v=0.9">
+  <link rel="stylesheet" href="css/modal.css?v=0.3">
+  <link rel="stylesheet" href="css/toast.css?v=0.5">
+  <link rel="stylesheet" href="css/my-trips.css?v=0.5">
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('skyreserve_theme');
+        if (t === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    .trips-page-container {
+      max-width: 960px;
+      width: 100%;
+      box-sizing: border-box;
+      overflow-x: hidden;
+    }
+    @media (max-width: 640px) {
+      .anonymous-lookup-bar {
+        padding: var(--space-4) !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+      }
+      .lookup-inline-form {
+        flex-direction: column !important;
+        width: 100% !important;
+      }
+      .lookup-inline-input {
+        width: 100% !important;
+        min-width: 0 !important;
+        height: 44px !important;
+        box-sizing: border-box !important;
+      }
+      #btn-anon-lookup {
+        width: 100% !important;
+        min-height: 44px !important;
+        justify-content: center !important;
+      }
+      .trips-tabs {
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        scrollbar-width: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header / Navigation -->
+  <div id="navbar-container"></div>
+
+  <!-- Main Container -->
+  <main class="trips-page-container">
+    <!-- Hero Header -->
+    <section class="trips-hero">
+      <div class="trips-title-group">
+        <h1 data-i18n="trips.title">Səfərlərim</h1>
+        <p data-i18n="trips.subtitle">Bütün aktiv, keçmiş və ləğv edilmiş uçuş rezervasiyalarınızı idarə edin</p>
+      </div>
+      <div>
+        <a href="index.html" class="btn btn-primary btn-sm">
+          <span>✈️</span> <span data-i18n="trips.btnSearch">Yeni Uçuş Axtar</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Anonymous / Quick PNR Lookup Bar -->
+    <section class="anonymous-lookup-bar" aria-label="PNR ilə Sürətli Axtarış" data-i18n-aria="trips.lookupAria">
+      <div class="lookup-bar-info">
+        <span class="lookup-bar-icon">🔍</span>
+        <div>
+          <div><strong data-i18n="trips.pnrTitle">PNR kodu ilə bilet axtarışı</strong></div>
+          <div style="font-size: var(--text-xs); color: var(--color-text-muted);" data-i18n="trips.pnrSubtitle">Qeydiyyatdan keçmədən biletinizə baxmaq və ya çap etmək üçün</div>
+        </div>
+      </div>
+      <form id="anonymous-lookup-form" class="lookup-inline-form">
+        <input
+          type="text"
+          id="lookup-pnr"
+          class="lookup-inline-input"
+          placeholder="PNR Kodu (məs: X5JP76)"
+          data-i18n-placeholder="trips.pnrPlaceholder"
+          maxlength="8"
+          required
+          style="text-transform: uppercase; font-family: var(--font-mono, monospace);"
+        />
+        <input
+          type="text"
+          id="lookup-lastname"
+          class="lookup-inline-input"
+          placeholder="Sərnişin Soyadı"
+          data-i18n-placeholder="trips.lastnamePlaceholder"
+          required
+        />
+        <button type="submit" class="btn btn-outline btn-sm" id="btn-anon-lookup" data-i18n="trips.btnLookup">
+          Bax
+        </button>
+      </form>
+    </section>
+
+    <!-- Guest Notice (Shown only if user is not logged in) -->
+    <div id="guest-prompt-banner" class="alert alert-info hidden" style="margin-bottom: var(--space-6);">
+      <span class="alert-icon" aria-hidden="true">👤</span>
+      <div class="alert-content">
+        <div class="alert-title" data-i18n="trips.guestTitle">Sistemə daxil olmamısınız</div>
+        <div class="alert-message">
+          <span data-i18n="trips.guestDesc">Bütün bilet tarixçənizi və aktiv rezervasiyalarınızı vahid siyahıda görmək üçün</span> 
+          <a href="login.html" id="guest-login-link" style="font-weight: var(--font-weight-bold); text-decoration: underline;" data-i18n="trips.guestLogin">Daxil olun</a> 
+          <span data-i18n="trips.guestSuffix">və ya yuxarıdakı axtarış paneli vasitəsilə konkret biletinizə baxın.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Trips Tabs Navigation -->
+    <nav class="trips-tabs" aria-label="Səfər kateqoriyaları" data-i18n-aria="trips.tabsAria">
+      <button type="button" class="tab-btn active" data-status="upcoming" id="tab-upcoming">
+        <span data-i18n="trips.tabUpcoming">Gələcək Uçuşlar</span>
+        <span class="tab-badge" id="count-upcoming">0</span>
+      </button>
+      <button type="button" class="tab-btn" data-status="past" id="tab-past">
+        <span data-i18n="trips.tabPast">Keçmiş Uçuşlar</span>
+        <span class="tab-badge" id="count-past">0</span>
+      </button>
+      <button type="button" class="tab-btn" data-status="cancelled" id="tab-cancelled">
+        <span data-i18n="trips.tabCancelled">Ləğv Edilmişlər</span>
+        <span class="tab-badge" id="count-cancelled">0</span>
+      </button>
+    </nav>
+
+    <!-- Loading Skeleton Placeholder -->
+    <div id="trips-skeleton" class="hidden">
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card"></div>
+    </div>
+
+    <!-- Dynamic Trips List Container -->
+    <section id="trips-list" class="trips-list" aria-live="polite">
+      <!-- Dynamically populated trip cards -->
+    </section>
+
+    <!-- Empty State -->
+    <section id="trips-empty" class="empty-trips-state hidden">
+      <div class="empty-state-icon" aria-hidden="true">🛫</div>
+      <h3 class="empty-state-title" id="empty-title">Bu kateqoriyada səfər tapılmadı</h3>
+      <p class="empty-state-desc" id="empty-desc">
+        Hələ ki bu bölmədə heç bir uçuş rezervasiyanız mövcud deyil.
+      </p>
+      <a href="index.html" class="btn btn-primary btn-sm" id="empty-action-btn">
+        Uçuş Axtarışına Başla
+      </a>
+    </section>
+  </main>
+
+  <!-- Modals Placeholder -->
+  <div id="modal-container"></div>
+
+  <!-- Notification Toast Container -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- JavaScript Modules -->
+  <script type="module" src="js/my-trips.js?v=0.4"></script>
+</body>
+</html>

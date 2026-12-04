@@ -1,0 +1,70 @@
+@model CreateAirportViewModel
+@{
+    ViewData["Title"] = "Yeni Hava Limanı";
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-6">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">← Geri</a>
+            <h1 class="h4 fw-bold text-dark mb-0">Yeni Hava Limanı Əlavə Et</h1>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+            <form asp-action="Create" method="post" novalidate>
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3" role="alert"></div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-12 col-sm-4">
+                        <label asp-for="IataCode" class="form-label fw-semibold text-dark"></label>
+                        <input asp-for="IataCode" class="form-control text-uppercase" placeholder="Məs: GYD" maxlength="3" autofocus />
+                        <span asp-validation-for="IataCode" class="text-danger small"></span>
+                        <div class="form-text small">3 böyük hərf.</div>
+                    </div>
+                    <div class="col-12 col-sm-8">
+                        <label asp-for="TimeZone" class="form-label fw-semibold text-dark"></label>
+                        <input asp-for="TimeZone" class="form-control" placeholder="Məs: UTC+4 və ya Asia/Baku" />
+                        <span asp-validation-for="TimeZone" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label fw-semibold text-dark"></label>
+                    <input asp-for="Name" class="form-control" placeholder="Məs: Heydər Əliyev Beynəlxalq Hava Limanı" maxlength="150" />
+                    <span asp-validation-for="Name" class="text-danger small"></span>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-12 col-sm-6">
+                        <label asp-for="City" class="form-label fw-semibold text-dark"></label>
+                        <input asp-for="City" class="form-control" placeholder="Məs: Bakı" maxlength="100" />
+                        <span asp-validation-for="City" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <label asp-for="Country" class="form-label fw-semibold text-dark"></label>
+                        <input asp-for="Country" class="form-control" placeholder="Məs: Azərbaycan" maxlength="100" />
+                        <span asp-validation-for="Country" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Aliases" class="form-label fw-semibold text-dark"></label>
+                    <input asp-for="Aliases" class="form-control" placeholder="Məs: Baku,Bakı,Baki,Баку" maxlength="500" />
+                    <span asp-validation-for="Aliases" class="text-danger small"></span>
+                    <div class="form-text small">Axtarışda sərnişinlərin fərqli dillərdə və ya yazılışlarda tapa bilməsi üçün sinonimlər (vergüllə ayrılmış).</div>
+                </div>
+
+                <div class="d-flex align-items-center justify-content-end gap-2 pt-2 border-top">
+                    <a asp-action="Index" class="btn btn-outline-secondary px-4">Ləğv et</a>
+                    <button type="submit" class="btn btn-primary fw-bold px-4">Yadda Saxla</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

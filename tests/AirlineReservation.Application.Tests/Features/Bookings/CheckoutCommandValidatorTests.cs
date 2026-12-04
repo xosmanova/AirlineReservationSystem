@@ -467,4 +467,96 @@ public class CheckoutCommandValidatorTests
         Assert.False(resExpiry.IsValid);
         Assert.Contains(resExpiry.Errors, e => e.PropertyName.Contains("ExpiryMonthYear"));
     }
+
+    [Fact]
+    public void Validate_DuplicatePassportInSameBooking_ShouldFail()
+    {
+        var command = CreateValidCommand();
+        command.Passengers.Add(new CheckoutPassengerDto
+        {
+            FirstName = "Nərgiz",
+            LastName = "Məmmədova",
+            PassportNumber = "AZE123456",
+            DateOfBirth = new DateTime(1996, 6, 21),
+            SeatId = 11
+        });
+
+        var result = _validator.Validate(command);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(
+            result.Errors,
+            e => e.ErrorMessage == "Eyni şəxsiyyət vəsiqəsi ilə bir rezervasiyada birdən çox yer seçilə bilməz.");
+    }
+
+    [Fact]
+    public void Validate_DuplicatePassportWithCaseSpacesAndHyphens_ShouldFail()
+    {
+        var command = CreateValidCommand();
+        command.Passengers[0].PassportNumber = "AZE123456";
+        command.Passengers.Add(new CheckoutPassengerDto
+        {
+            FirstName = "Nərgiz",
+            LastName = "Məmmədova",
+            PassportNumber = "  aze 123-456 ",
+            DateOfBirth = new DateTime(1996, 6, 21),
+            SeatId = 11
+        });
+
+        var result = _validator.Validate(command);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(
+            result.Errors,
+            e => e.ErrorMessage == "Eyni şəxsiyyət vəsiqəsi ilə bir rezervasiyada birdən çox yer seçilə bilməz.");
+    }
+
+    [Fact]
+    public void Validate_DistinctPassportsInSameBooking_ShouldPass()
+    {
+        var command = CreateValidCommand();
+        command.Passengers[0].PassportNumber = "AZE123456";
+        command.Passengers.Add(new CheckoutPassengerDto
+        {
+            FirstName = "Nərgiz",
+            LastName = "Məmmədova",
+            PassportNumber = "aze-654 321",
+            DateOfBirth = new DateTime(1996, 6, 21),
+            SeatId = 11
+        });
+
+        var result = _validator.Validate(command);
+
+        Assert.True(result.IsValid, string.Join(", ", result.Errors.Select(e => e.ErrorMessage)));
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("", "  ")]
+    [InlineData("Standard", "Standard")]
+    [InlineData("Heavy20", "Breakfast")]
+    [InlineData("heavy32", "vegetarian")] // case-insensitive; the handler stores the canonical form
+    [InlineData(" Heavy20 ", "HALAL")]
+    public void Validate_KnownBaggageAndMealOptions_ShouldPass(string? baggage, string? meal)
+    {
+        var command = CreateValidCommand();
+        command.Passengers[0].BaggageOption = baggage;
+        command.Passengers[0].MealOption = meal;
+
+        Assert.True(_validator.Validate(command).IsValid);
+    }
+
+    [Fact]
+    public void Validate_UnknownOrOverlongAncillaryOptions_FailWithThePassengerField()
+    {
+        var command = CreateValidCommand();
+        command.Passengers[0].BaggageOption = "Heavy99";
+        command.Passengers[0].MealOption = "Lobster" + new string('x', 40); // longer than the 30-character column
+
+        var result = _validator.Validate(command);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, e => e.PropertyName == "Passengers[0].BaggageOption");
+        Assert.Contains(result.Errors, e => e.PropertyName == "Passengers[0].MealOption");
+    }
 }

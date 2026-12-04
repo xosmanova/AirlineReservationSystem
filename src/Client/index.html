@@ -1,40 +1,1027 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="az">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Speech-Enabled Airline Reservation System</title>
-    <link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkyReserve | Səsli və Rahat Uçuş Rezervasiyası</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="css/tokens.css?v=0.4">
+  <link rel="stylesheet" href="css/base.css?v=0.3">
+  <link rel="stylesheet" href="css/components.css?v=0.4">
+  <link rel="stylesheet" href="css/navbar.css?v=0.9">
+  <link rel="stylesheet" href="css/toast.css?v=0.5">
+  <link rel="stylesheet" href="css/autocomplete.css?v=0.3">
+  <link rel="stylesheet" href="css/voice.css?v=0.2">
+  <link rel="stylesheet" href="css/landing.css?v=0.15">
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('skyreserve_theme');
+        if (t === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
-<body>
-    <header class="navbar">
-        <div class="container">
-            <h1 class="logo">✈️ SkyReserve</h1>
-            <nav>
-                <a href="index.html" class="active">Flights</a>
-                <a href="my-trips.html">My Trips</a>
-            </nav>
+<body class="landing-page">
+  <!-- Header / Navigation -->
+  <div id="navbar-container"></div>
+
+  <!-- Demo Notice Banner (Top Calm Banner) -->
+  <aside class="demo-notice-bar" role="note" aria-label="Demo xəbərdarlığı" data-i18n-aria="demo.noticeAria">
+    <div class="container demo-notice-container">
+      <span class="demo-notice-icon" aria-hidden="true">ℹ️</span>
+      <span class="demo-notice-text" data-i18n="demo.notice">Bu demo sistemdir: ödəniş simulyasiyadır, reyslər nümunə məlumatdır.</span>
+    </div>
+  </aside>
+
+  <!-- 1-ci Ekran: Cinematic Fullscreen Hero Section (100vh) - Pure Video & Floating Voice Search Console -->
+  <section class="hero-banner" id="hero-banner">
+    <video class="hero-video-bg" autoplay muted loop playsinline src="videos/flight_night_city.webm"></video>
+
+    <!-- Floating Luxury Voice Search Console on Video (Bottom Overlay) -->
+    <div class="hero-voice-console" data-fab-avoid>
+      <div class="hero-console-bar">
+        <button type="button" class="hero-mic-glow-btn" id="hero-mic-btn" aria-label="Səslə axtar" title="Səslə axtarışa başla" data-i18n-aria="hero.micAria" data-i18n-title="hero.micTitle">
+          <span class="mic-wave-pulse"></span>
+          <span class="mic-icon" aria-hidden="true">🎙️</span>
+        </button>
+
+        <div class="hero-console-input-wrap">
+          <input 
+            type="text" 
+            id="hero-voice-input" 
+            class="hero-console-input" 
+            placeholder="Səslə axtar: 'Bakıdan İstanbula sabah 2 nəfər' və ya 'Dubaydan Londona'..."
+            data-i18n-placeholder="hero.voiceSearchPlaceholder"
+            autocomplete="off"
+          />
         </div>
-    </header>
 
-    <main class="container">
-        <section class="hero-section">
-            <h2>Book Your Flight with Hands-Free Voice Control</h2>
-            <p>Use modern voice recognition powered by Web Speech API or manual search.</p>
-        </section>
+        <button type="button" class="hero-console-search-btn" id="hero-submit-search" aria-label="Uçuşları Axtar" data-i18n-aria="hero.btnSearchFlights">
+          <span>✈️</span> <span data-i18n="hero.btnSearchFlights">Uçuşları Axtar</span>
+        </button>
+      </div>
+    </div>
 
-        <section class="search-card">
-            <!-- Flight search box initialized in Phase 5 -->
-            <div id="search-box-placeholder">
-                <p>Flight Search Engine Ready (Connected to .NET 10 API)</p>
+    <a href="#trust" class="hero-scroll-indicator" aria-label="Təhlükəsizlik və üstünlüklər bölməsinə keçid" title="Aşağı keç" data-i18n-aria="hero.scrollDown" data-i18n-title="hero.scrollDownTitle">
+      <span class="scroll-arrow">↓</span>
+    </a>
+  </section>
+
+  <!-- Trust & Security Strip (Below Video) -->
+  <section class="trust-strip-section" id="trust">
+    <div class="container">
+      <div class="trust-strip">
+        <div class="trust-item">
+          <div class="trust-icon-box">🔒</div>
+          <div class="trust-text">
+            <h4 class="trust-title" data-i18n="trust.secureTitle">Təhlükəsiz ödəniş</h4>
+            <p class="trust-desc" data-i18n="trust.secureDesc">Kart məlumatlarınız saxlanılmır</p>
+          </div>
+        </div>
+        <div class="trust-item">
+          <div class="trust-icon-box">⏱️</div>
+          <div class="trust-text">
+            <h4 class="trust-title" data-i18n="trust.holdTitle">Oturacağınız 10 dəqiqə sizindir</h4>
+            <p class="trust-desc" data-i18n="trust.holdDesc">Ödənişi bitirənə qədər başqası seçə bilməz</p>
+          </div>
+        </div>
+        <div class="trust-item">
+          <div class="trust-icon-box">🎙️</div>
+          <div class="trust-text">
+            <h4 class="trust-title" data-i18n="trust.aiTitle">Səslə axtarış</h4>
+            <p class="trust-desc" data-i18n="trust.aiDesc">Azərbaycan və ingilis dilində danışın</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Popular Flight Routes Showcase -->
+  <section class="section-popular" id="popular">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag" data-i18n="popular.tag">Populyar İstiqamətlər</span>
+        <h2 class="section-title" data-i18n="popular.title">Kəşf Ediləcək Ən Gözəl Şəhərlər</h2>
+        <p class="section-subtitle" data-i18n="popular.subtitle">Bakıdan populyar şəhərlərə uçuşlar. Qiymət yaxın 30 gündəki ən ucuz reysə görədir.</p>
+      </div>
+
+      <div class="popular-grid">
+        <!-- Istanbul -->
+        <article class="popular-card" data-dest-id="2" data-dest-code="IST" data-dest-city="Istanbul">
+          <div class="popular-card-bg" style="background-image: url('images/destinations/istanbul.jpg');"></div>
+          <div class="popular-card-overlay"></div>
+          <div class="popular-card-header">
+            <span class="popular-badge-code">✈️ IST</span>
+            <span class="popular-badge-direct hidden" data-route-meta></span>
+          </div>
+          <div class="popular-card-body">
+            <h3 class="popular-city-name" data-i18n="dest.istanbul">İstanbul</h3>
+            <div class="popular-country-name" data-i18n="country.turkey">🇹🇷 Türkiyə</div>
+            <div class="popular-card-footer">
+              <div class="popular-price-block hidden" data-route-price>
+                <span class="popular-price-label" data-i18n="popular.priceLabel">Ən ucuz reys</span>
+                <span class="popular-price-val" data-route-price-val></span>
+              </div>
+              <button type="button" class="btn-select-route" data-dest-id="2" data-dest-code="IST" data-dest-city="Istanbul" data-i18n="popular.btnSelect">
+                Bilet Seç ➔
+              </button>
             </div>
-        </section>
-    </main>
+          </div>
+        </article>
 
-    <footer>
-        <p>&copy; 2026 SkyReserve - Final Project (Code Academy)</p>
-    </footer>
+        <!-- Dubai -->
+        <article class="popular-card" data-dest-id="4" data-dest-code="DXB" data-dest-city="Dubai">
+          <div class="popular-card-bg" style="background-image: url('images/destinations/dubai.jpg');"></div>
+          <div class="popular-card-overlay"></div>
+          <div class="popular-card-header">
+            <span class="popular-badge-code">✈️ DXB</span>
+            <span class="popular-badge-direct hidden" data-route-meta></span>
+          </div>
+          <div class="popular-card-body">
+            <h3 class="popular-city-name" data-i18n="dest.dubai">Dubay</h3>
+            <div class="popular-country-name" data-i18n="country.uae">🇦🇪 Birləşmiş Ərəb Əmirlikləri</div>
+            <div class="popular-card-footer">
+              <div class="popular-price-block hidden" data-route-price>
+                <span class="popular-price-label" data-i18n="popular.priceLabel">Ən ucuz reys</span>
+                <span class="popular-price-val" data-route-price-val></span>
+              </div>
+              <button type="button" class="btn-select-route" data-dest-id="4" data-dest-code="DXB" data-dest-city="Dubai" data-i18n="popular.btnSelect">
+                Bilet Seç ➔
+              </button>
+            </div>
+          </div>
+        </article>
 
-    <script src="js/app.js"></script>
+        <!-- London -->
+        <article class="popular-card" data-dest-id="6" data-dest-code="LHR" data-dest-city="London">
+          <div class="popular-card-bg" style="background-image: url('images/destinations/london.jpg');"></div>
+          <div class="popular-card-overlay"></div>
+          <div class="popular-card-header">
+            <span class="popular-badge-code">✈️ LHR</span>
+            <span class="popular-badge-direct hidden" data-route-meta></span>
+          </div>
+          <div class="popular-card-body">
+            <h3 class="popular-city-name" data-i18n="dest.london">London</h3>
+            <div class="popular-country-name" data-i18n="country.uk">🇬🇧 Böyük Britaniya</div>
+            <div class="popular-card-footer">
+              <div class="popular-price-block hidden" data-route-price>
+                <span class="popular-price-label" data-i18n="popular.priceLabel">Ən ucuz reys</span>
+                <span class="popular-price-val" data-route-price-val></span>
+              </div>
+              <button type="button" class="btn-select-route" data-dest-id="6" data-dest-code="LHR" data-dest-city="London" data-i18n="popular.btnSelect">
+                Bilet Seç ➔
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Frankfurt -->
+        <article class="popular-card" data-dest-id="7" data-dest-code="FRA" data-dest-city="Frankfurt">
+          <div class="popular-card-bg" style="background-image: url('images/destinations/frankfurt.jpg');"></div>
+          <div class="popular-card-overlay"></div>
+          <div class="popular-card-header">
+            <span class="popular-badge-code">✈️ FRA</span>
+            <span class="popular-badge-direct hidden" data-route-meta></span>
+          </div>
+          <div class="popular-card-body">
+            <h3 class="popular-city-name" data-i18n="dest.frankfurt">Frankfurt</h3>
+            <div class="popular-country-name" data-i18n="country.germany">🇩🇪 Almaniya</div>
+            <div class="popular-card-footer">
+              <div class="popular-price-block hidden" data-route-price>
+                <span class="popular-price-label" data-i18n="popular.priceLabel">Ən ucuz reys</span>
+                <span class="popular-price-val" data-route-price-val></span>
+              </div>
+              <button type="button" class="btn-select-route" data-dest-id="7" data-dest-code="FRA" data-dest-city="Frankfurt" data-i18n="popular.btnSelect">
+                Bilet Seç ➔
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Key Highlights / Features -->
+  <section class="features-section">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag" data-i18n="features.tag">Niyə SkyReserve?</span>
+        <h2 class="section-title" data-i18n="features.title">Yüksək Texnologiyalı Səyahət Təcrübəsi</h2>
+        <p class="section-subtitle" data-i18n="features.subtitle">Ənənəvi rezervasiya sistemlərini unudun — səsli əmrlər və qüsursuz etibarlılıq</p>
+      </div>
+
+      <div class="features-grid" data-i18n-aria="features.aria" aria-label="Sistemin üstünlükləri">
+        <!-- 1. Voice Search -->
+        <div class="feature-card">
+          <div class="feature-badge-icon icon-purple-grad" aria-hidden="true">🎙️</div>
+          <h3 class="feature-title">
+            <span data-i18n="features.voiceTitle">Səsli axtarış</span>
+          </h3>
+          <p class="feature-desc" data-i18n="features.voiceDesc">
+            "Bakıdan İstanbula sabah 2 nəfər" deyin, forma özü dolsun. Chrome brauzerində, Azərbaycan və İngilis dillərində.
+          </p>
+        </div>
+
+        <!-- 2. Interactive Seat Map -->
+        <div class="feature-card">
+          <div class="feature-badge-icon icon-blue-grad" aria-hidden="true">💺</div>
+          <h3 class="feature-title">
+            <span data-i18n="features.seatTitle">İnteraktiv oturacaq xəritəsi</span>
+          </h3>
+          <p class="feature-desc" data-i18n="features.seatDesc">
+            Pəncərə, keçid və təcili çıxış yerlərini görün. Seçdiyiniz yerin qiyməti dərhal yenilənir.
+          </p>
+        </div>
+
+        <!-- 3. 10-Minute Guaranteed Hold -->
+        <div class="feature-card">
+          <div class="feature-badge-icon icon-emerald-grad" aria-hidden="true">⏱️</div>
+          <h3 class="feature-title" data-i18n="features.holdTitle">10 dəqiqəlik təhlükəsiz tutma</h3>
+          <p class="feature-desc" data-i18n="features.holdDesc">
+            "Davam et və Yeri Kilidlə" düyməsini basanda seçdiyiniz yerlər 10 dəqiqə yalnız sizə ayrılır. Bu müddətdə başqası onları ala bilməz.
+          </p>
+        </div>
+
+        <!-- 4. Transparent Pricing -->
+        <div class="feature-card">
+          <div class="feature-badge-icon icon-amber-grad" aria-hidden="true">🏷️</div>
+          <h3 class="feature-title" data-i18n="features.pricingTitle">Şəffaf qiymət</h3>
+          <p class="feature-desc" data-i18n="features.pricingDesc">
+            Ödənişdən əvvəl yekun məbləğ görünür. Qiymət dəyişərsə sizə xəbər veririk.
+          </p>
+        </div>
+
+        <!-- 5. Your Trips in One Place -->
+        <div class="feature-card">
+          <div class="feature-badge-icon icon-cyan-grad" aria-hidden="true">📂</div>
+          <h3 class="feature-title" data-i18n="features.tripsTitle">Biletləriniz bir yerdə</h3>
+          <p class="feature-desc" data-i18n="features.tripsDesc">
+            Gələcək və keçmiş səfərləriniz, PNR ilə sürətli yoxlama.
+          </p>
+        </div>
+
+        <!-- 6. Clear Cancellation Policy -->
+        <div class="feature-card">
+          <div class="feature-badge-icon icon-rose-grad" aria-hidden="true">🔄</div>
+          <h3 class="feature-title" data-i18n="features.cancelTitle">Aydın ləğv qaydaları</h3>
+          <p class="feature-desc" data-i18n="features.cancelDesc">
+            Pilləli geri qaytarma: 30+ gün 100%, 20–30 gün 80%, 14–20 gün 60%, 7–14 gün 50%, 1–7 gün 40%, ≤24 saat 20%; uçuşdan sonra qaytarılmır.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- "Necə İşləyir?" (How It Works - 4 Numbered Steps) -->
+  <section class="how-it-works-section" id="how-it-works">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag" data-i18n="howItWorks.tag">Proses</span>
+        <h2 class="section-title" data-i18n="howItWorks.title">Necə İşləyir?</h2>
+        <p class="section-subtitle" data-i18n="howItWorks.subtitle">4 sadə addımda biletinizi sifariş edin</p>
+      </div>
+
+      <div class="steps-grid">
+        <!-- Step 1 -->
+        <div class="step-card">
+          <div class="step-number" aria-hidden="true">1</div>
+          <div class="step-icon" aria-hidden="true">🔍</div>
+          <h3 class="step-title" data-i18n="howItWorks.step1Title">1. Axtarın</h3>
+          <p class="step-desc" data-i18n="howItWorks.step1Desc">Səslə və ya forma ilə istədiyiniz reysi və tarixi dərhal tapın.</p>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="step-card">
+          <div class="step-number" aria-hidden="true">2</div>
+          <div class="step-icon" aria-hidden="true">💺</div>
+          <h3 class="step-title" data-i18n="howItWorks.step2Title">2. Yerinizi seçin</h3>
+          <p class="step-desc" data-i18n="howItWorks.step2Desc">Kabin sxemində pəncərə və ya keçid yerinizi seçin və 10 dəqiqə kilidləyin.</p>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="step-card">
+          <div class="step-number" aria-hidden="true">3</div>
+          <div class="step-icon" aria-hidden="true">💳</div>
+          <h3 class="step-title" data-i18n="howItWorks.step3Title">3. Ödəyin</h3>
+          <p class="step-desc" data-i18n="howItWorks.step3Desc">Təhlükəsiz simulyasiya edilmiş kart ödənişi ilə rezervasiyanı tamamlayın.</p>
+        </div>
+
+        <!-- Step 4 -->
+        <div class="step-card">
+          <div class="step-number" aria-hidden="true">4</div>
+          <div class="step-icon" aria-hidden="true">🎟️</div>
+          <h3 class="step-title" data-i18n="howItWorks.step4Title">4. PNR kodunuzu alın</h3>
+          <p class="step-desc" data-i18n="howItWorks.step4Desc">6 simvollu unikal rezervasiya kodunuzu alın və istənilən vaxt idarə edin.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ Section (Native <details>/<summary> - Zero JS Required) -->
+  <section class="landing-faq-section" id="landing-faq">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag" data-i18n="faqSection.tag">Məlumat</span>
+        <h2 class="section-title" data-i18n="faqSection.title">Tez-tez Verilən Suallar</h2>
+      </div>
+
+      <div class="landing-faq-accordion">
+        <!-- FAQ 1: How long a selected seat is kept -->
+        <details class="faq-item" open>
+          <summary class="faq-summary">
+            <span class="faq-question" data-i18n="faqSection.q1">Seçdiyim oturacaq nə qədər mənim üçün saxlanılır?</span>
+            <span class="faq-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="faq-content">
+            <p data-i18n="faqSection.a1">Oturacaq xəritəsində yerləri seçib "Davam et və Yeri Kilidlə" düyməsini basdığınız andan həmin yerlər 10 dəqiqə yalnız sizin üçün saxlanılır. Bu müddətdə ödənişi tamamlamasanız, yerlər yenidən satışa çıxır.</p>
+          </div>
+        </details>
+
+        <!-- FAQ 2: Refund amount -->
+        <details class="faq-item">
+          <summary class="faq-summary">
+            <span class="faq-question" data-i18n="faqSection.q2">Bileti ləğv etsəm, nə qədər pul qaytarılır?</span>
+            <span class="faq-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="faq-content">
+            <p data-i18n="faqSection.a2">Məbləğ uçuşa qalan vaxtdan asılıdır: 30 gündən çox qaldıqda 100%, 20–30 gün 80%, 14–20 gün 60%, 7–14 gün 50%, 1–7 gün 40%, son 24 saatda 20%. Uçuş başladıqdan sonra bilet ləğv edilmir.</p>
+          </div>
+        </details>
+
+        <!-- FAQ 3: Included baggage -->
+        <details class="faq-item">
+          <summary class="faq-summary">
+            <span class="faq-question" data-i18n="faqSection.q3">Neçə kq baqaj daxildir?</span>
+            <span class="faq-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="faq-content">
+            <p data-i18n="faqSection.a3">Hər biletə 20 kq baqaj daxildir. Ödəniş səhifəsində hər sərnişin üçün əlavə +20 kq (25 ₼) və ya +32 kq (45 ₼) seçə bilərsiniz.</p>
+          </div>
+        </details>
+
+        <!-- FAQ 4: Meals -->
+        <details class="faq-item">
+          <summary class="faq-summary">
+            <span class="faq-question" data-i18n="faqSection.q4">Təyyarədə yemək seçə bilərəmmi?</span>
+            <span class="faq-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="faq-content">
+            <p data-i18n="faqSection.a4">Bəli. Standart qəlyanaltı pulsuzdur, ödəniş səhifəsində isə hər sərnişin üçün isti səhər yeməyi (15 ₼), vegetarian menyusu (18 ₼) və ya halal menyu (15 ₼) seçə bilərsiniz.</p>
+          </div>
+        </details>
+
+        <!-- FAQ 5: Voice search -->
+        <details class="faq-item">
+          <summary class="faq-summary">
+            <span class="faq-question" data-i18n="faqSection.q5">Səslə necə bilet axtarım?</span>
+            <span class="faq-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="faq-content">
+            <p data-i18n="faqSection.a5">Ana səhifədəki mikrofon düyməsini basın və marşrutu deyin, məsələn: "Bakıdan İstanbula sabah iki nəfər". Axtarış Azərbaycan və ingilis dilində, Google Chrome və Microsoft Edge brauzerlərində işləyir.</p>
+          </div>
+        </details>
+      </div>
+
+      <div class="landing-faq-more">
+        <a href="faq.html" class="landing-faq-more-link" data-i18n="faqSection.allLink">Bütün suallar →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7-ci Bölmə: Müştəri Rəyləri və Təcrübələri (Reviews Section) -->
+  <section class="section-reviews" id="reviews-section">
+    <div class="container">
+      <div class="section-header text-center" style="display: flex; flex-direction: column; align-items: center; margin-bottom: 40px;">
+        <span class="section-badge" style="background: var(--color-primary-light); color: var(--color-primary); font-weight: 700; font-size: 13px; padding: 4px 14px; border-radius: 9999px; margin-bottom: 12px;" data-i18n="reviews.badge">⭐ SƏRNİŞİN TƏƏSSÜRATLARI</span>
+        <h2 class="section-title" style="font-size: 32px; font-weight: 800; margin-bottom: 8px;" data-i18n="reviews.title">Müştərilərimiz Nə Deyir?</h2>
+        <p class="section-subtitle" style="color: var(--color-text-muted); max-width: 600px; margin-bottom: 20px;" data-i18n="reviews.subtitle">
+          SkyReserve ilə uçuş təcrübəsini yaşamış sərnişinlərimizin rəyləri və tövsiyələri.
+        </p>
+        <button type="button" class="btn btn-primary" id="btn-open-review-modal" style="border-radius: 9999px; padding: 10px 24px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px;">
+          <span>✍️</span>
+          <span data-i18n="reviews.btnWrite">Rəy Bildir</span>
+        </button>
+        <div id="review-admin-notice" class="hidden" role="alert" style="margin-top: 12px; max-width: 520px;"></div>
+      </div>
+
+      <!-- Reviews Cards Grid -->
+      <div id="reviews-cards-container" class="reviews-grid">
+        <!-- Rendered dynamically via API -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Review Submission Modal -->
+  <div class="review-modal-backdrop hidden" id="review-modal-backdrop" aria-hidden="true" role="dialog">
+    <div class="review-modal-dialog">
+      <div class="review-modal-header">
+        <h3 style="margin: 0; font-size: 17px; font-weight: 700;" data-i18n="reviews.modalTitle">✍️ Uçuş Rəyi Bildir</h3>
+        <button type="button" class="review-modal-close" id="btn-close-review-modal" aria-label="Bağla" data-i18n-aria="common.close">✕</button>
+      </div>
+      <form id="review-submit-form" style="padding: 20px;">
+        <div id="review-form-error" class="hidden" role="alert" style="margin-bottom: 14px; padding: 10px 14px; border-radius: 8px; background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; font-size: 13px; font-weight: 500;"></div>
+        <div class="form-group mb-3">
+          <label class="form-label" for="review-passenger-name" data-i18n="reviews.nameLabel">Adınız və Soyadınız *</label>
+          <input type="text" id="review-passenger-name" class="form-input" placeholder="Məsələn: Rəşad Quliyev" data-i18n-placeholder="reviews.namePlaceholder" required maxlength="100" />
+        </div>
+        <div class="form-group mb-3">
+          <label class="form-label" for="review-flight-number" data-i18n="reviews.flightLabel">Reys nömrəsi (istəyə bağlı)</label>
+          <input type="text" id="review-flight-number" class="form-input" placeholder="Məsələn: J2-101" data-i18n-placeholder="reviews.flightPlaceholder" maxlength="20" />
+        </div>
+        <div class="form-group mb-3">
+          <label class="form-label" data-i18n="reviews.ratingLabel">Ulduz reytinqi *</label>
+          <div class="star-rating-picker" id="star-rating-picker" style="font-size: 26px; color: #f59e0b; cursor: pointer; user-select: none;">
+            <span data-star="1">★</span><span data-star="2">★</span><span data-star="3">★</span><span data-star="4">★</span><span data-star="5">★</span>
+          </div>
+          <input type="hidden" id="review-rating-value" value="5" />
+        </div>
+        <div class="form-group mb-4">
+          <label class="form-label" for="review-comment" data-i18n="reviews.commentLabel">Rəyiniz və təəssüratınız *</label>
+          <textarea id="review-comment" class="form-input" rows="4" placeholder="Uçuş, oturacaq rahatlığı və xidmət barədə fikirlərinizi qeyd edin..." data-i18n-placeholder="reviews.commentPlaceholder" required minlength="5" maxlength="1000"></textarea>
+        </div>
+        <div style="display: flex; gap: 10px; justify-content: flex-end;">
+          <button type="button" class="btn btn-ghost" id="btn-cancel-review" data-i18n="reviews.cancel">Ləğv et</button>
+          <button type="submit" class="btn btn-primary" id="btn-submit-review" data-i18n="common.send">Göndər</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Voice Recognition Floating Feedback Overlay -->
+  <aside class="voice-listening-overlay" id="voice-overlay" aria-live="assertive" role="status">
+    <div class="voice-wave-bars">
+      <div class="voice-bar"></div>
+      <div class="voice-bar"></div>
+      <div class="voice-bar"></div>
+      <div class="voice-bar"></div>
+      <div class="voice-bar"></div>
+    </div>
+    <div class="voice-transcript-wrapper">
+      <div class="voice-listening-status" id="voice-status" data-i18n="voice.listening">Dinləyirəm...</div>
+      <div class="voice-live-transcript" id="voice-transcript" data-i18n="voice.speakPrompt">Danışın...</div>
+    </div>
+    <button type="button" class="voice-btn-close" id="btn-voice-cancel" data-i18n-aria="voice.cancel" aria-label="Səs qəbulunu dayandır">✕</button>
+  </aside>
+
+  <!-- Modern 4-Column Luxury Footer (Ref: Design Spec) -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <!-- Col 1: Brand -->
+        <div class="footer-col footer-col-brand">
+          <a href="index.html" class="footer-brand-logo" aria-label="SkyReserve Ana Səhifə" data-i18n-aria="footer.homeAria">
+            <span class="footer-logo-icon" aria-hidden="true">✈️</span>
+            <div class="footer-logo-content">
+              <span class="footer-logo-title">SkyReserve</span>
+              <span class="footer-logo-tagline" data-i18n="footer.tagline">Aviasiya Rezervasiya Platforması</span>
+            </div>
+          </a>
+        </div>
+
+        <!-- Col 2: Quick Links -->
+        <div class="footer-col">
+          <h4 class="footer-heading" data-i18n="footer.quickLinks">Sürətli Keçidlər</h4>
+          <ul class="footer-nav-list">
+            <li><a href="index.html" class="footer-nav-link" data-i18n="footer.linkHome">Əsas Səhifə</a></li>
+            <li><a href="flights.html" class="footer-nav-link" data-i18n="footer.linkFlights">Uçuşlar</a></li>
+            <li><a href="tracking.html" class="footer-nav-link" data-i18n="nav.tracking">Canlı İzləmə</a></li>
+            <li><a href="index.html#popular" class="footer-nav-link" data-i18n="footer.linkPopular">Populyar İstiqamətlər</a></li>
+            <li><a href="my-trips.html" class="footer-nav-link" data-i18n="footer.linkMyTrips">Biletlərim</a></li>
+            <li><a href="contact.html" class="footer-nav-link" data-i18n="footer.linkContact">Bizimlə Əlaqə</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 3: Help Center (FAQ categories) -->
+        <div class="footer-col">
+          <h4 class="footer-heading" data-i18n="footer.helpCenter">Dəstək Mərkəzi</h4>
+          <ul class="footer-nav-list">
+            <li><a href="faq.html" class="footer-nav-link" data-i18n="footer.faq">Tez-tez Verilən Suallar</a></li>
+            <li><a href="faq.html#seats" class="footer-nav-link" data-i18n="footer.seats">Oturacaq seçimi</a></li>
+            <li><a href="faq.html#payment" class="footer-nav-link" data-i18n="footer.payment">Ödəniş və qiymət</a></li>
+            <li><a href="faq.html#refund" class="footer-nav-link" data-i18n="footer.refund">Ləğv və qaytarma</a></li>
+            <li><a href="terms.html" class="footer-nav-link" data-i18n="footer.terms">İstifadəçi Şərtləri</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom-bar">
+        <p class="footer-copy-text">&copy; 2026 SkyReserve</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast Alerts Container -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- Scripts -->
+  <script type="module">
+    import { i18n } from './js/utils/i18n.js';
+    import { initNavbar } from './js/components/navbar.js';
+    import { toast } from './js/components/toast.js';
+    import { speechRecognition, SpeechRecognitionService } from './js/utils/speechRecognition.js';
+    import { parseVoiceSearchQuery } from './js/utils/voiceQueryParser.js';
+    import { http } from './js/api/http.js';
+    import { API_CONFIG } from './js/api/config.js';
+    import { auth } from './js/auth.js';
+
+    // Initialize Navbar
+    initNavbar('#navbar-container');
+
+    // Initialize Internationalization
+    i18n.init();
+
+    // API docs link follows the configured API origin; the href in the HTML is only a fallback
+    const footerScalarLink = document.getElementById('footer-scalar-link');
+    if (footerScalarLink) {
+      footerScalarLink.href = `${API_CONFIG.BASE_URL.replace(/\/+$/, '')}/scalar/v1`;
+    }
+
+    // Helper: tomorrow's date YYYY-MM-DD in Asia/Baku timezone via Intl.DateTimeFormat
+    function getTomorrowBakuStr() {
+      const target = new Date(Date.now() + 86400000);
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Baku',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).format(target);
+    }
+
+    // Helper: tomorrow's date fallback
+    function getTomorrowStr() {
+      return getTomorrowBakuStr();
+    }
+
+    // Hero Voice Console Controller
+    const heroVoiceInput = document.getElementById('hero-voice-input');
+    const heroMicBtn = document.getElementById('hero-mic-btn');
+    const heroSearchBtn = document.getElementById('hero-submit-search');
+    const voiceOverlay = document.getElementById('voice-overlay');
+    const voiceStatus = document.getElementById('voice-status');
+    const voiceTranscript = document.getElementById('voice-transcript');
+    const btnVoiceCancel = document.getElementById('btn-voice-cancel');
+
+    // Warns and highlights the input instead of searching a route the user did not ask for
+    function warnCityNotRecognized(messageKey = 'voice.cityNotRecognized') {
+      toast.warning(i18n.t(messageKey), i18n.t('voice.cityNotRecognizedTitle'));
+      if (heroVoiceInput) {
+        heroVoiceInput.style.boxShadow = '0 0 0 3px #f59e0b';
+        setTimeout(() => { heroVoiceInput.style.boxShadow = ''; }, 3000);
+      }
+    }
+
+    function executeSearchFromQuery(query) {
+      if (!query || !query.trim()) {
+        warnCityNotRecognized();
+        return;
+      }
+
+      const parsed = parseVoiceSearchQuery(query);
+
+      // Both cities must be recognized; never fall back to a default Baku -> Istanbul search
+      if (!parsed.origin && !parsed.destination) {
+        warnCityNotRecognized();
+        return;
+      }
+      if (!parsed.origin || !parsed.destination) {
+        warnCityNotRecognized('voice.bothCitiesRequired');
+        return;
+      }
+
+      // Check same city validation (baki-baki ede bilməyək)
+      if (parsed.origin && parsed.destination && (parsed.origin.id === parsed.destination.id || (parsed.origin.city && parsed.destination.city && parsed.origin.city.toLowerCase() === parsed.destination.city.toLowerCase()))) {
+        toast.error(i18n.t('voice.sameCity'), i18n.t('voice.cityNotRecognizedTitle'));
+        if (heroVoiceInput) {
+          heroVoiceInput.style.boxShadow = '0 0 0 3px #ef4444';
+          setTimeout(() => { heroVoiceInput.style.boxShadow = ''; }, 3000);
+        }
+        return;
+      }
+
+      // Check round-trip intent in query
+      const lower = query.toLowerCase();
+      const isRound = lower.includes('ikitərəfli') || lower.includes('ikiterefli') || 
+                      lower.includes('gediş-dönüş') || lower.includes('gedis-donus') || 
+                      lower.includes('qayıt') || lower.includes('qayit') ||
+                      lower.includes('round trip') || lower.includes('two way');
+      const trip = isRound ? 'roundtrip' : 'oneway';
+
+      const originId = parsed.origin.id;
+      const originCode = parsed.origin.iataCode;
+      const destId = parsed.destination.id;
+      const destCode = parsed.destination.iataCode;
+      const depDate = parsed.date || getTomorrowStr();
+      const passengers = parsed.passengers || 1;
+
+      const params = new URLSearchParams({
+        departureAirportId: originId,
+        arrivalAirportId: destId,
+        originCode,
+        destCode,
+        departureDate: depDate,
+        passengersCount: passengers,
+        tripType: trip
+      });
+
+      if (trip === 'roundtrip') {
+        const retD = new Date(depDate + 'T00:00:00');
+        retD.setDate(retD.getDate() + 3);
+        const y = retD.getFullYear();
+        const m = String(retD.getMonth() + 1).padStart(2, '0');
+        const d = String(retD.getDate()).padStart(2, '0');
+        params.set('returnDate', `${y}-${m}-${d}`);
+      }
+
+      toast.success(i18n.tf('voice.redirecting', { from: parsed.origin.city, to: parsed.destination.city }), 'SkyReserve');
+      setTimeout(() => {
+        window.location.href = `flights.html?${params.toString()}`;
+      }, 500);
+    }
+
+    // Voice recognition trigger
+    if (heroMicBtn) {
+      heroMicBtn.addEventListener('click', () => {
+        const lang = i18n.getLanguage() || 'az';
+
+        if (!SpeechRecognitionService.isSupported()) {
+          toast.warning(i18n.t('voice.notSupported'), i18n.t('voice.notSupportedTitle'));
+          return;
+        }
+
+        if (speechRecognition.isListening) {
+          speechRecognition.stop();
+          heroMicBtn.classList.remove('is-listening');
+          if (voiceOverlay) voiceOverlay.classList.remove('is-visible');
+          return;
+        }
+
+        heroMicBtn.classList.add('is-listening');
+        if (voiceOverlay) voiceOverlay.classList.add('is-visible');
+        if (voiceStatus) voiceStatus.textContent = i18n.t('voice.listening');
+        if (voiceTranscript) voiceTranscript.textContent = i18n.t('voice.speakPrompt');
+
+        speechRecognition.start({
+          lang: lang === 'en' ? 'en-US' : 'az-AZ',
+          onStart: () => { },
+          onResult: ({ transcript, isFinal }) => {
+            if (heroVoiceInput && transcript) heroVoiceInput.value = transcript;
+            if (voiceTranscript && transcript) voiceTranscript.textContent = transcript;
+
+            if (isFinal && transcript) {
+              heroMicBtn.classList.remove('is-listening');
+              if (voiceOverlay) voiceOverlay.classList.remove('is-visible');
+              executeSearchFromQuery(transcript);
+            }
+          },
+          onError: (err) => {
+            heroMicBtn.classList.remove('is-listening');
+            if (voiceOverlay) voiceOverlay.classList.remove('is-visible');
+            toast.error(err, i18n.t('voice.errorTitle'));
+          },
+          onEnd: () => {
+            heroMicBtn.classList.remove('is-listening');
+            if (voiceOverlay) voiceOverlay.classList.remove('is-visible');
+          }
+        });
+      });
+    }
+
+    if (btnVoiceCancel) {
+      btnVoiceCancel.addEventListener('click', () => {
+        speechRecognition.stop();
+        if (voiceOverlay) voiceOverlay.classList.remove('is-visible');
+        if (heroMicBtn) heroMicBtn.classList.remove('is-listening');
+      });
+    }
+
+    if (heroSearchBtn) {
+      heroSearchBtn.addEventListener('click', () => {
+        const query = heroVoiceInput ? heroVoiceInput.value : '';
+        executeSearchFromQuery(query);
+      });
+    }
+
+    if (heroVoiceInput) {
+      heroVoiceInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          executeSearchFromQuery(heroVoiceInput.value);
+        }
+      });
+    }
+
+    // Smooth scroll for hero scroll-down arrow
+    document.querySelectorAll('a[href="#trust"]').forEach(anchor => {
+      anchor.addEventListener('click', (e) => {
+        e.preventDefault();
+        const target = document.querySelector('#trust');
+        if (target) {
+          const navHeight = 65;
+          const targetY = target.getBoundingClientRect().top + window.pageYOffset - navHeight;
+          window.scrollTo({ top: targetY, behavior: 'smooth' });
+        }
+      });
+    });
+
+    // Popular Route Cards Click -> Direct Navigation to flights.html
+    document.querySelectorAll('.popular-card').forEach((card) => {
+      card.addEventListener('click', (e) => {
+        e.preventDefault();
+        const destId = card.getAttribute('data-dest-id');
+        const destCode = card.getAttribute('data-dest-code');
+        const destCity = card.getAttribute('data-dest-city');
+        // Open the day of the cheapest flight shown on the card, so its price is in the list
+        const route = popularRoutePrices.find(r => r.arrivalAirportIata === destCode);
+
+        const params = new URLSearchParams({
+          departureAirportId: '1',
+          originCode: 'GYD',
+          arrivalAirportId: destId,
+          destCode: destCode,
+          departureDate: route?.departureDateLocal || getTomorrowStr(),
+          passengersCount: '1',
+          tripType: 'oneway'
+        });
+
+        window.location.href = `flights.html?${params.toString()}`;
+      });
+    });
+
+    // Popular route cards: real starting price, duration and stops of the cheapest
+    // upcoming flight from Baku (backend). No data for a route -> its lines stay hidden.
+    let popularRoutePrices = [];
+
+    function formatRoutePrice(price) {
+      const value = Number(price);
+      return Number.isInteger(value) ? String(value) : value.toFixed(2);
+    }
+
+    function formatRouteMeta(route) {
+      const stops = Number(route.stops) || 0;
+      const stopsText = stops === 0
+        ? i18n.t('popular.direct')
+        : (stops === 1 ? i18n.t('popular.stopsOne') : i18n.tf('popular.stopsMany', { count: stops }));
+
+      const minutes = Number(route.durationMinutes) || 0;
+      if (minutes <= 0) return stopsText;
+      const durationText = i18n.tf('popular.duration', { h: Math.floor(minutes / 60), m: minutes % 60 });
+      return `${stopsText} • ${durationText}`;
+    }
+
+    function renderPopularRoutePrices() {
+      document.querySelectorAll('.popular-card').forEach((card) => {
+        const code = card.getAttribute('data-dest-code');
+        const route = popularRoutePrices.find(r => r.arrivalAirportIata === code);
+        const metaEl = card.querySelector('[data-route-meta]');
+        const priceBlockEl = card.querySelector('[data-route-price]');
+        const priceValEl = card.querySelector('[data-route-price-val]');
+
+        if (!route) {
+          metaEl?.classList.add('hidden');
+          priceBlockEl?.classList.add('hidden');
+          return;
+        }
+
+        if (metaEl) {
+          metaEl.textContent = formatRouteMeta(route);
+          metaEl.classList.remove('hidden');
+        }
+        if (priceBlockEl && priceValEl) {
+          priceValEl.textContent = i18n.tf('popular.priceFrom', { price: formatRoutePrice(route.startingPrice) });
+          priceBlockEl.classList.remove('hidden');
+        }
+      });
+    }
+
+    async function loadPopularRoutePrices() {
+      const codes = Array.from(document.querySelectorAll('.popular-card'))
+        .map(card => card.getAttribute('data-dest-code'))
+        .filter(Boolean);
+      if (codes.length === 0) return;
+
+      try {
+        const params = new URLSearchParams({ from: 'GYD', to: codes.join(',') });
+        const res = await http.get(`${API_CONFIG.ENDPOINTS.ROUTE_PRICES}?${params.toString()}`);
+        popularRoutePrices = Array.isArray(res) ? res : [];
+      } catch (err) {
+        console.warn('Popular route prices could not be loaded:', err);
+        popularRoutePrices = [];
+      }
+      renderPopularRoutePrices();
+    }
+
+    loadPopularRoutePrices();
+    window.addEventListener('languagechange', renderPopularRoutePrices);
+
+    // Reviews & Testimonials Manager
+    const reviewsContainer = document.getElementById('reviews-cards-container');
+    const reviewModal = document.getElementById('review-modal-backdrop');
+    const btnOpenReview = document.getElementById('btn-open-review-modal');
+    const btnCloseReview = document.getElementById('btn-close-review-modal');
+    const btnCancelReview = document.getElementById('btn-cancel-review');
+    const reviewForm = document.getElementById('review-submit-form');
+    const starPicker = document.getElementById('star-rating-picker');
+    const ratingInput = document.getElementById('review-rating-value');
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Only real approved reviews are shown; no reviews (or a failed request) -> a short message
+    let reviewsLoadFailed = false;
+    let approvedReviews = [];
+
+    async function loadReviews() {
+      if (!reviewsContainer) return;
+      try {
+        const res = await http.get(API_CONFIG.ENDPOINTS.REVIEWS_APPROVED);
+        approvedReviews = Array.isArray(res) ? res : (res?.data || []);
+        reviewsLoadFailed = false;
+      } catch (e) {
+        console.warn('Approved reviews could not be loaded:', e);
+        approvedReviews = [];
+        reviewsLoadFailed = true;
+      }
+      renderReviewsList(approvedReviews);
+    }
+
+    function renderReviewsList(reviews) {
+      if (!reviewsContainer) return;
+      reviewsContainer.innerHTML = '';
+      if (reviews.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'reviews-empty';
+        empty.style.cssText = 'grid-column: 1 / -1; text-align: center; color: var(--color-text-muted); margin: 0;';
+        empty.textContent = i18n.t(reviewsLoadFailed ? 'reviews.loadError' : 'reviews.empty');
+        reviewsContainer.appendChild(empty);
+        return;
+      }
+      reviews.forEach(r => {
+        const card = document.createElement('div');
+        card.className = 'review-card';
+        const initials = escapeHtml((r.passengerName || 'S').substring(0, 1).toUpperCase());
+        const rating = Math.min(5, Math.max(1, Number(r.rating) || 5));
+        const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
+        const badgeText = escapeHtml(i18n.t('reviews.verifiedBadge'));
+        card.innerHTML = `
+          <div class="review-card-top">
+            <div class="review-author">
+              <div class="review-author-avatar">${initials}</div>
+              <div>
+                <div class="review-author-name">${escapeHtml(r.passengerName)}</div>
+                <div class="review-author-flight">${r.flightNumber ? escapeHtml(r.flightNumber) : escapeHtml(i18n.t('reviews.flightFallback'))}</div>
+              </div>
+            </div>
+            <div class="review-stars">${stars}</div>
+          </div>
+          <div class="review-card-body">"${escapeHtml(r.comment)}"</div>
+          <div class="review-verified-badge">${badgeText}</div>
+        `;
+        reviewsContainer.appendChild(card);
+      });
+    }
+
+    const reviewFormError = document.getElementById('review-form-error');
+    const reviewAdminNotice = document.getElementById('review-admin-notice');
+
+    function updateReviewButtonState() {
+      if (!btnOpenReview) return;
+      if (auth.isAuthenticated() && auth.isAdmin()) {
+        btnOpenReview.disabled = true;
+        btnOpenReview.style.opacity = '0.65';
+        btnOpenReview.style.cursor = 'not-allowed';
+        btnOpenReview.innerHTML = `<span>🚫</span><span>${i18n.t('reviews.adminButton')}</span>`;
+        auth.renderAdminRestrictionNotice(reviewAdminNotice, i18n.t('reviews.adminNotice'));
+        return;
+      }
+
+      btnOpenReview.disabled = false;
+      btnOpenReview.style.opacity = '';
+      btnOpenReview.style.cursor = '';
+      if (reviewAdminNotice) {
+        reviewAdminNotice.classList.add('hidden');
+        reviewAdminNotice.innerHTML = '';
+      }
+
+      if (auth.isAuthenticated()) {
+        btnOpenReview.innerHTML = `<span>✍️</span><span>${escapeHtml(i18n.t('reviews.btnWrite'))}</span>`;
+      } else {
+        btnOpenReview.innerHTML = `<span>🔒</span><span>${escapeHtml(i18n.t('reviews.btnLoginToWrite'))}</span>`;
+      }
+    }
+
+    updateReviewButtonState();
+    window.addEventListener('auth:login', updateReviewButtonState);
+    window.addEventListener('auth:logout', updateReviewButtonState);
+    window.addEventListener('languagechange', updateReviewButtonState);
+
+    loadReviews();
+    window.addEventListener('languagechange', () => renderReviewsList(approvedReviews));
+
+    if (btnOpenReview && reviewModal) {
+      btnOpenReview.addEventListener('click', () => {
+        if (!auth.isAuthenticated()) {
+          toast.warning(i18n.t('reviews.loginRequired'), i18n.t('reviews.loginRequiredTitle'));
+          setTimeout(() => auth.requireAuth(), 900);
+          return;
+        }
+        if (auth.isAdmin()) {
+          toast.warning(i18n.t('reviews.adminNotice'), i18n.t('common.adminRestrictionTitle'));
+          return;
+        }
+        if (reviewFormError) {
+          reviewFormError.textContent = '';
+          reviewFormError.classList.add('hidden');
+        }
+        const user = auth.getUser();
+        const nameInput = document.getElementById('review-passenger-name');
+        if (nameInput && !nameInput.value && user) {
+          const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim();
+          if (fullName) nameInput.value = fullName;
+        }
+        reviewModal.classList.remove('hidden');
+      });
+    }
+    if (btnCloseReview && reviewModal) {
+      btnCloseReview.addEventListener('click', () => reviewModal.classList.add('hidden'));
+    }
+    if (btnCancelReview && reviewModal) {
+      btnCancelReview.addEventListener('click', () => reviewModal.classList.add('hidden'));
+    }
+
+    if (starPicker && ratingInput) {
+      starPicker.querySelectorAll('span').forEach(star => {
+        star.addEventListener('click', () => {
+          const val = parseInt(star.dataset.star, 10);
+          ratingInput.value = val;
+          starPicker.querySelectorAll('span').forEach(s => {
+            const sVal = parseInt(s.dataset.star, 10);
+            s.style.color = sVal <= val ? '#f59e0b' : '#94a3b8';
+          });
+        });
+      });
+    }
+
+    if (reviewForm) {
+      reviewForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!auth.isAuthenticated()) {
+          toast.warning(i18n.t('reviews.loginRequired'), i18n.t('reviews.loginRequiredTitle'));
+          auth.requireAuth();
+          return;
+        }
+        if (auth.isAdmin()) {
+          toast.warning(i18n.t('reviews.adminNotice'), i18n.t('common.adminRestrictionTitle'));
+          return;
+        }
+        if (reviewFormError) {
+          reviewFormError.textContent = '';
+          reviewFormError.classList.add('hidden');
+        }
+        const name = document.getElementById('review-passenger-name')?.value.trim();
+        const flight = document.getElementById('review-flight-number')?.value.trim();
+        const rating = parseInt(ratingInput?.value || '5', 10);
+        const comment = document.getElementById('review-comment')?.value.trim();
+
+        if (!name || !comment) {
+          toast.warning(i18n.t('reviews.fieldsRequired'), i18n.t('reviews.toastTitle'));
+          return;
+        }
+
+        try {
+          await http.post(API_CONFIG.ENDPOINTS.CREATE_REVIEW, {
+            passengerName: name,
+            flightNumber: flight,
+            rating: rating,
+            comment: comment
+          });
+
+          if (reviewModal) reviewModal.classList.add('hidden');
+          reviewForm.reset();
+          if (ratingInput) ratingInput.value = '5';
+          // The API message is English only, so the confirmation text comes from i18n
+          toast.success(i18n.t('reviews.submitted'), 'SkyReserve');
+        } catch (err) {
+          const serverMsg = err.message || i18n.t('reviews.submitError');
+          if (reviewFormError) {
+            reviewFormError.textContent = serverMsg;
+            reviewFormError.classList.remove('hidden');
+          }
+          toast.error(serverMsg);
+        }
+      });
+    }
+  </script>
 </body>
 </html>

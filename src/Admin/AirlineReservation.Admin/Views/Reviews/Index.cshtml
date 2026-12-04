@@ -1,0 +1,169 @@
+@model AirlineReservation.Admin.Models.Reviews.ReviewListViewModel
+@{
+    ViewData["Title"] = "Müştəri Rəyləri və Moderasiya";
+}
+
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="page-title m-0">Müştəri Rəyləri</h2>
+        <p class="text-secondary small m-0">Sərnişinlərin təqdim etdiyi rəylərin yoxlanılması və saytda dərci</p>
+    </div>
+</div>
+
+<!-- Status Tabs -->
+<div class="btn-group mb-4" role="group">
+    <a asp-action="Index" asp-route-status="" class="btn @(string.IsNullOrEmpty(Model.SelectedStatus) ? "btn-primary" : "btn-outline-secondary")">
+        Hamısı (@(Model.PendingCount + Model.ApprovedCount + Model.RejectedCount))
+    </a>
+    <a asp-action="Index" asp-route-status="Pending" class="btn @(Model.SelectedStatus == "Pending" ? "btn-warning" : "btn-outline-warning")">
+        ⏳ Gözləmədə olanlar (@Model.PendingCount)
+    </a>
+    <a asp-action="Index" asp-route-status="Approved" class="btn @(Model.SelectedStatus == "Approved" ? "btn-success" : "btn-outline-success")">
+        ✓ Təsdiqlənənlər (@Model.ApprovedCount)
+    </a>
+    <a asp-action="Index" asp-route-status="Rejected" class="btn @(Model.SelectedStatus == "Rejected" ? "btn-danger" : "btn-outline-danger")">
+        ✕ Rədd edilənlər (@Model.RejectedCount)
+    </a>
+</div>
+
+<!-- Reviews Table -->
+<div class="card shadow-sm border-0">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 50px;">#</th>
+                    <th style="width: 180px;">Sərnişin</th>
+                    <th style="width: 110px;">Reys</th>
+                    <th style="width: 130px;">Qiymət</th>
+                    <th>Rəy Mətni</th>
+                    <th style="width: 120px;">Status</th>
+                    <th style="width: 130px;">Tarix</th>
+                    <th style="width: 180px; text-align: center;">Əməliyyat</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Reviews == null || !Model.Reviews.Any())
+                {
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-secondary">
+                            <div>💬</div>
+                            <div class="mt-2">Bu kateqoriyada heç bir rəy tapılmadı.</div>
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var review in Model.Reviews)
+                    {
+                        <tr>
+                            <td><strong>@review.Id</strong></td>
+                            <td>
+                                <div class="fw-bold">@review.PassengerName</div>
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(review.FlightNumber))
+                                {
+                                    <span class="badge bg-secondary font-monospace">@review.FlightNumber</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">—</span>
+                                }
+                            </td>
+                            <td>
+                                <span class="text-warning">
+                                    @for (int i = 0; i < review.Rating; i++)
+                                    {
+                                        <span>★</span>
+                                    }
+                                    @for (int i = review.Rating; i < 5; i++)
+                                    {
+                                        <span class="text-muted">☆</span>
+                                    }
+                                </span>
+                            </td>
+                            <td>
+                                <div style="max-width: 450px; font-size: 13.5px; line-height: 1.4;">
+                                    @review.Comment
+                                </div>
+                                @if (!string.IsNullOrEmpty(review.ModeratorNotes))
+                                {
+                                    <div class="text-muted small mt-1">
+                                        <em>Qeyd: @review.ModeratorNotes</em>
+                                    </div>
+                                }
+                            </td>
+                            <td>
+                                @if (review.Status == "Pending")
+                                {
+                                    <span class="badge bg-warning text-dark">⏳ Gözləmədə</span>
+                                }
+                                else if (review.Status == "Approved")
+                                {
+                                    <span class="badge bg-success">✓ Dərc edilib</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">✕ Rədd edilib</span>
+                                }
+                            </td>
+                            <td class="text-muted small">
+                                @review.CreatedAt.ToString("dd.MM.yyyy HH:mm")
+                            </td>
+                            <td style="text-align: center;">
+                                @if (review.Status == "Pending")
+                                {
+                                    <div class="btn-group btn-group-sm">
+                                        <form asp-action="Moderate" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@review.Id" />
+                                            <input type="hidden" name="actionType" value="Approve" />
+                                            <input type="hidden" name="returnStatus" value="@Model.SelectedStatus" />
+                                            <button type="submit" class="btn btn-sm btn-success" title="Təsdiqlə">
+                                                ✓ Təsdiqlə
+                                            </button>
+                                        </form>
+                                        <form asp-action="Moderate" method="post" class="d-inline ms-1">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@review.Id" />
+                                            <input type="hidden" name="actionType" value="Reject" />
+                                            <input type="hidden" name="returnStatus" value="@Model.SelectedStatus" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Rədd et">
+                                                ✕
+                                            </button>
+                                        </form>
+                                    </div>
+                                }
+                                else if (review.Status == "Approved")
+                                {
+                                    <form asp-action="Moderate" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@review.Id" />
+                                        <input type="hidden" name="actionType" value="Reject" />
+                                        <input type="hidden" name="returnStatus" value="@Model.SelectedStatus" />
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="Dərcdən çıxar">
+                                            Rədd et
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form asp-action="Moderate" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@review.Id" />
+                                        <input type="hidden" name="actionType" value="Approve" />
+                                        <input type="hidden" name="returnStatus" value="@Model.SelectedStatus" />
+                                        <button type="submit" class="btn btn-sm btn-outline-success" title="Yenidən təsdiqlə">
+                                            Təsdiqlə
+                                        </button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

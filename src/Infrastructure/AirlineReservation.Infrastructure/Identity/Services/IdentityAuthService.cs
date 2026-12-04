@@ -1,5 +1,6 @@
 using AirlineReservation.Application.Common.Exceptions;
 using AirlineReservation.Application.Contracts.Identity;
+using AirlineReservation.Application.Common.Models;
 using AirlineReservation.Application.DTOs.Auth;
 using AirlineReservation.Infrastructure.Identity.Entities;
 using Microsoft.AspNetCore.Identity;
@@ -14,17 +15,20 @@ public sealed class IdentityAuthService : IAuthService
     private const string CustomerRole = "Customer";
 
     private readonly UserManager<AppUser> _userManager;
+    private readonly SignInManager<AppUser> _signInManager;
     private readonly RoleManager<AppRole> _roleManager;
     private readonly ITokenService _tokenService;
     private readonly TimeProvider _timeProvider;
 
     public IdentityAuthService(
         UserManager<AppUser> userManager,
+        SignInManager<AppUser> signInManager,
         RoleManager<AppRole> roleManager,
         ITokenService tokenService,
         TimeProvider timeProvider)
     {
         _userManager = userManager ?? throw new ArgumentNullException(nameof(userManager));
+        _signInManager = signInManager ?? throw new ArgumentNullException(nameof(signInManager));
         _roleManager = roleManager ?? throw new ArgumentNullException(nameof(roleManager));
         _tokenService = tokenService ?? throw new ArgumentNullException(nameof(tokenService));
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
@@ -42,7 +46,7 @@ public sealed class IdentityAuthService : IAuthService
         var existingUser = await _userManager.FindByEmailAsync(normalizedInputEmail);
         if (existingUser is not null)
         {
-            throw new ConflictException("A user with this email address already exists.");
+            throw new ConflictException("A user with this email address already exists.") { Code = ApiCodes.EmailTaken };
         }
 
         if (!await _roleManager.RoleExistsAsync(CustomerRole))
@@ -66,7 +70,7 @@ public sealed class IdentityAuthService : IAuthService
             if (createResult.Errors.Any(e =>
                 e.Code is "DuplicateEmail" or "DuplicateUserName"))
             {
-                throw new ConflictException("A user with this email address already exists.");
+                throw new ConflictException("A user with this email address already exists.") { Code = ApiCodes.EmailTaken };
             }
 
             var errorDict = new Dictionary<string, string[]>
@@ -94,13 +98,20 @@ public sealed class IdentityAuthService : IAuthService
         var user = await _userManager.FindByEmailAsync(email.Trim());
         if (user is null)
         {
-            throw new UnauthorizedException("Invalid email or password.");
+            throw new UnauthorizedException("Invalid email or password.") { Code = ApiCodes.InvalidCredentials };
         }
 
-        var passwordValid = await _userManager.CheckPasswordAsync(user, password);
-        if (!passwordValid)
+        // Counts failed passwords per account and locks it after Identity:Lockout:MaxFailedAccessAttempts;
+        // a successful sign-in resets the counter. A locked account is refused even with the right password.
+        var signIn = await _signInManager.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);
+        if (signIn.IsLockedOut)
         {
-            throw new UnauthorizedException("Invalid email or password.");
+            throw new AccountLockedException("Too many failed sign-in attempts. The account is temporarily locked; please try again later.") { Code = ApiCodes.AccountLocked };
+        }
+
+        if (!signIn.Succeeded)
+        {
+            throw new UnauthorizedException("Invalid email or password.") { Code = ApiCodes.InvalidCredentials };
         }
 
         var roles = (await _userManager.GetRolesAsync(user)).ToArray();

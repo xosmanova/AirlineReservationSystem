@@ -3,6 +3,7 @@ using AirlineReservation.Application.Common.Exceptions;
 using AirlineReservation.Application.Common.Helpers;
 using AirlineReservation.Application.Common.Interfaces;
 using AirlineReservation.Application.Common.Mappings;
+using AirlineReservation.Application.Common.Models;
 using AirlineReservation.Application.Common.Services;
 using AirlineReservation.Application.Contracts.Persistence;
 using AirlineReservation.Application.DTOs.Flight;
@@ -20,6 +21,12 @@ public class SearchFlightsQueryHandlerTests
     private static readonly TimeZoneInfo BakuTimeZone = TimeZoneHelper.ResolveTimeZone("Asia/Baku");
     private readonly IBusinessTime _businessTime = new BusinessTimeService(TimeProvider.System, BakuTimeZone);
     private readonly AirlineMappingProfile _mapper = new();
+    private readonly IPricingService _pricingService = new PricingService(new PricingSettings(), TimeProvider.System);
+
+    private sealed class FakeClock(DateTimeOffset utcNow) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => utcNow;
+    }
 
     private static (Flight, Aircraft) CreateSampleFlight(int flightId = 1, int totalSeats = 142)
     {
@@ -69,7 +76,7 @@ public class SearchFlightsQueryHandlerTests
         var (flight, _) = CreateSampleFlight(totalSeats: 142);
         var fakeRepo = new FakeFlightRepository([flight]);
         var fakeUow = new FakeUnitOfWork(fakeRepo);
-        var handler = new SearchFlightsQueryHandler(fakeUow, _businessTime, TimeProvider.System);
+        var handler = new SearchFlightsQueryHandler(fakeUow, _businessTime, _pricingService, TimeProvider.System);
 
         var query = new SearchFlightsQuery(
             DepartureAirportId: 1,
@@ -102,7 +109,7 @@ public class SearchFlightsQueryHandlerTests
         var (flight, _) = CreateSampleFlight(totalSeats: 142);
         var fakeRepo = new FakeFlightRepository([flight]);
         var fakeUow = new FakeUnitOfWork(fakeRepo);
-        var handler = new SearchFlightsQueryHandler(fakeUow, _businessTime, TimeProvider.System);
+        var handler = new SearchFlightsQueryHandler(fakeUow, _businessTime, _pricingService, TimeProvider.System);
 
         var query = new SearchFlightsQuery(
             DepartureAirportId: 1,
@@ -132,7 +139,7 @@ public class SearchFlightsQueryHandlerTests
 
         var fakeRepo = new FakeFlightRepository([flight]);
         var fakeUow = new FakeUnitOfWork(fakeRepo);
-        var handler = new SearchFlightsQueryHandler(fakeUow, _businessTime, TimeProvider.System);
+        var handler = new SearchFlightsQueryHandler(fakeUow, _businessTime, _pricingService, TimeProvider.System);
 
         var query = new SearchFlightsQuery(
             DepartureAirportId: 1,
@@ -184,6 +191,94 @@ public class SearchFlightsQueryHandlerTests
 
     // --- Fakes for in-memory testing without DB dependency ---
 
+    [Theory]
+    [InlineData(10, 180.00)]  // 10 days before departure: no demand multiplier, StartingPrice == BasePrice
+    [InlineData(2, 216.00)]   // inside the 3-day last-minute window: 180 * 1.2
+    public async Task Handle_SetsStartingPrice_FromPricingServiceForStandardEconomySeat(int daysBeforeDeparture, double expected)
+    {
+        var (flight, _) = CreateSampleFlight(totalSeats: 142);
+        var departureUtc = new DateTimeOffset(flight.DepartureTimeUtc, TimeSpan.Zero);
+        var clock = new FakeClock(departureUtc.AddDays(-daysBeforeDeparture));
+        var pricingService = new PricingService(new PricingSettings(), clock);
+        var handler = new SearchFlightsQueryHandler(
+            new FakeUnitOfWork(new FakeFlightRepository([flight])), _businessTime, pricingService, clock);
+
+        var result = await handler.Handle(
+            new SearchFlightsQuery(DepartureAirportId: 1, ArrivalAirportId: 2, DepartureDate: new DateTime(2026, 11, 10)),
+            CancellationToken.None);
+
+        var dto = Assert.Single(result.Data!.Items);
+        Assert.Equal(180.00m, dto.BasePrice);
+        Assert.Equal((decimal)expected, dto.StartingPrice);
+    }
+
+    private SearchFlightsQueryHandler CreateHandlerAt(DateTimeOffset utcNow, params Flight[] flights)
+    {
+        var clock = new FakeClock(utcNow);
+        return new SearchFlightsQueryHandler(
+            new FakeUnitOfWork(new FakeFlightRepository(flights)), _businessTime, new PricingService(new PricingSettings(), clock), clock);
+    }
+
+    [Theory]
+    [InlineData(2, 0)]   // last-minute: 180 * 1.2 = 216 > 200, filtered out
+    [InlineData(10, 1)]  // no demand multiplier: 180 <= 200, kept
+    public async Task Handle_MaxPriceFilter_UsesStartingPriceNotBasePrice(int daysBeforeDeparture, int expectedCount)
+    {
+        var (flight, _) = CreateSampleFlight(totalSeats: 142); // BasePrice 180
+        var handler = CreateHandlerAt(new DateTimeOffset(flight.DepartureTimeUtc, TimeSpan.Zero).AddDays(-daysBeforeDeparture), flight);
+
+        var result = await handler.Handle(
+            new SearchFlightsQuery(DepartureAirportId: 1, ArrivalAirportId: 2, DepartureDate: new DateTime(2026, 11, 10), MaxPrice: 200m),
+            CancellationToken.None);
+
+        Assert.Equal(expectedCount, result.Data!.TotalCount);
+        Assert.Equal(expectedCount, result.Data.Items.Count);
+    }
+
+    private static (Flight Cheaper, Flight Dearer, DateTimeOffset Now) CreateLastMinutePair()
+    {
+        // A: base 170, departs 08:30 UTC, inside the 3-day window  -> starting price 204
+        // B: base 190, departs 18:00 UTC, just outside the window -> starting price 190
+        var (a, _) = CreateSampleFlight(flightId: 1);
+        a.BasePrice = 170m;
+        var (b, _) = CreateSampleFlight(flightId: 2);
+        b.BasePrice = 190m;
+        b.DepartureTimeUtc = new DateTime(2026, 11, 10, 18, 0, 0, DateTimeKind.Utc);
+        b.ArrivalTimeUtc = new DateTime(2026, 11, 10, 21, 0, 0, DateTimeKind.Utc);
+        var now = new DateTimeOffset(b.DepartureTimeUtc, TimeSpan.Zero).AddHours(-73);
+        return (a, b, now);
+    }
+
+    [Fact]
+    public async Task Handle_SortByPrice_OrdersByStartingPrice()
+    {
+        var (a, b, now) = CreateLastMinutePair();
+        var handler = CreateHandlerAt(now, a, b);
+
+        var result = await handler.Handle(
+            new SearchFlightsQuery(DepartureAirportId: 1, ArrivalAirportId: 2, DepartureDate: new DateTime(2026, 11, 10), SortBy: "price", SortDirection: "asc"),
+            CancellationToken.None);
+
+        Assert.Equal([190m, 204m], result.Data!.Items.Select(f => f.StartingPrice!.Value));
+        Assert.Equal([2, 1], result.Data.Items.Select(f => f.Id));
+    }
+
+    [Fact]
+    public async Task Handle_PagesAfterPriceSort_WithTotalCountOfAllMatches()
+    {
+        var (a, b, now) = CreateLastMinutePair();
+        var handler = CreateHandlerAt(now, a, b);
+
+        var result = await handler.Handle(
+            new SearchFlightsQuery(DepartureAirportId: 1, ArrivalAirportId: 2, DepartureDate: new DateTime(2026, 11, 10), SortBy: "price", Page: 2, PageSize: 1),
+            CancellationToken.None);
+
+        Assert.Equal(2, result.Data!.TotalCount);
+        var second = Assert.Single(result.Data.Items);
+        Assert.Equal(1, second.Id);
+        Assert.Equal(204m, second.StartingPrice);
+    }
+
     private sealed class FakeUnitOfWork : IUnitOfWork
     {
         public FakeUnitOfWork(IFlightRepository flightRepo)
@@ -220,22 +315,7 @@ public class SearchFlightsQueryHandlerTests
             _flights = flights.ToList();
         }
 
-        public Task<(IReadOnlyList<FlightDto> Items, int TotalCount)> SearchFlightsAsync(
-            int departureAirportId,
-            int arrivalAirportId,
-            DateTime startUtc,
-            DateTime endUtc,
-            DateTime nowUtc,
-            int passengersCount = 1,
-            decimal? minPrice = null,
-            decimal? maxPrice = null,
-            int? airlineId = null,
-            int? maxStops = null,
-            string? sortBy = null,
-            string? sortDirection = null,
-            int page = 1,
-            int pageSize = 10,
-            CancellationToken cancellationToken = default)
+        public Task<IReadOnlyList<FlightDto>> SearchFlightsAsync(int departureAirportId, int arrivalAirportId, DateTime startUtc, DateTime endUtc, DateTime nowUtc, int passengersCount = 1, int? airlineId = null, int? maxStops = null, CancellationToken cancellationToken = default)
         {
             var query = _flights.Where(f =>
                 f.DepartureAirportId == departureAirportId &&
@@ -243,12 +323,6 @@ public class SearchFlightsQueryHandlerTests
                 f.DepartureTimeUtc >= startUtc &&
                 f.DepartureTimeUtc < endUtc &&
                 f.Status == FlightStatus.Scheduled);
-
-            if (minPrice.HasValue && minPrice.Value >= 0)
-                query = query.Where(f => f.BasePrice >= minPrice.Value);
-
-            if (maxPrice.HasValue && maxPrice.Value > 0)
-                query = query.Where(f => f.BasePrice <= maxPrice.Value);
 
             if (airlineId.HasValue && airlineId.Value > 0)
                 query = query.Where(f => f.AirlineId == airlineId.Value);
@@ -286,7 +360,7 @@ public class SearchFlightsQueryHandlerTests
                 });
             }
 
-            return Task.FromResult<(IReadOnlyList<FlightDto> Items, int TotalCount)>((dtos, dtos.Count));
+            return Task.FromResult<IReadOnlyList<FlightDto>>(dtos);
         }
 
         public Task<Flight?> GetFlightWithDetailsAsync(int flightId, CancellationToken cancellationToken = default)
@@ -330,8 +404,8 @@ public class SearchFlightsQueryHandlerTests
             return Task.FromResult(entity);
         }
 
-                public Task<int> CountAsync(Expression<Func<Flight, bool>>? predicate = null, CancellationToken cancellationToken = default)
-            => Task.FromResult(predicate == null ? _flights.Count : _flights.AsQueryable().Count(predicate));
+        public Task<int> CountAsync(Expression<Func<Flight, bool>>? predicate = null, CancellationToken cancellationToken = default)
+    => Task.FromResult(predicate == null ? _flights.Count : _flights.AsQueryable().Count(predicate));
 
         public Task AddRangeAsync(IEnumerable<Flight> entities, CancellationToken cancellationToken = default)
         {

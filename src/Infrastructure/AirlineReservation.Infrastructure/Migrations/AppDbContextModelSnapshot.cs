@@ -139,6 +139,16 @@ namespace AirlineReservation.Infrastructure.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
+                    b.Property<double>("Latitude")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0.0);
+
+                    b.Property<double>("Longitude")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0.0);
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -215,11 +225,66 @@ namespace AirlineReservation.Infrastructure.Migrations
 
                     b.HasIndex("PnrCode")
                         .IsUnique()
+                        .HasDatabaseName("IX_Bookings_PnrCode")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.HasIndex("UserId");
 
                     b.ToTable("Bookings");
+                });
+
+            modelBuilder.Entity("AirlineReservation.Domain.Entities.ContactMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsRead")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ReadAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("IsRead", "CreatedAt");
+
+                    b.ToTable("ContactMessages");
                 });
 
             modelBuilder.Entity("AirlineReservation.Domain.Entities.Flight", b =>
@@ -282,6 +347,48 @@ namespace AirlineReservation.Infrastructure.Migrations
                     b.HasIndex("DepartureAirportId", "ArrivalAirportId", "DepartureTimeUtc");
 
                     b.ToTable("Flights");
+                });
+
+            modelBuilder.Entity("AirlineReservation.Domain.Entities.FlightSeatBlock", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BlockedBy")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("FlightId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int>("SeatId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SeatId");
+
+                    b.HasIndex("FlightId", "SeatId")
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
+
+                    b.ToTable("FlightSeatBlocks", (string)null);
                 });
 
             modelBuilder.Entity("AirlineReservation.Domain.Entities.Passenger", b =>
@@ -376,6 +483,61 @@ namespace AirlineReservation.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("Payments");
+                });
+
+            modelBuilder.Entity("AirlineReservation.Domain.Entities.Review", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Comment")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FlightNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ModeratedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModeratorNotes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("PassengerName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("Reviews");
                 });
 
             modelBuilder.Entity("AirlineReservation.Domain.Entities.Seat", b =>
@@ -484,6 +646,13 @@ namespace AirlineReservation.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("BaggageOption")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("Standard");
+
                     b.Property<int>("BookingId")
                         .HasColumnType("int");
 
@@ -501,6 +670,13 @@ namespace AirlineReservation.Infrastructure.Migrations
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
+
+                    b.Property<string>("MealOption")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("Standard");
 
                     b.Property<int>("PassengerId")
                         .HasColumnType("int");
@@ -529,10 +705,12 @@ namespace AirlineReservation.Infrastructure.Migrations
 
                     b.HasIndex("TicketNumber")
                         .IsUnique()
+                        .HasDatabaseName("IX_Tickets_TicketNumber")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.HasIndex("FlightId", "SeatId")
                         .IsUnique()
+                        .HasDatabaseName("IX_Tickets_FlightId_SeatId")
                         .HasFilter("[IsDeleted] = 0 AND [IsCancelled] = 0");
 
                     b.ToTable("Tickets");
@@ -799,6 +977,25 @@ namespace AirlineReservation.Infrastructure.Migrations
                     b.Navigation("DepartureAirport");
                 });
 
+            modelBuilder.Entity("AirlineReservation.Domain.Entities.FlightSeatBlock", b =>
+                {
+                    b.HasOne("AirlineReservation.Domain.Entities.Flight", "Flight")
+                        .WithMany("SeatBlocks")
+                        .HasForeignKey("FlightId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AirlineReservation.Domain.Entities.Seat", "Seat")
+                        .WithMany("SeatBlocks")
+                        .HasForeignKey("SeatId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Flight");
+
+                    b.Navigation("Seat");
+                });
+
             modelBuilder.Entity("AirlineReservation.Domain.Entities.Payment", b =>
                 {
                     b.HasOne("AirlineReservation.Domain.Entities.Booking", "Booking")
@@ -962,6 +1159,8 @@ namespace AirlineReservation.Infrastructure.Migrations
 
             modelBuilder.Entity("AirlineReservation.Domain.Entities.Flight", b =>
                 {
+                    b.Navigation("SeatBlocks");
+
                     b.Navigation("Tickets");
                 });
 
@@ -972,6 +1171,8 @@ namespace AirlineReservation.Infrastructure.Migrations
 
             modelBuilder.Entity("AirlineReservation.Domain.Entities.Seat", b =>
                 {
+                    b.Navigation("SeatBlocks");
+
                     b.Navigation("Tickets");
                 });
 #pragma warning restore 612, 618

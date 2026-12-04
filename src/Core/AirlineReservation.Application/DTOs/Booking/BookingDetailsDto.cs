@@ -23,12 +23,17 @@ public class BookingDetailsDto
     public string DepartureAirportCode { get; set; } = string.Empty;
     public string DepartureAirportName { get; set; } = string.Empty;
     public string DepartureCity { get; set; } = string.Empty;
+    public string DepartureTimeZone { get; set; } = string.Empty;
     public string ArrivalAirportCode { get; set; } = string.Empty;
     public string ArrivalAirportName { get; set; } = string.Empty;
     public string ArrivalCity { get; set; } = string.Empty;
+    public string ArrivalTimeZone { get; set; } = string.Empty;
     public DateTime DepartureTimeUtc { get; set; }
     public DateTime ArrivalTimeUtc { get; set; }
     public string FlightStatus { get; set; } = string.Empty;
+
+    /// <summary>Number of stops of the booked flight (0 = non-stop); null when the flight is unknown.</summary>
+    public int? Stops { get; set; }
 
     // Tickets & Passengers
     public IReadOnlyList<BookingTicketDto> Tickets { get; set; } = [];
@@ -50,6 +55,9 @@ public class BookingTicketDto
     public string PassengerLastName { get; set; } = string.Empty;
     public string PassportNumber { get; set; } = string.Empty;
     public DateTime DateOfBirth { get; set; }
+    public string PassengerGender { get; set; } = string.Empty;
+    public string BaggageOption { get; set; } = "Standard";
+    public string MealOption { get; set; } = "Standard";
 }
 
 public class BookingPaymentDto

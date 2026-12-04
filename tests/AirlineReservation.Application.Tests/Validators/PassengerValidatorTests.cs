@@ -104,6 +104,7 @@ public class PassengerValidatorTests
     [Theory]
     [InlineData(" aze123456 ", "AZE123456")]
     [InlineData("  C02345678  ", "C02345678")]
+    [InlineData(" az 123-456 ", "AZ123456")]
     public void Validator_AcceptsPassportWithSurroundingWhitespace_AndNormalizes(string rawPassport, string expectedPassport)
     {
         var dto = new PassengerCreateDto

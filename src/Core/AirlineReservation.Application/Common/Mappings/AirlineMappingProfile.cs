@@ -1,3 +1,4 @@
+using AirlineReservation.Application.Common.Helpers;
 using AirlineReservation.Application.DTOs.Airline;
 using AirlineReservation.Application.DTOs.Airport;
 using AirlineReservation.Application.DTOs.Flight;
@@ -37,7 +38,7 @@ public partial class AirlineMappingProfile
     public partial Passenger ToEntity(PassengerCreateDto dto);
 
     [UserMapping(Default = false)]
-    public static string NormalizePassport(string passport) => passport?.Trim().ToUpperInvariant() ?? string.Empty;
+    public static string NormalizePassport(string passport) => PassportNumberHelper.Normalize(passport);
 }
 #pragma warning restore RMG020
 #pragma warning restore RMG012

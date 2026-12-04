@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Canlı Uçuş İzləmə | SkyReserve</title>
+  <meta data-i18n-page-title="tracking.pageTitle">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="css/tokens.css?v=0.6">
+  <link rel="stylesheet" href="css/base.css?v=0.5">
+  <link rel="stylesheet" href="css/components.css?v=0.6">
+  <link rel="stylesheet" href="css/navbar.css?v=0.9">
+  <link rel="stylesheet" href="css/toast.css?v=0.5">
+  <link rel="stylesheet" href="css/tracking.css?v=0.4">
+
+  <!-- Leaflet.js Interactive Map Engine -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('skyreserve_theme');
+        if (t === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="tracking-page">
+  <!-- Navbar Container -->
+  <div id="navbar-container"></div>
+
+  <!-- Map and Live HUD Container -->
+  <main class="tracking-map-container" aria-label="Canlı uçuş izləmə xəritəsi" data-i18n-aria="tracking.mapAria">
+    <!-- Map Surface -->
+    <div id="tracking-map"></div>
+
+    <!-- Flight Selector Pill (Floating Top-Right) -->
+    <div class="flight-selector-bar">
+      <span aria-hidden="true">✈️</span>
+      <select id="flight-select" class="flight-selector-select" aria-label="İzlənəcək uçuşu seçin" data-i18n-aria="tracking.selectAria">
+        <option value="" data-i18n="tracking.loadingFlights">Uçuşlar yüklənir...</option>
+      </select>
+      <div class="polling-indicator" title="Canlı yenilənmə aktivdir (5 saniyə)" data-i18n-title="tracking.liveTitle">
+        <span class="pulse-dot"></span>
+        <span class="d-none d-sm-inline" data-i18n="tracking.live">Canlı</span>
+      </div>
+    </div>
+
+    <!-- Telemetry HUD Card (Floating Glassmorphism Overlay) -->
+    <aside class="tracking-hud" aria-label="Uçuş telemetriyası" data-i18n-aria="tracking.hudAria">
+      <div class="tracking-hud-header">
+        <div class="flight-badge-pill">
+          <span id="hud-flight-number">—</span>
+          <span style="opacity: 0.6;">•</span>
+          <span id="hud-airline" style="font-weight: 500; font-size: 11px;">—</span>
+        </div>
+        <div id="hud-status" class="tracking-status-badge">—</div>
+      </div>
+
+      <!-- Route Header -->
+      <div class="tracking-route">
+        <div class="route-endpoint">
+          <span class="airport-code" id="hud-dep-code">—</span>
+          <span class="airport-city" id="hud-dep-city"></span>
+        </div>
+        <div class="route-arrow">➔</div>
+        <div class="route-endpoint right">
+          <span class="airport-code" id="hud-arr-code">—</span>
+          <span class="airport-city" id="hud-arr-city"></span>
+        </div>
+      </div>
+
+      <!-- Progress bar -->
+      <div class="flight-progress-bar-wrap" title="Uçuşun tamamlanma faizi" data-i18n-title="tracking.progressTitle">
+        <div class="flight-progress-bar-fill" id="hud-progress-fill" style="width: 0%;"></div>
+      </div>
+
+      <!-- Telemetry Metrics Grid -->
+      <div class="telemetry-grid">
+        <div class="telemetry-card">
+          <div class="telemetry-label" data-i18n="tracking.altitude">Hündürlük</div>
+          <div class="telemetry-value" id="hud-altitude">—</div>
+        </div>
+        <div class="telemetry-card">
+          <div class="telemetry-label" data-i18n="tracking.speed">Sürət</div>
+          <div class="telemetry-value" id="hud-speed">—</div>
+        </div>
+        <div class="telemetry-card">
+          <div class="telemetry-label" data-i18n="tracking.remainingTime">Qalan Vaxt</div>
+          <div class="telemetry-value" id="hud-remaining-time">—</div>
+        </div>
+        <div class="telemetry-card">
+          <div class="telemetry-label" data-i18n="tracking.remainingDistance">Qalan Məsafə</div>
+          <div class="telemetry-value" id="hud-remaining-dist">—</div>
+        </div>
+      </div>
+
+      <!-- Control Actions -->
+      <div class="tracking-actions">
+        <button type="button" class="btn-track-action primary" id="btn-recenter" title="Təyyarənin mövqeyinə fokuslan" data-i18n-title="tracking.recenterTitle">
+          <span>🎯</span> <span data-i18n="tracking.recenter">Fokuslan</span>
+        </button>
+        <button type="button" class="btn-track-action" id="btn-speak-telemetry" title="Statusu səslə oxu" data-i18n-title="tracking.speakTitle">
+          <span>🔊</span> <span data-i18n="tracking.speak">Səslə Oxu</span>
+        </button>
+      </div>
+    </aside>
+  </main>
+
+  <script type="module" src="js/tracking.js?v=0.5"></script>
+</body>
+</html>

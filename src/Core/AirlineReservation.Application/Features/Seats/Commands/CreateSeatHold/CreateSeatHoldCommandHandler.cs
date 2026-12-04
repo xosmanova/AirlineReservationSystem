@@ -86,6 +86,17 @@ public class CreateSeatHoldCommandHandler : IRequestHandler<CreateSeatHoldComman
                 $"The following seat(s) are already occupied: {string.Join(", ", occupiedSeatNumbers)}.");
         }
 
+        var blockedSeatNumbers = request.SeatIds
+            .Where(id => seatMapData.BlockedSeatIds.Contains(id))
+            .Select(id => aircraftSeatsById[id].SeatNumber)
+            .ToList();
+
+        if (blockedSeatNumbers.Count > 0)
+        {
+            throw new ConflictException(
+                $"The following seat(s) are blocked: {string.Join(", ", blockedSeatNumbers)}.");
+        }
+
         var durationMinutes = _holdSettings.Minutes > 0 ? _holdSettings.Minutes : 10;
         var expiresAtUtc = utcNow.AddMinutes(durationMinutes);
 

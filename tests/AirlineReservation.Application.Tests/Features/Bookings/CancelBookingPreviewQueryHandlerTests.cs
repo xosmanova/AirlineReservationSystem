@@ -72,10 +72,10 @@ public class CancelBookingPreviewQueryHandlerTests
     }
 
     [Fact]
-    public async Task Handle_DepartureOver24Hours_Returns100PercentRefundPreview()
+    public async Task Handle_DepartureOver30Days_Returns100PercentRefundPreview()
     {
-        // 48 hours away
-        var departureTime = _timeProvider.GetUtcNow().UtcDateTime.AddHours(48);
+        // 35 days away
+        var departureTime = _timeProvider.GetUtcNow().UtcDateTime.AddDays(35);
         var booking = CreateTestBooking(1, OwnerUserId, BookingStatus.Confirmed, 200.00m, departureTime);
 
         var uow = new FakeUnitOfWork(new FakeBookingRepository(booking));
@@ -95,10 +95,10 @@ public class CancelBookingPreviewQueryHandlerTests
     }
 
     [Fact]
-    public async Task Handle_DepartureWithin24Hours_Returns50PercentRefundPreview()
+    public async Task Handle_DepartureBetween7And14Days_Returns50PercentRefundPreview()
     {
-        // 12 hours away
-        var departureTime = _timeProvider.GetUtcNow().UtcDateTime.AddHours(12);
+        // 10 days away
+        var departureTime = _timeProvider.GetUtcNow().UtcDateTime.AddDays(10);
         var booking = CreateTestBooking(2, OwnerUserId, BookingStatus.Confirmed, 250.00m, departureTime);
 
         var uow = new FakeUnitOfWork(new FakeBookingRepository(booking));
@@ -118,7 +118,7 @@ public class CancelBookingPreviewQueryHandlerTests
     [Fact]
     public async Task Handle_AdminViewingAnotherUserBooking_Succeeds()
     {
-        var departureTime = _timeProvider.GetUtcNow().UtcDateTime.AddHours(30);
+        var departureTime = _timeProvider.GetUtcNow().UtcDateTime.AddDays(35);
         var booking = CreateTestBooking(3, OwnerUserId, BookingStatus.Confirmed, 100.00m, departureTime);
 
         var uow = new FakeUnitOfWork(new FakeBookingRepository(booking));
@@ -134,7 +134,7 @@ public class CancelBookingPreviewQueryHandlerTests
     }
 
     [Fact]
-    public async Task Handle_NonOwnerNonAdmin_ThrowsForbiddenException()
+    public async Task Handle_NonOwnerNonAdmin_ThrowsNotFound_SoTheBookingIdIsNotRevealed()
     {
         var departureTime = _timeProvider.GetUtcNow().UtcDateTime.AddHours(30);
         var booking = CreateTestBooking(4, OwnerUserId, BookingStatus.Confirmed, 100.00m, departureTime);
@@ -145,7 +145,7 @@ public class CancelBookingPreviewQueryHandlerTests
         // Non-owner, non-admin
         var query = new CancelBookingPreviewQuery(4, OtherUserId, IsAdmin: false);
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => handler.Handle(query, CancellationToken.None));
+        await Assert.ThrowsAsync<NotFoundException>(() => handler.Handle(query, CancellationToken.None));
     }
 
     [Fact]

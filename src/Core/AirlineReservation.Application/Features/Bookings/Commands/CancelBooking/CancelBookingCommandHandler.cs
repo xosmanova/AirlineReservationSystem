@@ -1,7 +1,7 @@
 using AirlineReservation.Application.Common.Exceptions;
 using AirlineReservation.Application.Common.Interfaces;
+using AirlineReservation.Application.Common.Helpers;
 using AirlineReservation.Application.Common.Models;
-using AirlineReservation.Application.Common.Services;
 using AirlineReservation.Application.Contracts.Persistence;
 using AirlineReservation.Application.DTOs.Booking;
 using AirlineReservation.Domain.Enums;
@@ -25,14 +25,15 @@ public class CancelBookingCommandHandler : IRequestHandler<CancelBookingCommand,
     public CancelBookingCommandHandler(
         IUnitOfWork unitOfWork,
         ICancellationPolicyService cancellationPolicyService,
-        TimeProvider? timeProvider = null,
-        IPaymentGateway? paymentGateway = null,
+        TimeProvider timeProvider,
+        IPaymentGateway paymentGateway,
         ILogger<CancelBookingCommandHandler>? logger = null)
     {
         _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         _cancellationPolicyService = cancellationPolicyService ?? throw new ArgumentNullException(nameof(cancellationPolicyService));
-        _timeProvider = timeProvider ?? TimeProvider.System;
-        _paymentGateway = paymentGateway ?? new StubPaymentGateway();
+        _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
+        // No silent fallback: a missing gateway must fail at startup, not pretend refunds succeeded
+        _paymentGateway = paymentGateway ?? throw new ArgumentNullException(nameof(paymentGateway));
         _logger = logger;
     }
 
@@ -40,21 +41,16 @@ public class CancelBookingCommandHandler : IRequestHandler<CancelBookingCommand,
         CancelBookingCommand request,
         CancellationToken cancellationToken)
     {
-        var booking = await _unitOfWork.Bookings.GetByIdWithDetailsAsync(request.BookingId, trackChanges: true, cancellationToken);
-        if (booking == null)
-        {
-            throw new NotFoundException($"Booking with ID {request.BookingId} was not found.");
-        }
-
-        // Ownership verification: non-admin users can only cancel their own bookings
-        if (!request.IsAdmin && booking.UserId != request.UserId)
-        {
-            throw new ForbiddenException("You do not have permission to cancel this booking.");
-        }
+        // Owner or admin only; someone else's booking is reported as not found
+        var booking = BookingAccessGuard.EnsureCanAccess(
+            await _unitOfWork.Bookings.GetByIdWithDetailsAsync(request.BookingId, trackChanges: true, cancellationToken),
+            request.BookingId,
+            request.UserId,
+            request.IsAdmin);
 
         if (booking.Status == BookingStatus.Cancelled)
         {
-            throw new ConflictException("Booking is already cancelled.");
+            throw new ConflictException("Booking is already cancelled.") { Code = ApiCodes.BookingAlreadyCancelled };
         }
 
         var flight = booking.Tickets.FirstOrDefault()?.Flight;
@@ -68,7 +64,7 @@ public class CancelBookingCommandHandler : IRequestHandler<CancelBookingCommand,
 
         if (!calculation.CanCancel)
         {
-            throw new BadRequestException(calculation.Reason ?? "Booking cannot be cancelled.");
+            throw new BadRequestException(calculation.Reason ?? "Booking cannot be cancelled.") { Code = calculation.ReasonCode };
         }
 
         await _unitOfWork.BeginTransactionAsync(cancellationToken);
@@ -83,7 +79,7 @@ public class CancelBookingCommandHandler : IRequestHandler<CancelBookingCommand,
             if (affected == 0)
             {
                 await _unitOfWork.RollbackTransactionAsync(cancellationToken);
-                throw new ConflictException("Booking is already cancelled.");
+                throw new ConflictException("Booking is already cancelled.") { Code = ApiCodes.BookingAlreadyCancelled };
             }
 
             booking.Status = BookingStatus.Cancelled;

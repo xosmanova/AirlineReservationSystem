@@ -15,7 +15,14 @@ public sealed record FlightSeatMapData(
     DateTime DepartureTimeUtc,
     FlightStatus Status,
     IReadOnlyList<SeatMapSeatItem> Seats,
-    IReadOnlySet<int> OccupiedSeatIds);
+    IReadOnlySet<int> OccupiedSeatIds,
+    IReadOnlySet<int>? BlockedSeatIds = null,
+    IReadOnlyDictionary<int, string>? OccupiedSeatPassengerTypes = null,
+    DateTime? ArrivalTimeUtc = null)
+{
+    public IReadOnlySet<int> BlockedSeatIds { get; init; } = BlockedSeatIds ?? new HashSet<int>();
+    public IReadOnlyDictionary<int, string> OccupiedSeatPassengerTypes { get; init; } = OccupiedSeatPassengerTypes ?? new Dictionary<int, string>();
+}
 
 /// <summary>
 /// Projected seat row attributes used to construct SeatDto instances.

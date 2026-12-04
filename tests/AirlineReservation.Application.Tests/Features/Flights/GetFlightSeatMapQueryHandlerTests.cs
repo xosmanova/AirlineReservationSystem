@@ -53,9 +53,10 @@ public class GetFlightSeatMapQueryHandlerTests
             Status = FlightStatus.Scheduled
         };
 
-        // Seat 102 is booked with Confirmed booking
+        // Seat 102 is booked with Confirmed booking and male passenger
+        var passenger = new Passenger { Id = 1, FirstName = "Ali", LastName = "Aliyev", Gender = "Male" };
         var booking = new Booking { Id = 1, UserId = Guid.NewGuid(), PnrCode = "ABC123", Status = BookingStatus.Confirmed, IsDeleted = false };
-        flight.Tickets.Add(new Ticket { Id = 1, FlightId = flightId, SeatId = 102, IsCancelled = false, IsDeleted = false, Booking = booking });
+        flight.Tickets.Add(new Ticket { Id = 1, FlightId = flightId, SeatId = 102, IsCancelled = false, IsDeleted = false, Booking = booking, Passenger = passenger });
 
         return flight;
     }
@@ -86,11 +87,13 @@ public class GetFlightSeatMapQueryHandlerTests
         Assert.Equal(SeatStatus.Available, seat1A.Status);
         Assert.False(seat1A.HeldByMe);
         Assert.Equal(200.00m, seat1A.Price);
+        Assert.Null(seat1A.OccupantType);
 
-        // Check seat 1C (occupied)
+        // Check seat 1C (occupied with Male occupant)
         var seat1C = result.Data.Rows[0].Seats.First(s => s.SeatNumber == "1C");
         Assert.Equal(SeatStatus.Occupied, seat1C.Status);
         Assert.False(seat1C.HeldByMe);
+        Assert.Equal("Male", seat1C.OccupantType);
 
         // Contract assertions: SvgMap and FlightSeatDto/IsOccupied must be absent
         Assert.Null(typeof(AirlineReservation.Application.DTOs.Seat.SeatMapDto).GetProperty("SvgMap"));
@@ -198,6 +201,12 @@ public class GetFlightSeatMapQueryHandlerTests
                 .Select(t => t.SeatId)
                 .ToHashSet();
 
+            // Like FlightRepository: only seats with a known passenger type get one
+            var occupiedTypes = _flight.Tickets
+                .Where(TicketSpecifications.IsActiveCompiled)
+                .Where(t => t.Passenger != null && !string.IsNullOrEmpty(t.Passenger.Gender))
+                .ToDictionary(t => t.SeatId, t => t.Passenger!.Gender);
+
             return Task.FromResult<FlightSeatMapData?>(new FlightSeatMapData(
                 _flight.Id,
                 _flight.FlightNumber,
@@ -208,11 +217,12 @@ public class GetFlightSeatMapQueryHandlerTests
                 _flight.DepartureTimeUtc,
                 _flight.Status,
                 seats,
-                occupied));
+                occupied,
+                OccupiedSeatPassengerTypes: occupiedTypes));
         }
 
-        public Task<(IReadOnlyList<FlightDto> Items, int TotalCount)> SearchFlightsAsync(int d, int a, DateTime st, DateTime en, DateTime now, int pc = 1, decimal? minP = null, decimal? maxP = null, int? al = null, int? stp = null, string? sb = null, string? sd = null, int p = 1, int ps = 10, CancellationToken ct = default)
-            => Task.FromResult<(IReadOnlyList<FlightDto> Items, int TotalCount)>(([], 0));
+        public Task<IReadOnlyList<FlightDto>> SearchFlightsAsync(int departureAirportId, int arrivalAirportId, DateTime startUtc, DateTime endUtc, DateTime nowUtc, int passengersCount = 1, int? airlineId = null, int? maxStops = null, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<FlightDto>>([]);
 
         public Task<IReadOnlyList<Flight>> GetUpcomingFlightsAsync(int count = 10, CancellationToken ct = default)
             => Task.FromResult<IReadOnlyList<Flight>>([]);
@@ -264,4 +274,19 @@ public class GetFlightSeatMapQueryHandlerTests
     }
 
     #endregion
+
+    [Fact]
+    public async Task Handle_OccupiedSeatWithoutPassengerType_HasNoOccupantType()
+    {
+        // Seat 102 is occupied, but its passenger has no gender: no invented type (102 % 3 used to give "Child")
+        var flight = CreateFlightWithSeats(1);
+        flight.Tickets.Single(t => t.SeatId == 102).Passenger!.Gender = string.Empty;
+        var handler = new GetFlightSeatMapQueryHandler(new FakeUnitOfWork(new FakeFlightRepository(flight)), CreatePricingService());
+
+        var result = await handler.Handle(new GetFlightSeatMapQuery(1), CancellationToken.None);
+
+        var seat1C = result.Data!.Rows[0].Seats.First(s => s.SeatNumber == "1C");
+        Assert.Equal(SeatStatus.Occupied, seat1C.Status);
+        Assert.Null(seat1C.OccupantType);
+    }
 }

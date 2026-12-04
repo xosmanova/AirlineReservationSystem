@@ -84,13 +84,13 @@ public class CancelBookingCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_DepartureOver24Hours_CancelsBookingWithFullRefund_AndUpdatesTicketsAndPayment()
+    public async Task Handle_DepartureOver30Days_CancelsBookingWithFullRefund_AndUpdatesTicketsAndPayment()
     {
-        var departureTime = _timeProvider.GetUtcNow().UtcDateTime.AddHours(48);
+        var departureTime = _timeProvider.GetUtcNow().UtcDateTime.AddDays(35);
         var booking = CreateTestBooking(1, OwnerUserId, BookingStatus.Confirmed, 200.00m, departureTime);
 
         var uow = new FakeTransactionalUnitOfWork(new FakeBookingRepository(booking));
-        var handler = new CancelBookingCommandHandler(uow, _policyService, _timeProvider);
+        var handler = new CancelBookingCommandHandler(uow, _policyService, _timeProvider, new StubPaymentGateway());
 
         var command = new CancelBookingCommand(1, OwnerUserId, IsAdmin: false);
         var result = await handler.Handle(command, CancellationToken.None);
@@ -115,13 +115,13 @@ public class CancelBookingCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_DepartureWithin24Hours_CancelsBookingWith50PercentRefund()
+    public async Task Handle_DepartureBetween7And14Days_CancelsBookingWith50PercentRefund()
     {
-        var departureTime = _timeProvider.GetUtcNow().UtcDateTime.AddHours(10);
+        var departureTime = _timeProvider.GetUtcNow().UtcDateTime.AddDays(10);
         var booking = CreateTestBooking(2, OwnerUserId, BookingStatus.Confirmed, 300.00m, departureTime);
 
         var uow = new FakeTransactionalUnitOfWork(new FakeBookingRepository(booking));
-        var handler = new CancelBookingCommandHandler(uow, _policyService, _timeProvider);
+        var handler = new CancelBookingCommandHandler(uow, _policyService, _timeProvider, new StubPaymentGateway());
 
         var command = new CancelBookingCommand(2, OwnerUserId, IsAdmin: false);
         var result = await handler.Handle(command, CancellationToken.None);
@@ -139,11 +139,11 @@ public class CancelBookingCommandHandlerTests
     [Fact]
     public async Task Handle_AdminCancellingAnotherUserBooking_Succeeds()
     {
-        var departureTime = _timeProvider.GetUtcNow().UtcDateTime.AddHours(30);
+        var departureTime = _timeProvider.GetUtcNow().UtcDateTime.AddDays(35);
         var booking = CreateTestBooking(3, OwnerUserId, BookingStatus.Confirmed, 120.00m, departureTime);
 
         var uow = new FakeTransactionalUnitOfWork(new FakeBookingRepository(booking));
-        var handler = new CancelBookingCommandHandler(uow, _policyService, _timeProvider);
+        var handler = new CancelBookingCommandHandler(uow, _policyService, _timeProvider, new StubPaymentGateway());
 
         var command = new CancelBookingCommand(3, OtherUserId, IsAdmin: true);
         var result = await handler.Handle(command, CancellationToken.None);
@@ -155,17 +155,17 @@ public class CancelBookingCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_NonOwnerNonAdmin_ThrowsForbiddenException()
+    public async Task Handle_NonOwnerNonAdmin_ThrowsNotFound_SoTheBookingIdIsNotRevealed()
     {
         var departureTime = _timeProvider.GetUtcNow().UtcDateTime.AddHours(30);
         var booking = CreateTestBooking(4, OwnerUserId, BookingStatus.Confirmed, 120.00m, departureTime);
 
         var uow = new FakeTransactionalUnitOfWork(new FakeBookingRepository(booking));
-        var handler = new CancelBookingCommandHandler(uow, _policyService, _timeProvider);
+        var handler = new CancelBookingCommandHandler(uow, _policyService, _timeProvider, new StubPaymentGateway());
 
         var command = new CancelBookingCommand(4, OtherUserId, IsAdmin: false);
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => handler.Handle(command, CancellationToken.None));
+        await Assert.ThrowsAsync<NotFoundException>(() => handler.Handle(command, CancellationToken.None));
         Assert.False(uow.TransactionCommitted);
     }
 
@@ -173,7 +173,7 @@ public class CancelBookingCommandHandlerTests
     public async Task Handle_BookingNotFound_ThrowsNotFoundException()
     {
         var uow = new FakeTransactionalUnitOfWork(new FakeBookingRepository(null));
-        var handler = new CancelBookingCommandHandler(uow, _policyService, _timeProvider);
+        var handler = new CancelBookingCommandHandler(uow, _policyService, _timeProvider, new StubPaymentGateway());
 
         var command = new CancelBookingCommand(999, OwnerUserId, IsAdmin: false);
 
@@ -187,7 +187,7 @@ public class CancelBookingCommandHandlerTests
         var booking = CreateTestBooking(5, OwnerUserId, BookingStatus.Cancelled, 120.00m, departureTime);
 
         var uow = new FakeTransactionalUnitOfWork(new FakeBookingRepository(booking));
-        var handler = new CancelBookingCommandHandler(uow, _policyService, _timeProvider);
+        var handler = new CancelBookingCommandHandler(uow, _policyService, _timeProvider, new StubPaymentGateway());
 
         var command = new CancelBookingCommand(5, OwnerUserId, IsAdmin: false);
 
@@ -203,7 +203,7 @@ public class CancelBookingCommandHandlerTests
         var booking = CreateTestBooking(6, OwnerUserId, BookingStatus.Confirmed, 120.00m, departureTime);
 
         var uow = new FakeTransactionalUnitOfWork(new FakeBookingRepository(booking));
-        var handler = new CancelBookingCommandHandler(uow, _policyService, _timeProvider);
+        var handler = new CancelBookingCommandHandler(uow, _policyService, _timeProvider, new StubPaymentGateway());
 
         var command = new CancelBookingCommand(6, OwnerUserId, IsAdmin: false);
 
@@ -222,7 +222,7 @@ public class CancelBookingCommandHandlerTests
         {
             ThrowOnSaveChanges = true
         };
-        var handler = new CancelBookingCommandHandler(uow, _policyService, _timeProvider);
+        var handler = new CancelBookingCommandHandler(uow, _policyService, _timeProvider, new StubPaymentGateway());
 
         var command = new CancelBookingCommand(7, OwnerUserId, IsAdmin: false);
 

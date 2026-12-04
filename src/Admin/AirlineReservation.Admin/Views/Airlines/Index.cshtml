@@ -1,0 +1,108 @@
+@model AirlinesIndexViewModel
+@{
+    ViewData["Title"] = "Aviaşirkətlər";
+}
+
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold text-dark mb-1">Aviaşirkətlərin İdarə Edilməsi</h1>
+        <p class="text-secondary small mb-0">Uçuş cədvəlinə xidmət edən daşıyıcı aviaşirkətlərin kataloqu.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary fw-bold px-3 py-2 shadow-sm d-flex align-items-center gap-2">
+        <span>+</span> Yeni Aviaşirkət Əlavə Et
+    </a>
+</div>
+
+<!-- Search Bar & Filters -->
+<div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-white">
+    <form method="get" asp-action="Index" class="row g-2 align-items-center">
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="input-group">
+                <span class="input-group-text bg-light border-end-0">🔍</span>
+                <input type="text" name="search" value="@Model.Search" class="form-control border-start-0" placeholder="Ad və ya IATA kodu ilə axtarın..." aria-label="Axtarış" />
+            </div>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-outline-primary px-3 fw-semibold">Axtar</button>
+            @if (!string.IsNullOrWhiteSpace(Model.Search))
+            {
+                <a asp-action="Index" class="btn btn-link text-secondary text-decoration-none ms-1">Təmizlə</a>
+            }
+        </div>
+    </form>
+</div>
+
+<!-- Table Card -->
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
+    <div class="table-responsive">
+        <table class="table admin-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th style="width: 80px;">Loqo</th>
+                    <th style="width: 140px;">IATA Kodu</th>
+                    <th>Aviaşirkətin Adı</th>
+                    <th style="width: 180px;" class="text-end">Əməliyyatlar</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Airlines.Count == 0)
+                {
+                    <tr>
+                        <td colspan="4" class="text-center py-5 text-muted">
+                            <div class="fs-1 mb-2">🛫</div>
+                            <div class="fw-semibold">Heç bir aviaşirkət tapılmadı.</div>
+                            <div class="small">Axtarış meyarlarını dəyişin və ya yeni aviaşirkət əlavə edin.</div>
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var airline in Model.Airlines)
+                    {
+                        <tr>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(airline.LogoUrl))
+                                {
+                                    <img src="@airline.LogoUrl" alt="@airline.Name" class="rounded border" style="width: 40px; height: 40px; object-fit: contain; padding: 2px;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                                    <div class="rounded bg-light text-primary fw-bold align-items-center justify-content-center border" style="width: 40px; height: 40px; display: none;">
+                                        @airline.Code
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="rounded bg-primary-subtle text-primary fw-bold d-flex align-items-center justify-content-center border" style="width: 40px; height: 40px; font-size: 13px;">
+                                        @airline.Code
+                                    </div>
+                                }
+                            </td>
+                            <td>
+                                <span class="badge bg-dark-subtle text-dark border px-2 py-1 font-monospace fw-bold fs-6">
+                                    @airline.Code
+                                </span>
+                            </td>
+                            <td>
+                                <div class="fw-bold text-dark">@airline.Name</div>
+                                <div class="text-muted small">ID: #@airline.Id</div>
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-2">
+                                    <a asp-action="Edit" asp-route-id="@airline.Id" class="btn btn-sm btn-outline-secondary px-2 py-1">
+                                        ✏️ Redaktə
+                                    </a>
+                                    <form asp-action="Delete" asp-route-id="@airline.Id" method="post" onsubmit="return confirm('@airline.Name (@airline.Code) aviaşirkətini silmək istədiyinizdən əminsiniz?');" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger px-2 py-1">
+                                            🗑️ Sil
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<partial name="_PaginationPartial" model="Model.Pagination" />

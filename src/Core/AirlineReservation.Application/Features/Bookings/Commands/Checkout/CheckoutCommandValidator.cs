@@ -1,5 +1,8 @@
 using System.Text.RegularExpressions;
+using AirlineReservation.Application.Common.Constants;
+using AirlineReservation.Application.Common.Helpers;
 using AirlineReservation.Application.Common.Interfaces;
+using AirlineReservation.Application.DTOs.Booking;
 using AirlineReservation.Application.DTOs.Passenger;
 using AirlineReservation.Application.Validators;
 using FluentValidation;
@@ -39,14 +42,16 @@ public class CheckoutCommandValidator : AbstractValidator<CheckoutCommand>
                 var seatIds = passengers.Select(p => p.SeatId).ToList();
                 return seatIds.Distinct().Count() == seatIds.Count;
             })
-            .WithMessage("Each passenger must have a unique seat. Duplicate seat selection is not allowed.");
+            .WithMessage("Each passenger must have a unique seat. Duplicate seat selection is not allowed.")
+            .Must(HasUniqueNormalizedPassports)
+            .WithMessage("Eyni şəxsiyyət vəsiqəsi ilə bir rezervasiyada birdən çox yer seçilə bilməz.");
 
         // Reuse PassengerValidator for every passenger to ensure identical name, passport, DOB, and seat rules
         RuleForEach(x => x.Passengers).Custom((passenger, context) =>
         {
             if (passenger == null)
             {
-                context.AddFailure("Passengers", "Passenger details cannot be null.");
+                context.AddFailure("Passenger details cannot be null.");
                 return;
             }
 
@@ -64,11 +69,26 @@ public class CheckoutCommandValidator : AbstractValidator<CheckoutCommand>
             var passengerResult = _passengerValidator.Validate(passengerDto);
             if (!passengerResult.IsValid)
             {
-                var index = context.InstanceToValidate.Passengers?.IndexOf(passenger) ?? 0;
                 foreach (var error in passengerResult.Errors)
                 {
-                    context.AddFailure($"Passengers[{index}].{error.PropertyName}", error.ErrorMessage);
+                    // RuleForEach already prefixes "Passengers[i]."; adding it here doubled the path
+                    context.AddFailure(error.PropertyName, error.ErrorMessage);
                 }
+            }
+
+            // Only priced options are accepted (case-insensitive); rejected here, before any payment
+            if (AncillaryPricing.NormalizeBaggageOption(passenger.BaggageOption) == null)
+            {
+                context.AddFailure(
+                    nameof(CheckoutPassengerDto.BaggageOption), // RuleForEach adds the "Passengers[i]." prefix
+                    $"Unknown baggage option. Allowed: {string.Join(", ", AncillaryPricing.OrderedBaggageOptions)}.");
+            }
+
+            if (AncillaryPricing.NormalizeMealOption(passenger.MealOption) == null)
+            {
+                context.AddFailure(
+                    nameof(CheckoutPassengerDto.MealOption),
+                    $"Unknown meal option. Allowed: {string.Join(", ", AncillaryPricing.OrderedMealOptions)}.");
             }
         });
 
@@ -134,6 +154,25 @@ public class CheckoutCommandValidator : AbstractValidator<CheckoutCommand>
             RuleFor(x => x.ExpectedTotalAmount!.Value)
                 .GreaterThan(0).WithMessage("Expected total amount must be greater than zero.");
         });
+    }
+
+    private static bool HasUniqueNormalizedPassports(IList<CheckoutPassengerDto> passengers)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var passenger in passengers)
+        {
+            if (passenger == null) continue;
+
+            var normalized = PassportNumberHelper.Normalize(passenger.PassportNumber);
+            if (string.IsNullOrEmpty(normalized)) continue;
+
+            if (!seen.Add(normalized))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static bool IsExpiryValid(string expiry, IBusinessTime businessTime)

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using AirlineReservation.Application.Common.Helpers;
 using AirlineReservation.Application.Common.Interfaces;
 using AirlineReservation.Application.DTOs.Passenger;
 using FluentValidation;
@@ -36,7 +37,7 @@ public class PassengerValidator : AbstractValidator<PassengerCreateDto>
             .Cascade(CascadeMode.Stop)
             .NotEmpty().WithMessage("Passport number is required.")
             .MaximumLength(30).WithMessage("Passport number cannot exceed 30 characters.")
-            .Must(p => !string.IsNullOrWhiteSpace(p) && PassportRegex.IsMatch(p.Trim()))
+            .Must(p => !string.IsNullOrWhiteSpace(p) && PassportRegex.IsMatch(PassportNumberHelper.Normalize(p)))
             .WithMessage("Passport number must be 6 to 12 alphanumeric characters.");
 
         RuleFor(x => x.Email)

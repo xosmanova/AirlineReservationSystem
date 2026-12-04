@@ -1,0 +1,253 @@
+@using System.Text.Json
+@using Microsoft.AspNetCore.Hosting
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject IWebHostEnvironment HostEnvironment
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Admin Giriş | SkyReserve";
+    Layout = null; // Independent clean centered login page
+}
+
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('skyreserve_admin_theme') === 'dark' ? 'dark' : 'light';
+                document.documentElement.setAttribute('data-theme', t);
+                document.documentElement.setAttribute('data-bs-theme', t);
+            } catch (e) { }
+        })();
+    </script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+    <style>
+        body {
+            background: linear-gradient(135deg, #0a2540 0%, #0f172a 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: system-ui, -apple-system, sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+        .login-card {
+            width: 100%;
+            max-width: 440px;
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 40px 36px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+        .brand-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #ebf3ff;
+            color: #0052cc;
+            font-weight: 700;
+            font-size: 13px;
+            padding: 6px 14px;
+            border-radius: 9999px;
+            margin-bottom: 16px;
+        }
+        .login-title {
+            font-size: 24px;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 6px;
+        }
+        .login-subtitle {
+            font-size: 14px;
+            color: #64748b;
+            margin-bottom: 28px;
+        }
+        .form-label {
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 6px;
+        }
+        .form-control {
+            border-radius: 10px;
+            padding: 11px 14px;
+            font-size: 14.5px;
+            border: 1px solid #cbd5e1;
+        }
+        .form-control:focus {
+            border-color: #0052cc;
+            box-shadow: 0 0 0 3px rgba(0, 82, 204, 0.18);
+        }
+        .btn-primary-admin {
+            width: 100%;
+            background: #0052cc;
+            border: none;
+            border-radius: 10px;
+            padding: 12px;
+            font-size: 15px;
+            font-weight: 700;
+            color: #ffffff;
+            transition: all 0.2s ease;
+        }
+        .btn-primary-admin:hover {
+            background: #0747a6;
+            transform: translateY(-1px);
+        }
+        .demo-credential-box {
+            margin-top: 24px;
+            padding: 14px 16px;
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 10px;
+            font-size: 12.5px;
+            color: #475569;
+        }
+        .login-theme-toggle {
+            position: fixed;
+            top: 18px;
+            right: 20px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: #ffffff;
+            border-radius: 9999px;
+            padding: 6px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .login-theme-toggle:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        html[data-theme="dark"] body {
+            background: linear-gradient(135deg, #03060a 0%, #090d16 100%);
+        }
+        html[data-theme="dark"] .login-card {
+            background: #111827;
+            border: 1px solid #1f293d;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.65);
+        }
+        html[data-theme="dark"] .brand-badge {
+            background: #13233f;
+            color: #60a5fa;
+        }
+        html[data-theme="dark"] .login-title {
+            color: #f8fafc;
+        }
+        html[data-theme="dark"] .login-subtitle {
+            color: #94a3b8;
+        }
+        html[data-theme="dark"] .form-label {
+            color: #cbd5e1;
+        }
+        html[data-theme="dark"] .form-control {
+            background-color: #0f172a;
+            border-color: #334155;
+            color: #f8fafc;
+        }
+        html[data-theme="dark"] .demo-credential-box {
+            background: #0d1424;
+            border-color: #334155;
+            color: #cbd5e1;
+        }
+    </style>
+</head>
+<body>
+    <button type="button" class="login-theme-toggle" data-admin-theme-toggle aria-pressed="false" title="Qara temaya keçid">
+        <span class="theme-toggle-icon" aria-hidden="true">🌙</span>
+        <span class="theme-toggle-label">Qara rejim</span>
+    </button>
+    <div class="login-card">
+        <div class="text-center">
+            <span class="brand-badge">✈️ SkyReserve Aviasiya</span>
+            <h1 class="login-title">İdarəetmə Paneli</h1>
+            <p class="login-subtitle">Reysləri və rezervasiyaları idarə etmək üçün daxil olun</p>
+        </div>
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success py-2 px-3 mb-3 small" role="alert">
+                @TempData["Success"]
+            </div>
+        }
+
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 px-3 mb-3 small" role="alert"></div>
+
+        <form asp-action="Login" method="post" novalidate>
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="ReturnUrl" />
+
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label">E-poçt ünvanı</label>
+                <input asp-for="Email" class="form-control" placeholder="admin@airline.test" autocomplete="email" autofocus />
+                <span asp-validation-for="Email" class="text-danger small mt-1 d-block"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Password" class="form-label">Şifrə</label>
+                <input asp-for="Password" class="form-control" placeholder="••••••••" autocomplete="current-password" />
+                <span asp-validation-for="Password" class="text-danger small mt-1 d-block"></span>
+            </div>
+
+            <div class="form-check mb-4">
+                <input asp-for="RememberMe" class="form-check-input" />
+                <label asp-for="RememberMe" class="form-check-label text-secondary small">Məni xatırla</label>
+            </div>
+
+            <button type="submit" class="btn btn-primary-admin">
+                Daxil Ol ➔
+            </button>
+        </form>
+
+        @{
+            var isDev = HostEnvironment.IsDevelopment();
+            var demoEmail = isDev ? (Configuration["Seed:AdminEmail"] ?? string.Empty).Trim() : string.Empty;
+            if (isDev && string.IsNullOrWhiteSpace(demoEmail))
+            {
+                demoEmail = "admin@airline.test";
+            }
+            var demoPassword = isDev ? Configuration["Seed:AdminPassword"] : null;
+            var hasDemoCredentials = isDev && !string.IsNullOrWhiteSpace(demoPassword);
+        }
+
+        @if (isDev)
+        {
+            <div class="demo-credential-box">
+                @if (hasDemoCredentials)
+                {
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="fw-bold">🔐 Demo Admin Girişi:</span>
+                        <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 11px;" onclick="fillDemoCredentials()">⚡ Avtomatik Doldur</button>
+                    </div>
+                    <div><strong>E-poçt:</strong> <span id="demo-email">@demoEmail</span></div>
+                    <div><strong>Şifrə:</strong> <span id="demo-password" class="text-muted">user-secrets (Seed:AdminPassword)</span></div>
+                }
+                else
+                {
+                    <div class="fw-bold mb-1">🔐 Demo Admin Girişi (Development):</div>
+                    <div class="text-muted">Avtomatik doldurma üçün Admin layihəsində <code>Seed:AdminPassword</code> user-secret təyin edin.</div>
+                }
+            </div>
+        }
+    </div>
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @if (hasDemoCredentials)
+    {
+        <script>
+            function fillDemoCredentials() {
+                document.getElementById('Email').value = @Html.Raw(JsonSerializer.Serialize(demoEmail));
+                document.getElementById('Password').value = @Html.Raw(JsonSerializer.Serialize(demoPassword));
+            }
+        </script>
+    }
+</body>
+</html>

@@ -6,6 +6,7 @@ using AirlineReservation.API.Middlewares;
 using AirlineReservation.Application.Common.Helpers;
 using AirlineReservation.Application.Extensions;
 using AirlineReservation.Infrastructure.Context;
+using AirlineReservation.Infrastructure.Data;
 using AirlineReservation.Infrastructure.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -20,8 +21,11 @@ TimeZoneHelper.GetRequiredTimeZone(configuredTimeZone);
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
-        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
-    });
+        // Enums only by name: a number such as "status": 99 is rejected instead of being stored as "99"
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
+    })
+    // Model binding errors (bad JSON, wrong types) use the same ApiResponse shape as validation errors
+    .AddApiResponseModelValidation();
 
 // Configure CORS for Client Web App
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
@@ -31,9 +35,18 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowClient", policy =>
     {
-        policy.WithOrigins(allowedOrigins)
-              .SetIsOriginAllowed(origin => new Uri(origin).Host == "localhost")
-              .AllowAnyHeader()
+        if (builder.Environment.IsDevelopment())
+        {
+            policy.SetIsOriginAllowed(origin =>
+                Uri.TryCreate(origin, UriKind.Absolute, out var uri) &&
+                (uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || uri.Host == "127.0.0.1"));
+        }
+        else
+        {
+            policy.WithOrigins(allowedOrigins);
+        }
+
+        policy.AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials();
     });
@@ -84,6 +97,11 @@ if (app.Environment.IsDevelopment())
 
         Console.WriteLine("Seeding identity roles and admin user...");
         await AppDbContextSeed.SeedIdentityAsync(scope.ServiceProvider, app.Configuration, app.Logger);
+
+        Console.WriteLine("Seeding demo data for dashboard charts...");
+        await DemoDataSeeder.SeedDemoBookingsAsync(dbContext, app.Logger, scope.ServiceProvider, app.Configuration);
+        await DemoDataSeeder.SeedLiveTrackingDemoFlightAsync(dbContext, app.Logger);
+
         Console.WriteLine("Database migrated and seeded successfully!");
     }
     catch (Exception ex)
@@ -105,9 +123,10 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("AllowClient");
-app.UseRateLimiter();
 
+// The rate limiter runs after authentication so per-user policies (holds, reviews) can read the user id
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();

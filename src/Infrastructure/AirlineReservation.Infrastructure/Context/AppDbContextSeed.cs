@@ -1,3 +1,4 @@
+using AirlineReservation.Application.Common.Helpers;
 using System.Diagnostics;
 using AirlineReservation.Application.Common.Generators;
 using AirlineReservation.Domain.Entities;
@@ -59,13 +60,13 @@ public static class AppDbContextSeed
         {
             var airports = new List<Airport>
             {
-                new() { IataCode = "GYD", Name = "Heydar Aliyev International Airport", City = "Baku", Country = "Azerbaijan", TimeZone = "UTC+4", Aliases = "Baku,Bakı,Baki,Баку" },
-                new() { IataCode = "IST", Name = "Istanbul Airport", City = "Istanbul", Country = "Turkey", TimeZone = "UTC+3", Aliases = "Istanbul,İstanbul,Istanbul Airport,Стамбул" },
-                new() { IataCode = "SAW", Name = "Sabiha Gokcen International Airport", City = "Istanbul", Country = "Turkey", TimeZone = "UTC+3", Aliases = "Istanbul,İstanbul,Sabiha Gökçen,Sabiha Gokcen,Стамбул" },
-                new() { IataCode = "DXB", Name = "Dubai International Airport", City = "Dubai", Country = "United Arab Emirates", TimeZone = "UTC+4", Aliases = "Dubai,Dubay,Дубай" },
-                new() { IataCode = "JFK", Name = "John F. Kennedy International Airport", City = "New York", Country = "United States", TimeZone = "UTC-5", Aliases = "New York,Nyu-York,Нью-Йорк" },
-                new() { IataCode = "LHR", Name = "Heathrow Airport", City = "London", Country = "United Kingdom", TimeZone = "UTC+0", Aliases = "London,Londan,Лондон" },
-                new() { IataCode = "FRA", Name = "Frankfurt Airport", City = "Frankfurt", Country = "Germany", TimeZone = "UTC+1", Aliases = "Frankfurt,Франкфурт" }
+                new() { IataCode = "GYD", Name = "Heydar Aliyev International Airport", City = "Baku", Country = "Azerbaijan", TimeZone = "UTC+4", Aliases = "Baku,Bakı,Baki,Баку", Latitude = 40.4675, Longitude = 50.0467 },
+                new() { IataCode = "IST", Name = "Istanbul Airport", City = "Istanbul", Country = "Turkey", TimeZone = "UTC+3", Aliases = "Istanbul,İstanbul,Istanbul Airport,Стамбул", Latitude = 41.2753, Longitude = 28.7519 },
+                new() { IataCode = "SAW", Name = "Sabiha Gokcen International Airport", City = "Istanbul", Country = "Turkey", TimeZone = "UTC+3", Aliases = "Istanbul,İstanbul,Sabiha Gökçen,Sabiha Gokcen,Стамбул", Latitude = 40.8986, Longitude = 29.3092 },
+                new() { IataCode = "DXB", Name = "Dubai International Airport", City = "Dubai", Country = "United Arab Emirates", TimeZone = "UTC+4", Aliases = "Dubai,Dubay,Дубай", Latitude = 25.2532, Longitude = 55.3657 },
+                new() { IataCode = "JFK", Name = "John F. Kennedy International Airport", City = "New York", Country = "United States", TimeZone = "UTC-5", Aliases = "New York,Nyu-York,Нью-Йорк", Latitude = 40.6413, Longitude = -73.7781 },
+                new() { IataCode = "LHR", Name = "Heathrow Airport", City = "London", Country = "United Kingdom", TimeZone = "UTC+0", Aliases = "London,Londan,Лондон", Latitude = 51.4700, Longitude = -0.4543 },
+                new() { IataCode = "FRA", Name = "Frankfurt Airport", City = "Frankfurt", Country = "Germany", TimeZone = "UTC+1", Aliases = "Frankfurt,Франкфурт", Latitude = 50.0379, Longitude = 8.5622 }
             };
 
             await context.Airports.AddRangeAsync(airports);
@@ -73,6 +74,20 @@ public static class AppDbContextSeed
         }
         else
         {
+            var unlocatedAirports = await context.Airports.Where(a => a.Latitude == 0 && a.Longitude == 0).ToListAsync();
+            if (unlocatedAirports.Count > 0)
+            {
+                foreach (var a in unlocatedAirports)
+                {
+                    if (AirportCoordinatesMap.TryGetValue(a.IataCode, out var coords))
+                    {
+                        a.Latitude = coords.Lat;
+                        a.Longitude = coords.Lon;
+                    }
+                }
+                await context.SaveChangesAsync();
+            }
+
             var airportsWithoutAliases = await context.Airports.Where(a => string.IsNullOrEmpty(a.Aliases)).ToListAsync();
             if (airportsWithoutAliases.Count > 0)
             {
@@ -454,13 +469,13 @@ public static class AppDbContextSeed
             if (createResult.Succeeded)
             {
                 await userManager.AddToRoleAsync(adminUser, "Admin");
-                logger?.LogInformation("Admin user {AdminEmail} seeded successfully with Admin role.", adminEmail);
-                Console.WriteLine($"[IDENTITY SEED] Admin user '{adminEmail}' seeded successfully.");
+                logger?.LogInformation("Admin user {AdminEmail} seeded successfully with Admin role.", ContactMaskHelper.MaskEmail(adminEmail));
+                Console.WriteLine($"[IDENTITY SEED] Admin user '{ContactMaskHelper.MaskEmail(adminEmail)}' seeded successfully.");
             }
             else
             {
                 var errorCodes = string.Join(", ", createResult.Errors.Select(e => e.Code));
-                logger?.LogWarning("Failed to seed admin user {AdminEmail}. Validation error codes: {ErrorCodes}. Skipping.", adminEmail, errorCodes);
+                logger?.LogWarning("Failed to seed admin user {AdminEmail}. Validation error codes: {ErrorCodes}. Skipping.", ContactMaskHelper.MaskEmail(adminEmail), errorCodes);
                 Console.WriteLine($"[IDENTITY SEED WARNING] Failed to seed admin user ({errorCodes}). Skipping.");
             }
         }
@@ -469,7 +484,7 @@ public static class AppDbContextSeed
             if (!await userManager.IsInRoleAsync(existingAdmin, "Admin"))
             {
                 await userManager.AddToRoleAsync(existingAdmin, "Admin");
-                logger?.LogInformation("Admin user {AdminEmail} already existed; added missing Admin role.", adminEmail);
+                logger?.LogInformation("Admin user {AdminEmail} already existed; added missing Admin role.", ContactMaskHelper.MaskEmail(adminEmail));
             }
         }
     }

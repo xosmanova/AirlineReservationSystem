@@ -64,6 +64,15 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 ["Jwt:Key"] = TestJwtKey,
                 ["RateLimiting:Login:PermitLimit"] = "100",
                 ["RateLimiting:Login:WindowSeconds"] = "60",
+                // Contact-form tests share one host; the 429 test uses its own host with the real limit.
+                ["RateLimiting:Contact:PermitLimit"] = "100",
+                ["RateLimiting:Contact:WindowSeconds"] = "60",
+                // Many tests register users, hold seats or ask the assistant from one host and IP;
+                // RateLimitingIntegrationTests checks each limit on its own host with a small value.
+                ["RateLimiting:Register:PermitLimit"] = "10000",
+                ["RateLimiting:SeatHold:PermitLimit"] = "10000",
+                ["RateLimiting:AiChat:PermitLimit"] = "10000",
+                ["RateLimiting:Review:PermitLimit"] = "10000",
                 ["Hold:CleanupEnabled"] = "false"
             });
         });
@@ -105,6 +114,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 IF OBJECT_ID('dbo.SeatHolds', 'U') IS NOT NULL DELETE FROM [SeatHolds];
                 IF OBJECT_ID('dbo.Tickets', 'U') IS NOT NULL DELETE FROM [Tickets];
                 IF OBJECT_ID('dbo.Bookings', 'U') IS NOT NULL DELETE FROM [Bookings];
+                IF OBJECT_ID('dbo.Reviews', 'U') IS NOT NULL DELETE FROM [Reviews];
             ");
         }
 
@@ -113,6 +123,8 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
     public async Task ClearTestDataAsync()
     {
+        await EnsureDatabaseCreatedAsync();
+
         using var scope = Services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
@@ -120,6 +132,9 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
         await context.Database.ExecuteSqlRawAsync(@"
             DELETE FROM [SeatHolds];
+            DELETE FROM [FlightSeatBlocks];
+            DELETE FROM [Reviews];
+            DELETE FROM [ContactMessages];
             DELETE FROM [Tickets];
             DELETE FROM [Bookings];
             DELETE FROM [Passengers];
@@ -151,9 +166,9 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
         await AppDbContextSeed.SeedIdentityAsync(scope.ServiceProvider, configuration, logger);
 
         // 1. Airports
-        var gyd = new Airport { IataCode = "GYD", Name = "Heydar Aliyev Int.", City = "Baku", Country = "Azerbaijan", TimeZone = "Asia/Baku", Aliases = "Baku,Bakı,Baki,Баку" };
-        var ist = new Airport { IataCode = "IST", Name = "Istanbul Airport", City = "Istanbul", Country = "Turkey", TimeZone = "Europe/Istanbul", Aliases = "Istanbul,İstanbul,Istanbul Airport,Стамбул" };
-        var saw = new Airport { IataCode = "SAW", Name = "Sabiha Gokcen International Airport", City = "Istanbul", Country = "Turkey", TimeZone = "Europe/Istanbul", Aliases = "Istanbul,İstanbul,Sabiha Gökçen,Sabiha Gokcen,Стамбул" };
+        var gyd = new Airport { IataCode = "GYD", Name = "Heydar Aliyev Int.", City = "Baku", Country = "Azerbaijan", TimeZone = "Asia/Baku", Aliases = "Baku,Bakı,Baki,Баку", Latitude = 40.4675, Longitude = 50.0467 };
+        var ist = new Airport { IataCode = "IST", Name = "Istanbul Airport", City = "Istanbul", Country = "Turkey", TimeZone = "Europe/Istanbul", Aliases = "Istanbul,İstanbul,Istanbul Airport,Стамбул", Latitude = 41.2753, Longitude = 28.7519 };
+        var saw = new Airport { IataCode = "SAW", Name = "Sabiha Gokcen International Airport", City = "Istanbul", Country = "Turkey", TimeZone = "Europe/Istanbul", Aliases = "Istanbul,İstanbul,Sabiha Gökçen,Sabiha Gokcen,Стамбул", Latitude = 40.8986, Longitude = 29.3092 };
         context.Airports.AddRange(gyd, ist, saw);
 
         // 2. Airline

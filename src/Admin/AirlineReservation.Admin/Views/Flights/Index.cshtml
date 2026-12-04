@@ -1,0 +1,167 @@
+@model FlightsIndexViewModel
+@{
+    ViewData["Title"] = "Uçuşlar və Cədvəl";
+}
+
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold text-dark mb-1">Uçuş Cədvəlinin İdarə Edilməsi</h1>
+        <p class="text-secondary small mb-0">Reyslərin cədvəli, marşrutlar, təyyarə təyinatı və operativ statuslar.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="BulkCreate" class="btn btn-outline-primary fw-semibold px-3 py-2 shadow-sm d-flex align-items-center gap-2">
+            🗓️ Çoxlu Uçuş Yarat
+        </a>
+        <a asp-action="Create" class="btn btn-primary fw-bold px-3 py-2 shadow-sm d-flex align-items-center gap-2">
+            <span>+</span> Yeni Reys Yarat
+        </a>
+    </div>
+</div>
+
+<!-- Search & Route Filters -->
+<div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-white">
+    <form method="get" asp-action="Index" class="row g-2 align-items-center">
+        <div class="col-12 col-md-4 col-lg-3">
+            <div class="input-group">
+                <span class="input-group-text bg-light border-end-0">🔍</span>
+                <input type="text" name="search" value="@Model.Search" class="form-control border-start-0" placeholder="Reys nömrəsi, şəhər..." aria-label="Axtarış" />
+            </div>
+        </div>
+        <div class="col-6 col-md-3 col-lg-2">
+            <select name="origin" class="form-select">
+                <option value="">Qalxış (Hamısı)</option>
+                @foreach (var airport in Model.AvailableAirports)
+                {
+                    <option value="@airport.IataCode" selected="@(Model.Origin == airport.IataCode ? "selected" : null)">
+                        @airport.City (@airport.IataCode)
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-3 col-lg-2">
+            <select name="destination" class="form-select">
+                <option value="">Eniş (Hamısı)</option>
+                @foreach (var airport in Model.AvailableAirports)
+                {
+                    <option value="@airport.IataCode" selected="@(Model.Destination == airport.IataCode ? "selected" : null)">
+                        @airport.City (@airport.IataCode)
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="col-12 col-md-2 col-lg-2">
+            <select name="status" class="form-select">
+                <option value="">Bütün Statuslar</option>
+                @foreach (FlightStatus s in Enum.GetValues(typeof(FlightStatus)))
+                {
+                    <option value="@s" selected="@(Model.Status == s ? "selected" : null)">
+                        @s
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-outline-primary px-3 fw-semibold">Filtrlə</button>
+            @if (!string.IsNullOrWhiteSpace(Model.Search) || !string.IsNullOrWhiteSpace(Model.Origin) || !string.IsNullOrWhiteSpace(Model.Destination) || Model.Status.HasValue)
+            {
+                <a asp-action="Index" class="btn btn-link text-secondary text-decoration-none ms-1">Təmizlə</a>
+            }
+        </div>
+    </form>
+</div>
+
+<!-- Table Card -->
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
+    <div class="table-responsive">
+        <table class="table admin-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th style="width: 130px;">Reys №</th>
+                    <th>Marşrut</th>
+                    <th>Qalxış (UTC)</th>
+                    <th>Eniş (UTC)</th>
+                    <th>Təyyarə</th>
+                    <th>Baza Qiymət</th>
+                    <th>Status</th>
+                    <th style="width: 140px;" class="text-end">Əməliyyatlar</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Flights.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-muted">
+                            <div class="fs-1 mb-2">🛫</div>
+                            <div class="fw-semibold">Heç bir reys tapılmadı.</div>
+                            <div class="small">Filtrləri təmizləyin və ya yeni reys əlavə edin.</div>
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var flight in Model.Flights)
+                    {
+                        var statusBadgeClass = AirlineReservation.Admin.Helpers.FlightStatusDisplay.BadgeClass(flight.Status);
+
+                        <tr>
+                            <td>
+                                <div class="fw-bold font-monospace text-dark fs-6">@flight.FlightNumber</div>
+                                <div class="text-secondary small">@flight.AirlineName</div>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge bg-light text-dark border font-monospace">@flight.DepartureAirportIata</span>
+                                    <span class="text-muted">➔</span>
+                                    <span class="badge bg-light text-dark border font-monospace">@flight.ArrivalAirportIata</span>
+                                </div>
+                                <div class="text-secondary small mt-1">@flight.DepartureCity — @flight.ArrivalCity</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">@flight.DepartureTimeUtc.ToString("dd.MM.yyyy")</div>
+                                <div class="text-muted small">@flight.DepartureTimeUtc.ToString("HH:mm") UTC</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">@flight.ArrivalTimeUtc.ToString("dd.MM.yyyy")</div>
+                                <div class="text-muted small">@flight.ArrivalTimeUtc.ToString("HH:mm") UTC</div>
+                            </td>
+                            <td>
+                                <div class="text-dark fw-semibold small">@flight.AircraftModel</div>
+                                <div class="text-muted small">@flight.TotalSeats yer</div>
+                            </td>
+                            <td>
+                                <span class="fw-bold text-dark font-monospace">@flight.BasePrice.ToString("F2") ₼</span>
+                            </td>
+                            <td>
+                                <span class="badge border px-2 py-1 @statusBadgeClass">
+                                    @flight.Status
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-1">
+                                    <a asp-controller="SeatInventory" asp-action="Flight" asp-route-id="@flight.Id" class="btn btn-sm btn-outline-primary px-2 py-1" title="Oturacaq xəritəsi və doluluq inventarı">
+                                        💺 İnventar
+                                    </a>
+                                    <a asp-action="Edit" asp-route-id="@flight.Id" class="btn btn-sm btn-outline-secondary px-2 py-1">
+                                        ✏️ Redaktə
+                                    </a>
+                                    @if (flight.CanCancel)
+                                    {
+                                        <form asp-action="Cancel" asp-route-id="@flight.Id" method="post" class="d-inline"
+                                              onsubmit="return confirm('\'@flight.FlightNumber\' reysini ləğv etmək istədiyinizə əminsiniz? Bütün aktiv rezervasiyalar 100% geri qaytarılacaq!');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-danger px-2 py-1" title="Reysi ləğv et və biletləri qaytar">
+                                                🛑 Ləğv Et
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<partial name="_PaginationPartial" model="Model.Pagination" />

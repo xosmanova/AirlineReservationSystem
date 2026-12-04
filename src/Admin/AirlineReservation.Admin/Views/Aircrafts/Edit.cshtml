@@ -1,0 +1,65 @@
+@model EditAircraftViewModel
+@{
+    ViewData["Title"] = "Təyyarəni Redaktə Et";
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-6">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">← Geri</a>
+            <h1 class="h4 fw-bold text-dark mb-0">Təyyarəni Redaktə Et</h1>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+            <form asp-action="Edit" asp-route-id="@Model.Id" method="post" novalidate>
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="TotalSeats" />
+
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="AirlineId" class="form-label fw-semibold text-dark"></label>
+                    <select asp-for="AirlineId" class="form-select">
+                        <option value="">-- Aviaşirkət Seçin --</option>
+                        @foreach (var airline in Model.AvailableAirlines)
+                        {
+                            <option value="@airline.Id" selected="@(Model.AirlineId == airline.Id ? "selected" : null)">
+                                @airline.Name (@airline.Code)
+                            </option>
+                        }
+                    </select>
+                    <span asp-validation-for="AirlineId" class="text-danger small"></span>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-12 col-sm-6">
+                        <label asp-for="Model" class="form-label fw-semibold text-dark"></label>
+                        <input asp-for="Model" class="form-control" placeholder="Məs: Airbus A320-200" maxlength="100" />
+                        <span asp-validation-for="Model" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <label asp-for="TailNumber" class="form-label fw-semibold text-dark"></label>
+                        <input asp-for="TailNumber" class="form-control text-uppercase font-monospace" placeholder="Məs: 4K-AZ05" maxlength="20" />
+                        <span asp-validation-for="TailNumber" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="mb-4 p-3 bg-light rounded-3 border">
+                    <div class="text-secondary small fw-semibold">Konfiqurasiya Edilmiş Oturacaq Sayı</div>
+                    <div class="fs-5 fw-bold text-dark mt-1">@Model.TotalSeats oturacaq</div>
+                    <div class="form-text small">Oturacaq konfiqurasiyası təyyarə yaradılarkən avtomatik generasiya olunur.</div>
+                </div>
+
+                <div class="d-flex align-items-center justify-content-end gap-2 pt-2 border-top">
+                    <a asp-action="Index" class="btn btn-outline-secondary px-4">Ləğv et</a>
+                    <button type="submit" class="btn btn-primary fw-bold px-4">Yenilə</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

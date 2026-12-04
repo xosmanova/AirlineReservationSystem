@@ -1,0 +1,96 @@
+@model AirlineReservation.Admin.Models.Contact.ContactMessagesIndexViewModel
+@{
+    ViewData["Title"] = "Mesajlar";
+    var paged = Model.Messages;
+    var pagination = new PaginationModel
+    {
+        CurrentPage = paged.Page > 0 ? paged.Page : 1,
+        TotalPages = paged.TotalPages,
+        PageSize = paged.PageSize,
+        TotalItems = paged.TotalCount,
+        Controller = "ContactMessages",
+        Action = "Index",
+        RouteParams = new Dictionary<string, string> { ["unreadOnly"] = Model.UnreadOnly ? "true" : "false" }
+    };
+}
+
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="page-title m-0">Mesajlar</h2>
+        <p class="text-secondary small m-0">Saytdakı əlaqə formasından göndərilən müraciətlər. Tarixlər Bakı vaxtı ilə göstərilir.</p>
+    </div>
+</div>
+
+<div class="btn-group mb-4" role="group" aria-label="Mesaj filtri">
+    <a asp-action="Index" asp-route-unreadOnly="false"
+       class="btn @(!Model.UnreadOnly ? "btn-primary" : "btn-outline-secondary")"
+       aria-current="@(!Model.UnreadOnly ? "page" : null)">
+        Hamısı
+    </a>
+    <a asp-action="Index" asp-route-unreadOnly="true"
+       class="btn @(Model.UnreadOnly ? "btn-primary" : "btn-outline-primary")"
+       aria-current="@(Model.UnreadOnly ? "page" : null)">
+        Oxunmamış @(Model.UnreadCount.HasValue ? $"({Model.UnreadCount})" : "")
+    </a>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 150px;">Tarix</th>
+                    <th>Ad</th>
+                    <th>E-poçt</th>
+                    <th style="width: 170px;">Mövzu</th>
+                    <th style="width: 120px;">Status</th>
+                    <th style="width: 170px;" class="text-center">Əməliyyat</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (paged.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-secondary">
+                            <div aria-hidden="true">✉️</div>
+                            <div class="mt-2">@(Model.UnreadOnly ? "Oxunmamış mesaj yoxdur." : "Hələ heç bir mesaj yoxdur.")</div>
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var m in paged.Items)
+                    {
+                        <tr class="@(m.IsRead ? "" : "fw-semibold")">
+                            <td class="small text-nowrap">@m.CreatedAtBaku.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>@m.Name</td>
+                            <td class="small text-break">@m.Email</td>
+                            <td><span class="badge bg-info-subtle text-info-emphasis">@m.SubjectDisplay</span></td>
+                            <td>
+                                @if (m.IsRead)
+                                {
+                                    <span class="badge bg-secondary-subtle text-secondary-emphasis">Oxunub</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-primary">Oxunmayıb</span>
+                                }
+                            </td>
+                            <td class="text-center text-nowrap">
+                                <a asp-action="Details" asp-route-id="@m.Id" asp-route-unreadOnly="@Model.UnreadOnly" asp-route-page="@pagination.CurrentPage"
+                                   class="btn btn-sm btn-outline-primary">Bax</a>
+                                @* Fixed confirm text: the sender's name is user input and must not go into inline JS. *@
+                                <form asp-action="Delete" asp-route-id="@m.Id" asp-route-unreadOnly="@Model.UnreadOnly" asp-route-page="@pagination.CurrentPage"
+                                      method="post" class="d-inline" onsubmit="return confirm('Bu mesajı silmək istədiyinizdən əminsiniz?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<partial name="_PaginationPartial" model="pagination" />

@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using AirlineReservation.Application.Common.Constants;
 using AirlineReservation.Application.Common.Exceptions;
 using AirlineReservation.Application.Common.Generators;
+using AirlineReservation.Application.Common.Helpers;
 using AirlineReservation.Application.Common.Interfaces;
 using AirlineReservation.Application.Common.Models;
 using AirlineReservation.Application.Common.Services;
@@ -12,6 +13,7 @@ using AirlineReservation.Application.Features.Bookings.Commands.Checkout;
 using AirlineReservation.Domain.Common;
 using AirlineReservation.Domain.Entities;
 using AirlineReservation.Domain.Enums;
+using AirlineReservation.Domain.Specifications;
 using Microsoft.Extensions.Logging;
 using Xunit;
 
@@ -33,7 +35,9 @@ public class CheckoutCommandHandlerTests
         FlightStatus status = FlightStatus.Scheduled,
         int hoursUntilDeparture = 48,
         decimal basePrice = 100.00m,
-        IReadOnlySet<int>? occupiedSeatIds = null)
+        IReadOnlySet<int>? occupiedSeatIds = null,
+        int durationHours = 3,
+        string flightNumber = "J2100")
     {
         var seats = new List<SeatMapSeatItem>
         {
@@ -44,17 +48,21 @@ public class CheckoutCommandHandlerTests
             new(105, 1, "12B", 12, "B", SeatClass.Economy, 1.0m, false, false, false)
         };
 
+        var departureUtc = FixedUtcNow.UtcDateTime.AddHours(hoursUntilDeparture);
+        var arrivalUtc = departureUtc.AddHours(durationHours);
+
         return new FlightSeatMapData(
             FlightId: flightId,
-            FlightNumber: "J2100",
+            FlightNumber: flightNumber,
             AirlineName: "AZAL",
             AircraftId: 1,
             AircraftModel: "Airbus A320",
             BasePrice: basePrice,
-            DepartureTimeUtc: FixedUtcNow.UtcDateTime.AddHours(hoursUntilDeparture),
+            DepartureTimeUtc: departureUtc,
             Status: status,
             Seats: seats,
-            OccupiedSeatIds: occupiedSeatIds ?? new HashSet<int>());
+            OccupiedSeatIds: occupiedSeatIds ?? new HashSet<int>(),
+            ArrivalTimeUtc: arrivalUtc);
     }
 
     private static CheckoutCommand CreateValidCommand(int flightId = 100, List<int>? seatIds = null)
@@ -194,7 +202,7 @@ public class CheckoutCommandHandlerTests
         public Task<FlightSeatMapData?> GetFlightSeatMapDataAsync(int flightId, CancellationToken ct = default)
             => Task.FromResult(seatMapData != null && seatMapData.FlightId == flightId ? seatMapData : null);
 
-        public Task<(IReadOnlyList<FlightDto> Items, int TotalCount)> SearchFlightsAsync(int d, int a, DateTime s, DateTime e, DateTime now, int pc = 1, decimal? min = null, decimal? max = null, int? al = null, int? st = null, string? sb = null, string? sd = null, int p = 1, int ps = 10, CancellationToken ct = default) => throw new NotImplementedException();
+        public Task<IReadOnlyList<FlightDto>> SearchFlightsAsync(int departureAirportId, int arrivalAirportId, DateTime startUtc, DateTime endUtc, DateTime nowUtc, int passengersCount = 1, int? airlineId = null, int? maxStops = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<Flight?> GetFlightWithDetailsAsync(int id, CancellationToken ct = default) => throw new NotImplementedException();
         public Task<IReadOnlyList<Flight>> GetUpcomingFlightsAsync(int count = 10, CancellationToken ct = default) => throw new NotImplementedException();
         public Task<IReadOnlyList<Flight>> GetAllWithDetailsAsync(CancellationToken ct = default) => throw new NotImplementedException();
@@ -280,8 +288,38 @@ public class CheckoutCommandHandlerTests
     private sealed class FakeBookingRepository : IBookingRepository
     {
         public List<Booking> SavedBookings { get; } = [];
+        public List<Ticket> ExistingTickets { get; } = [];
         public Func<string, bool>? CustomPnrExists { get; set; }
         public Exception? ThrowOnAdd { get; set; }
+
+        public Task<ActivePassportFlightConflict?> FindConflictingActiveTicketAsync(
+            int targetFlightId,
+            IReadOnlyCollection<string> normalizedPassports,
+            DateTime windowStartUtc,
+            DateTime windowEndUtc,
+            CancellationToken ct = default)
+        {
+            var passportSet = normalizedPassports.ToHashSet(StringComparer.Ordinal);
+            var allTickets = ExistingTickets.Concat(SavedBookings.SelectMany(b => b.Tickets));
+
+            var conflict = allTickets
+                .Where(TicketSpecifications.IsActiveCompiled)
+                .Where(t =>
+                    t.Booking.Status == BookingStatus.Confirmed ||
+                    t.Booking.Status == BookingStatus.Completed)
+                .Where(t => t.Passenger != null &&
+                    passportSet.Contains(PassportNumberHelper.Normalize(t.Passenger.PassportNumber)))
+                .Where(t => t.Flight != null && (
+                    t.FlightId == targetFlightId ||
+                    (t.Flight.DepartureTimeUtc < windowEndUtc && windowStartUtc < t.Flight.ArrivalTimeUtc)))
+                .Select(t => new ActivePassportFlightConflict(
+                    PassportNumberHelper.Normalize(t.Passenger.PassportNumber),
+                    t.Flight.FlightNumber,
+                    t.Flight.DepartureTimeUtc))
+                .FirstOrDefault();
+
+            return Task.FromResult(conflict);
+        }
 
         public Task<bool> PnrExistsAsync(string pnrCode, CancellationToken ct = default)
         {
@@ -1037,5 +1075,307 @@ public class CheckoutCommandHandlerTests
         Assert.Equal(seat101Breakdown.FinalPrice, ticket101.Price);
         Assert.Equal(seat104Breakdown.FinalPrice, ticket104.Price);
         Assert.Equal(seat101Breakdown.FinalPrice + seat104Breakdown.FinalPrice, booking.TotalAmount);
+    }
+
+    [Fact]
+    public async Task Handle_CheckoutWithHeavyBaggageAndVegetarianMeal_CalculatesAncillariesCorrectly()
+    {
+        // Arrange
+        var seatMap = CreateSeatMapData(100);
+        var clock = new FakeClock(FixedUtcNow);
+        var pricingService = new PricingService(new PricingSettings(), clock);
+        var paymentGateway = new FakePaymentGateway();
+        var holdRepo = new FakeSeatHoldRepository
+        {
+            ActiveHolds =
+            [
+                new SeatHold { Id = 1, FlightId = 100, SeatId = 104, UserId = TestUserId, ExpiresAtUtc = FixedUtcNow.UtcDateTime.AddMinutes(5) }
+            ]
+        };
+        var bookingRepo = new FakeBookingRepository();
+        var uow = new FakeUnitOfWork(
+            new FakeFlightRepository(seatMap),
+            new FakeSeatRepository([]),
+            holdRepo,
+            bookingRepo);
+
+        var handler = new CheckoutCommandHandler(uow, pricingService, new PnrGenerator(), paymentGateway, clock);
+        var command = CreateValidCommand(100, [104]);
+        command.Passengers[0].Gender = "Female";
+        command.Passengers[0].BaggageOption = "Heavy32"; // +45 AZN
+        command.Passengers[0].MealOption = "Vegetarian";  // +18 AZN
+
+        // Act
+        var response = await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        Assert.True(response.Success);
+        var booking = bookingRepo.SavedBookings[0];
+        var ticket = Assert.Single(booking.Tickets);
+        Assert.Equal("Heavy32", ticket.BaggageOption);
+        Assert.Equal("Vegetarian", ticket.MealOption);
+        Assert.Equal("Female", ticket.Passenger.Gender);
+
+        var seat104Item = seatMap.Seats.First(s => s.Id == 104);
+        var seat104Breakdown = pricingService.CalculateSeatPrice(new SeatPricingInput(seatMap.BasePrice, seat104Item.BasePriceMultiplier, seat104Item.IsWindow, seat104Item.IsAisle, seatMap.DepartureTimeUtc));
+
+        decimal expectedTotal = seat104Breakdown.FinalPrice + 45.00m + 18.00m;
+        Assert.Equal(expectedTotal, ticket.Price);
+        Assert.Equal(expectedTotal, booking.TotalAmount);
+    }
+
+    [Fact]
+    public async Task Handle_CheckoutWithBlackFridayPromoCode_AppliesTenPercentDiscountCorrectly()
+    {
+        // Arrange
+        var seatMap = CreateSeatMapData(100);
+        var clock = new FakeClock(FixedUtcNow);
+        var pricingService = new PricingService(new PricingSettings(), clock);
+        var paymentGateway = new FakePaymentGateway();
+        var holdRepo = new FakeSeatHoldRepository
+        {
+            ActiveHolds =
+            [
+                new SeatHold { Id = 1, FlightId = 100, SeatId = 104, UserId = TestUserId, ExpiresAtUtc = FixedUtcNow.UtcDateTime.AddMinutes(5) }
+            ]
+        };
+        var bookingRepo = new FakeBookingRepository();
+        var uow = new FakeUnitOfWork(
+            new FakeFlightRepository(seatMap),
+            new FakeSeatRepository([]),
+            holdRepo,
+            bookingRepo);
+
+        var handler = new CheckoutCommandHandler(uow, pricingService, new PnrGenerator(), paymentGateway, clock);
+        var command = CreateValidCommand(100, [104]);
+        command.PromoCode = "BLACKFRIDAY";
+
+        var seat104Item = seatMap.Seats.First(s => s.Id == 104);
+        var seat104Breakdown = pricingService.CalculateSeatPrice(new SeatPricingInput(seatMap.BasePrice, seat104Item.BasePriceMultiplier, seat104Item.IsWindow, seat104Item.IsAisle, seatMap.DepartureTimeUtc));
+        decimal discountedPrice = Math.Round(seat104Breakdown.FinalPrice * 0.90m, 2);
+        command.ExpectedTotalAmount = discountedPrice;
+
+        // Act
+        var response = await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        Assert.True(response.Success);
+        var booking = bookingRepo.SavedBookings[0];
+        var ticket = Assert.Single(booking.Tickets);
+        Assert.Equal(discountedPrice, ticket.Price);
+        Assert.Equal(discountedPrice, booking.TotalAmount);
+    }
+
+    private static Ticket CreateSeededTicket(
+        int flightId,
+        string flightNumber,
+        DateTime depUtc,
+        DateTime arrUtc,
+        string passport,
+        BookingStatus bookingStatus = BookingStatus.Confirmed,
+        bool isCancelled = false)
+    {
+        var booking = new Booking
+        {
+            Id = 500,
+            PnrCode = "EXIST1",
+            UserId = OtherUserId,
+            Status = bookingStatus
+        };
+
+        return new Ticket
+        {
+            Id = 500,
+            FlightId = flightId,
+            Flight = new Flight
+            {
+                Id = flightId,
+                FlightNumber = flightNumber,
+                DepartureTimeUtc = depUtc,
+                ArrivalTimeUtc = arrUtc
+            },
+            Booking = booking,
+            Passenger = new Passenger
+            {
+                FirstName = "Existing",
+                LastName = "Traveler",
+                PassportNumber = passport
+            },
+            IsCancelled = isCancelled,
+            IsDeleted = false
+        };
+    }
+
+    [Fact]
+    public async Task Handle_SameFlightActiveTicketForPassport_ThrowsConflictWithoutCallingGateway()
+    {
+        // Arrange
+        var seatMap = CreateSeatMapData(flightId: 100, hoursUntilDeparture: 48, durationHours: 3, flightNumber: "J2100");
+        var clock = new FakeClock(FixedUtcNow);
+        var paymentGateway = new FakePaymentGateway();
+        var bookingRepo = new FakeBookingRepository();
+        bookingRepo.ExistingTickets.Add(CreateSeededTicket(
+            flightId: 100,
+            flightNumber: "J2100",
+            depUtc: seatMap.DepartureTimeUtc,
+            arrUtc: seatMap.ArrivalTimeUtc!.Value,
+            passport: "AZE123456"));
+
+        var holdRepo = new FakeSeatHoldRepository
+        {
+            ActiveHolds = [new SeatHold { Id = 1, FlightId = 100, SeatId = 104, UserId = TestUserId, ExpiresAtUtc = FixedUtcNow.UtcDateTime.AddMinutes(5) }]
+        };
+        var uow = new FakeUnitOfWork(new FakeFlightRepository(seatMap), new FakeSeatRepository([]), holdRepo, bookingRepo);
+        var handler = new CheckoutCommandHandler(uow, new PricingService(new PricingSettings(), clock), new PnrGenerator(), paymentGateway, clock);
+
+        var command = CreateValidCommand(100, [104]);
+        command.Passengers[0].FirstName = "Əli";
+        command.Passengers[0].LastName = "Məmmədov";
+        command.Passengers[0].PassportNumber = " aze 123-456 ";
+
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(command, CancellationToken.None));
+        Assert.Contains("Əli Məmmədov", ex.Message);
+        Assert.Contains("J2100", ex.Message);
+        Assert.Contains("artıq aktiv bilet var", ex.Message);
+        Assert.Null(paymentGateway.LastRequest);
+        Assert.True(uow.TransactionRolledBack);
+    }
+
+    [Fact]
+    public async Task Handle_OverlappingFlightForSamePassport_ThrowsConflictWithoutCallingGateway()
+    {
+        // Arrange: Existing flight 48..51h, new flight 49..52h (direct overlap)
+        var seatMap = CreateSeatMapData(flightId: 200, hoursUntilDeparture: 49, durationHours: 3, flightNumber: "TK300");
+        var clock = new FakeClock(FixedUtcNow);
+        var paymentGateway = new FakePaymentGateway();
+        var bookingRepo = new FakeBookingRepository();
+        var existingDep = FixedUtcNow.UtcDateTime.AddHours(48);
+        bookingRepo.ExistingTickets.Add(CreateSeededTicket(
+            flightId: 100,
+            flightNumber: "J2100",
+            depUtc: existingDep,
+            arrUtc: existingDep.AddHours(3),
+            passport: "AZE123456"));
+
+        var holdRepo = new FakeSeatHoldRepository
+        {
+            ActiveHolds = [new SeatHold { Id = 1, FlightId = 200, SeatId = 104, UserId = TestUserId, ExpiresAtUtc = FixedUtcNow.UtcDateTime.AddMinutes(5) }]
+        };
+        var uow = new FakeUnitOfWork(new FakeFlightRepository(seatMap), new FakeSeatRepository([]), holdRepo, bookingRepo);
+        var handler = new CheckoutCommandHandler(uow, new PricingService(new PricingSettings(), clock), new PnrGenerator(), paymentGateway, clock);
+
+        var command = CreateValidCommand(200, [104]);
+        command.Passengers[0].PassportNumber = "AZE123456";
+
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(command, CancellationToken.None));
+        Assert.Contains("J2100", ex.Message);
+        Assert.Null(paymentGateway.LastRequest);
+        Assert.True(uow.TransactionRolledBack);
+    }
+
+    [Fact]
+    public async Task Handle_WithinTwoHourBuffer_OneHourGap_ThrowsConflictWithoutCallingGateway()
+    {
+        // Arrange: Existing flight ends at +51h, new flight departs at +52h (1h gap < 2h buffer)
+        var seatMap = CreateSeatMapData(flightId: 201, hoursUntilDeparture: 52, durationHours: 3, flightNumber: "LH400");
+        var clock = new FakeClock(FixedUtcNow);
+        var paymentGateway = new FakePaymentGateway();
+        var bookingRepo = new FakeBookingRepository();
+        var existingDep = FixedUtcNow.UtcDateTime.AddHours(48);
+        bookingRepo.ExistingTickets.Add(CreateSeededTicket(
+            flightId: 100,
+            flightNumber: "J2100",
+            depUtc: existingDep,
+            arrUtc: existingDep.AddHours(3),
+            passport: "AZE123456"));
+
+        var holdRepo = new FakeSeatHoldRepository
+        {
+            ActiveHolds = [new SeatHold { Id = 1, FlightId = 201, SeatId = 104, UserId = TestUserId, ExpiresAtUtc = FixedUtcNow.UtcDateTime.AddMinutes(5) }]
+        };
+        var uow = new FakeUnitOfWork(new FakeFlightRepository(seatMap), new FakeSeatRepository([]), holdRepo, bookingRepo);
+        var handler = new CheckoutCommandHandler(uow, new PricingService(new PricingSettings(), clock), new PnrGenerator(), paymentGateway, clock);
+
+        var command = CreateValidCommand(201, [104]);
+        command.Passengers[0].PassportNumber = "AZE123456";
+
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(command, CancellationToken.None));
+        Assert.Contains("J2100", ex.Message);
+        Assert.Null(paymentGateway.LastRequest);
+        Assert.True(uow.TransactionRolledBack);
+    }
+
+    [Fact]
+    public async Task Handle_MoreThanTwoHoursApart_Succeeds()
+    {
+        // Arrange: Existing flight ends at +51h, new flight departs at +54h (3h gap > 2h buffer)
+        var seatMap = CreateSeatMapData(flightId: 202, hoursUntilDeparture: 54, durationHours: 3, flightNumber: "EK500");
+        var clock = new FakeClock(FixedUtcNow);
+        var paymentGateway = new FakePaymentGateway();
+        var bookingRepo = new FakeBookingRepository();
+        var existingDep = FixedUtcNow.UtcDateTime.AddHours(48);
+        bookingRepo.ExistingTickets.Add(CreateSeededTicket(
+            flightId: 100,
+            flightNumber: "J2100",
+            depUtc: existingDep,
+            arrUtc: existingDep.AddHours(3),
+            passport: "AZE123456"));
+
+        var holdRepo = new FakeSeatHoldRepository
+        {
+            ActiveHolds = [new SeatHold { Id = 1, FlightId = 202, SeatId = 104, UserId = TestUserId, ExpiresAtUtc = FixedUtcNow.UtcDateTime.AddMinutes(5) }]
+        };
+        var uow = new FakeUnitOfWork(new FakeFlightRepository(seatMap), new FakeSeatRepository([]), holdRepo, bookingRepo);
+        var handler = new CheckoutCommandHandler(uow, new PricingService(new PricingSettings(), clock), new PnrGenerator(), paymentGateway, clock);
+
+        var command = CreateValidCommand(202, [104]);
+        command.Passengers[0].PassportNumber = "AZE123456";
+
+        // Act
+        var response = await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        Assert.True(response.Success);
+        Assert.NotNull(paymentGateway.LastRequest);
+        Assert.True(uow.TransactionCommitted);
+    }
+
+    [Fact]
+    public async Task Handle_CancelledOldTicketOnSameFlight_Succeeds()
+    {
+        // Arrange: Existing booking is Cancelled on the same flight
+        var seatMap = CreateSeatMapData(flightId: 100, hoursUntilDeparture: 48, durationHours: 3, flightNumber: "J2100");
+        var clock = new FakeClock(FixedUtcNow);
+        var paymentGateway = new FakePaymentGateway();
+        var bookingRepo = new FakeBookingRepository();
+        bookingRepo.ExistingTickets.Add(CreateSeededTicket(
+            flightId: 100,
+            flightNumber: "J2100",
+            depUtc: seatMap.DepartureTimeUtc,
+            arrUtc: seatMap.ArrivalTimeUtc!.Value,
+            passport: "AZE123456",
+            bookingStatus: BookingStatus.Cancelled,
+            isCancelled: true));
+
+        var holdRepo = new FakeSeatHoldRepository
+        {
+            ActiveHolds = [new SeatHold { Id = 1, FlightId = 100, SeatId = 104, UserId = TestUserId, ExpiresAtUtc = FixedUtcNow.UtcDateTime.AddMinutes(5) }]
+        };
+        var uow = new FakeUnitOfWork(new FakeFlightRepository(seatMap), new FakeSeatRepository([]), holdRepo, bookingRepo);
+        var handler = new CheckoutCommandHandler(uow, new PricingService(new PricingSettings(), clock), new PnrGenerator(), paymentGateway, clock);
+
+        var command = CreateValidCommand(100, [104]);
+        command.Passengers[0].PassportNumber = "AZE123456";
+
+        // Act
+        var response = await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        Assert.True(response.Success);
+        Assert.NotNull(paymentGateway.LastRequest);
+        Assert.True(uow.TransactionCommitted);
     }
 }

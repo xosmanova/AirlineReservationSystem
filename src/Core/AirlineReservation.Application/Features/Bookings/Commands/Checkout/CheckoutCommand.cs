@@ -30,6 +30,11 @@ public class CheckoutCommand : IRequest<ApiResponse<CheckoutResultDto>>
     public decimal? ExpectedTotalAmount { get; set; }
 
     /// <summary>
+    /// Optional promotional code for seasonal discounts (only BLACKFRIDAY is accepted: 10% discount).
+    /// </summary>
+    public string? PromoCode { get; set; }
+
+    /// <summary>
     /// Returns a log-safe string representation where card numbers are masked and CVVs are redacted.
     /// </summary>
     public override string ToString()

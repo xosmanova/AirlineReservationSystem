@@ -84,7 +84,7 @@ public class BookingCancellationIntegrationTests : IClassFixture<CustomWebApplic
         context.Seats.AddRange(seats);
         await context.SaveChangesAsync();
 
-        var departureTime = _factory.Clock.GetUtcNow().UtcDateTime.AddDays(5);
+        var departureTime = _factory.Clock.GetUtcNow().UtcDateTime.AddDays(35);
         var flight = new Flight
         {
             FlightNumber = $"J2-{Random.Shared.Next(1000, 9999)}",
@@ -216,6 +216,7 @@ public class BookingCancellationIntegrationTests : IClassFixture<CustomWebApplic
         Assert.Equal(100.00m, previewResult.Data.RefundPercentage);
         Assert.Equal(checkoutResult.TotalAmount, previewResult.Data.RefundAmount);
         Assert.Equal(0.00m, previewResult.Data.PenaltyAmount);
+        Assert.Equal(ApiCodes.RefundTierOver30Days, previewResult.Data.ReasonCode);
 
         // 3. Cancel the booking
         var cancelResp = await client.PostAsync($"/api/v1/bookings/{bookingId}/cancel", null);
@@ -238,7 +239,7 @@ public class BookingCancellationIntegrationTests : IClassFixture<CustomWebApplic
     }
 
     [Fact]
-    public async Task CancelBooking_Within24HoursOfDeparture_CancelsWith50PercentRefund()
+    public async Task CancelBooking_Between7And14DaysBeforeDeparture_CancelsWith50PercentRefund()
     {
         var targetSeat = _testSeats[1];
         var (user, token) = await CreateUserAndTokenAsync("cancel_partial@airline.test");
@@ -250,12 +251,12 @@ public class BookingCancellationIntegrationTests : IClassFixture<CustomWebApplic
         var checkoutResult = await CreateBookingViaCheckoutAsync(client, _testFlightId, targetSeat.Id);
         var bookingId = checkoutResult.BookingId;
 
-        // Advance factory clock to within 12 hours before flight departure
+        // Advance factory clock to within 10 days before flight departure (50% refund tier: 7 to 14 days)
         using (var scope = _factory.Services.CreateScope())
         {
             var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var flight = await context.Flights.FindAsync(_testFlightId);
-            _factory.Clock.SetUtcNow(new DateTimeOffset(flight!.DepartureTimeUtc.AddHours(-12), TimeSpan.Zero));
+            _factory.Clock.SetUtcNow(new DateTimeOffset(flight!.DepartureTimeUtc.AddDays(-10), TimeSpan.Zero));
         }
 
         // Refresh token for user at new clock time so authentication remains valid
@@ -309,14 +310,17 @@ public class BookingCancellationIntegrationTests : IClassFixture<CustomWebApplic
         var previewResult = await previewResp.Content.ReadFromJsonAsync<ApiResponse<CancelBookingPreviewDto>>(JsonOptions);
         Assert.NotNull(previewResult);
         Assert.False(previewResult.Data!.CanCancel);
+        Assert.Equal(ApiCodes.CancellationNotAllowed, previewResult.Data.ReasonCode);
 
         // Cancel returns 400 Bad Request
         var cancelResp = await client.PostAsync($"/api/v1/bookings/{bookingId}/cancel", null);
         Assert.Equal(HttpStatusCode.BadRequest, cancelResp.StatusCode);
+        var cancelBody = await cancelResp.Content.ReadFromJsonAsync<ApiResponse>(JsonOptions);
+        Assert.Equal(ApiCodes.CancellationNotAllowed, cancelBody!.Code);
     }
 
     [Fact]
-    public async Task CancelBooking_NonOwnerNonAdmin_Returns403Forbidden()
+    public async Task CancelBooking_NonOwnerNonAdmin_Returns404_LikeAMissingBooking()
     {
         var targetSeat = _testSeats[3];
         var (_, tokenA) = await CreateUserAndTokenAsync("user_owner@airline.test");
@@ -333,11 +337,25 @@ public class BookingCancellationIntegrationTests : IClassFixture<CustomWebApplic
 
         // User B tries to view preview
         var previewResp = await clientB.GetAsync($"/api/v1/bookings/{bookingId}/cancel-preview");
-        Assert.Equal(HttpStatusCode.Forbidden, previewResp.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, previewResp.StatusCode);
 
         // User B tries to cancel User A's booking
         var cancelResp = await clientB.PostAsync($"/api/v1/bookings/{bookingId}/cancel", null);
-        Assert.Equal(HttpStatusCode.Forbidden, cancelResp.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, cancelResp.StatusCode);
+
+        // Details: same status and message as an id that does not exist, so ids cannot be probed
+        var detailsResp = await clientB.GetAsync($"/api/v1/bookings/{bookingId}");
+        var missingResp = await clientB.GetAsync("/api/v1/bookings/999999");
+        Assert.Equal(HttpStatusCode.NotFound, detailsResp.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, missingResp.StatusCode);
+        var detailsBody = await detailsResp.Content.ReadAsStringAsync();
+        var missingBody = await missingResp.Content.ReadAsStringAsync();
+        Assert.Equal(missingBody.Replace("999999", "{id}"), detailsBody.Replace(bookingId.ToString(), "{id}"));
+
+        // The owner's booking is untouched
+        var ownerView = await clientA.GetAsync($"/api/v1/bookings/{bookingId}");
+        Assert.Equal(HttpStatusCode.OK, ownerView.StatusCode);
+        Assert.DoesNotContain("\"Cancelled\"", await ownerView.Content.ReadAsStringAsync());
     }
 
     [Fact]

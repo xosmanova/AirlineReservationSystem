@@ -1,3 +1,4 @@
+using AirlineReservation.Application.Common.Interfaces;
 using AirlineReservation.Application.Common.Models;
 using AirlineReservation.Application.Contracts.Identity;
 using AirlineReservation.Application.Contracts.Persistence;
@@ -6,6 +7,7 @@ using AirlineReservation.Infrastructure.Context;
 using AirlineReservation.Infrastructure.Identity.Entities;
 using AirlineReservation.Infrastructure.Identity.Services;
 using AirlineReservation.Infrastructure.Repositories;
+using AirlineReservation.Infrastructure.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -34,8 +36,17 @@ public static class InfrastructureServiceRegistration
             options.Password.RequiredUniqueChars = 1;
 
             options.User.RequireUniqueEmail = true;
+
+            // Account lockout: counts failed passwords per account, so an attack spread over
+            // many IPs (which the per-IP login rate limit cannot see) is still stopped
+            options.Lockout.AllowedForNewUsers = true;
+            options.Lockout.MaxFailedAccessAttempts =
+                configuration.GetValue("Identity:Lockout:MaxFailedAccessAttempts", 5);
+            options.Lockout.DefaultLockoutTimeSpan =
+                TimeSpan.FromMinutes(configuration.GetValue("Identity:Lockout:LockoutMinutes", 15));
         })
         .AddRoles<AppRole>()
+        .AddSignInManager()
         .AddEntityFrameworkStores<AppDbContext>()
         .AddDefaultTokenProviders();
 
@@ -51,6 +62,7 @@ public static class InfrastructureServiceRegistration
         services.AddScoped<IAirportRepository, AirportRepository>();
         services.AddScoped<IAirlineRepository, AirlineRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IBoardingPassGenerator, QuestPdfBoardingPassGenerator>();
 
         services.AddSingleton<HoldCleanupService>();
         services.AddHostedService(sp => sp.GetRequiredService<HoldCleanupService>());
