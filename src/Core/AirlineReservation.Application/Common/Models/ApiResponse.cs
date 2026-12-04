@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace AirlineReservation.Application.Common.Models;
 
 /// <summary>
@@ -12,6 +14,10 @@ public class ApiResponse<T>
     public IReadOnlyList<string>? Errors { get; set; }
     public int StatusCode { get; set; }
 
+    /// <summary>Machine-readable code (see <see cref="ApiCodes"/>); null when none applies. Message stays the human-readable text.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Code { get; set; }
+
     public ApiResponse()
     {
     }
@@ -25,19 +31,19 @@ public class ApiResponse<T>
         Errors = errors;
     }
 
-    public static ApiResponse<T> SuccessResult(T data, string message = "Operation completed successfully.", int statusCode = 200)
+    public static ApiResponse<T> SuccessResult(T data, string message = "Operation completed successfully.", int statusCode = 200, string? code = null)
     {
-        return new ApiResponse<T>(true, message, data, statusCode);
+        return new ApiResponse<T>(true, message, data, statusCode) { Code = code };
     }
 
-    public static ApiResponse<T> FailureResult(string message, IReadOnlyList<string>? errors = null, int statusCode = 400)
+    public static ApiResponse<T> FailureResult(string message, IReadOnlyList<string>? errors = null, int statusCode = 400, string? code = null)
     {
-        return new ApiResponse<T>(false, message, default, statusCode, errors);
+        return new ApiResponse<T>(false, message, default, statusCode, errors) { Code = code };
     }
 
-    public static ApiResponse<T> FailureResult(IReadOnlyList<string> errors, string message = "Validation errors occurred.", int statusCode = 400)
+    public static ApiResponse<T> FailureResult(IReadOnlyList<string> errors, string message = "Validation errors occurred.", int statusCode = 400, string? code = null)
     {
-        return new ApiResponse<T>(false, message, default, statusCode, errors);
+        return new ApiResponse<T>(false, message, default, statusCode, errors) { Code = code };
     }
 }
 
@@ -51,6 +57,10 @@ public class ApiResponse
     public IReadOnlyList<string>? Errors { get; set; }
     public int StatusCode { get; set; }
 
+    /// <summary>Machine-readable code (see <see cref="ApiCodes"/>); null when none applies. Message stays the human-readable text.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Code { get; set; }
+
     public ApiResponse()
     {
     }
@@ -63,18 +73,18 @@ public class ApiResponse
         Errors = errors;
     }
 
-    public static ApiResponse SuccessResult(string message = "Operation completed successfully.", int statusCode = 200)
+    public static ApiResponse SuccessResult(string message = "Operation completed successfully.", int statusCode = 200, string? code = null)
     {
-        return new ApiResponse(true, message, statusCode);
+        return new ApiResponse(true, message, statusCode) { Code = code };
     }
 
-    public static ApiResponse FailureResult(string message, IReadOnlyList<string>? errors = null, int statusCode = 400)
+    public static ApiResponse FailureResult(string message, IReadOnlyList<string>? errors = null, int statusCode = 400, string? code = null)
     {
-        return new ApiResponse(false, message, statusCode, errors);
+        return new ApiResponse(false, message, statusCode, errors) { Code = code };
     }
 
-    public static ApiResponse FailureResult(IReadOnlyList<string> errors, string message = "Validation errors occurred.", int statusCode = 400)
+    public static ApiResponse FailureResult(IReadOnlyList<string> errors, string message = "Validation errors occurred.", int statusCode = 400, string? code = null)
     {
-        return new ApiResponse(false, message, statusCode, errors);
+        return new ApiResponse(false, message, statusCode, errors) { Code = code };
     }
 }

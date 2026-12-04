@@ -4,7 +4,7 @@ namespace AirlineReservation.Application.Common.Exceptions;
 /// Exception thrown when one or more application validation rules fail.
 /// Renamed to AppValidationException to avoid naming collision with FluentValidation.ValidationException.
 /// </summary>
-public class AppValidationException : Exception
+public class AppValidationException : AppException
 {
     public IDictionary<string, string[]> Errors { get; }
 

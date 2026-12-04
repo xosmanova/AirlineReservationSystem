@@ -5,7 +5,7 @@ namespace AirlineReservation.Application.Common.Exceptions;
 /// (e.g., seat is already occupied, duplicate PNR code).
 /// Maps to HTTP 409 Conflict.
 /// </summary>
-public class ConflictException : Exception
+public class ConflictException : AppException
 {
     public ConflictException(string message) : base(message)
     {

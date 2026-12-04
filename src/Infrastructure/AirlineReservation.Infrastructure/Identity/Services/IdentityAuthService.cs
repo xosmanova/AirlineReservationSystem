@@ -1,5 +1,6 @@
 using AirlineReservation.Application.Common.Exceptions;
 using AirlineReservation.Application.Contracts.Identity;
+using AirlineReservation.Application.Common.Models;
 using AirlineReservation.Application.DTOs.Auth;
 using AirlineReservation.Infrastructure.Identity.Entities;
 using Microsoft.AspNetCore.Identity;
@@ -45,7 +46,7 @@ public sealed class IdentityAuthService : IAuthService
         var existingUser = await _userManager.FindByEmailAsync(normalizedInputEmail);
         if (existingUser is not null)
         {
-            throw new ConflictException("A user with this email address already exists.");
+            throw new ConflictException("A user with this email address already exists.") { Code = ApiCodes.EmailTaken };
         }
 
         if (!await _roleManager.RoleExistsAsync(CustomerRole))
@@ -69,7 +70,7 @@ public sealed class IdentityAuthService : IAuthService
             if (createResult.Errors.Any(e =>
                 e.Code is "DuplicateEmail" or "DuplicateUserName"))
             {
-                throw new ConflictException("A user with this email address already exists.");
+                throw new ConflictException("A user with this email address already exists.") { Code = ApiCodes.EmailTaken };
             }
 
             var errorDict = new Dictionary<string, string[]>
@@ -97,7 +98,7 @@ public sealed class IdentityAuthService : IAuthService
         var user = await _userManager.FindByEmailAsync(email.Trim());
         if (user is null)
         {
-            throw new UnauthorizedException("Invalid email or password.");
+            throw new UnauthorizedException("Invalid email or password.") { Code = ApiCodes.InvalidCredentials };
         }
 
         // Counts failed passwords per account and locks it after Identity:Lockout:MaxFailedAccessAttempts;
@@ -105,12 +106,12 @@ public sealed class IdentityAuthService : IAuthService
         var signIn = await _signInManager.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);
         if (signIn.IsLockedOut)
         {
-            throw new AccountLockedException("Too many failed sign-in attempts. The account is temporarily locked; please try again later.");
+            throw new AccountLockedException("Too many failed sign-in attempts. The account is temporarily locked; please try again later.") { Code = ApiCodes.AccountLocked };
         }
 
         if (!signIn.Succeeded)
         {
-            throw new UnauthorizedException("Invalid email or password.");
+            throw new UnauthorizedException("Invalid email or password.") { Code = ApiCodes.InvalidCredentials };
         }
 
         var roles = (await _userManager.GetRolesAsync(user)).ToArray();

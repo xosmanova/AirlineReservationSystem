@@ -41,7 +41,7 @@ public class CancelBookingPreviewQueryHandler : IRequestHandler<CancelBookingPre
 
         if (booking.Status == BookingStatus.Cancelled)
         {
-            throw new BadRequestException("Booking is already cancelled.");
+            throw new BadRequestException("Booking is already cancelled.") { Code = ApiCodes.BookingAlreadyCancelled };
         }
 
         var flight = booking.Tickets.FirstOrDefault()?.Flight;
@@ -63,6 +63,7 @@ public class CancelBookingPreviewQueryHandler : IRequestHandler<CancelBookingPre
             PenaltyAmount = calculation.PenaltyAmount,
             CanCancel = calculation.CanCancel,
             Reason = calculation.Reason ?? string.Empty,
+            ReasonCode = calculation.ReasonCode,
             DepartureTimeUtc = flight.DepartureTimeUtc
         };
 

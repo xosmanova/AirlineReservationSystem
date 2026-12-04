@@ -216,6 +216,7 @@ public class BookingCancellationIntegrationTests : IClassFixture<CustomWebApplic
         Assert.Equal(100.00m, previewResult.Data.RefundPercentage);
         Assert.Equal(checkoutResult.TotalAmount, previewResult.Data.RefundAmount);
         Assert.Equal(0.00m, previewResult.Data.PenaltyAmount);
+        Assert.Equal(ApiCodes.RefundTierOver30Days, previewResult.Data.ReasonCode);
 
         // 3. Cancel the booking
         var cancelResp = await client.PostAsync($"/api/v1/bookings/{bookingId}/cancel", null);
@@ -309,10 +310,13 @@ public class BookingCancellationIntegrationTests : IClassFixture<CustomWebApplic
         var previewResult = await previewResp.Content.ReadFromJsonAsync<ApiResponse<CancelBookingPreviewDto>>(JsonOptions);
         Assert.NotNull(previewResult);
         Assert.False(previewResult.Data!.CanCancel);
+        Assert.Equal(ApiCodes.CancellationNotAllowed, previewResult.Data.ReasonCode);
 
         // Cancel returns 400 Bad Request
         var cancelResp = await client.PostAsync($"/api/v1/bookings/{bookingId}/cancel", null);
         Assert.Equal(HttpStatusCode.BadRequest, cancelResp.StatusCode);
+        var cancelBody = await cancelResp.Content.ReadFromJsonAsync<ApiResponse>(JsonOptions);
+        Assert.Equal(ApiCodes.CancellationNotAllowed, cancelBody!.Code);
     }
 
     [Fact]

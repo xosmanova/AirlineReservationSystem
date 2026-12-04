@@ -50,7 +50,7 @@ public class CancelBookingCommandHandler : IRequestHandler<CancelBookingCommand,
 
         if (booking.Status == BookingStatus.Cancelled)
         {
-            throw new ConflictException("Booking is already cancelled.");
+            throw new ConflictException("Booking is already cancelled.") { Code = ApiCodes.BookingAlreadyCancelled };
         }
 
         var flight = booking.Tickets.FirstOrDefault()?.Flight;
@@ -64,7 +64,7 @@ public class CancelBookingCommandHandler : IRequestHandler<CancelBookingCommand,
 
         if (!calculation.CanCancel)
         {
-            throw new BadRequestException(calculation.Reason ?? "Booking cannot be cancelled.");
+            throw new BadRequestException(calculation.Reason ?? "Booking cannot be cancelled.") { Code = calculation.ReasonCode };
         }
 
         await _unitOfWork.BeginTransactionAsync(cancellationToken);
@@ -79,7 +79,7 @@ public class CancelBookingCommandHandler : IRequestHandler<CancelBookingCommand,
             if (affected == 0)
             {
                 await _unitOfWork.RollbackTransactionAsync(cancellationToken);
-                throw new ConflictException("Booking is already cancelled.");
+                throw new ConflictException("Booking is already cancelled.") { Code = ApiCodes.BookingAlreadyCancelled };
             }
 
             booking.Status = BookingStatus.Cancelled;

@@ -69,6 +69,7 @@ public class RateLimitingIntegrationTests : IClassFixture<CustomWebApplicationFa
         Assert.True(response.Headers.Contains("Retry-After"));
         var payload = await response.Content.ReadFromJsonAsync<ApiResponse>(JsonOptions);
         Assert.Equal(429, payload!.StatusCode);
+        Assert.Equal(ApiCodes.RateLimited, payload.Code);
         Assert.Contains(expectedMessagePart, payload.Message);
         Assert.DoesNotContain("login", payload.Message, StringComparison.OrdinalIgnoreCase);
     }

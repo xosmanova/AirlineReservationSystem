@@ -159,7 +159,8 @@ public static class RateLimitingExtensions
 
                     var response = ApiResponse.FailureResult(
                         message,
-                        statusCode: StatusCodes.Status429TooManyRequests);
+                        statusCode: StatusCodes.Status429TooManyRequests,
+                        code: ApiCodes.RateLimited);
 
                     await context.HttpContext.Response.WriteAsync(
                         JsonSerializer.Serialize(response, JsonOptions),

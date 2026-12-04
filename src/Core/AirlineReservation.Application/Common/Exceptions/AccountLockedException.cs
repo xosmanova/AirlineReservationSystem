@@ -4,7 +4,7 @@ namespace AirlineReservation.Application.Common.Exceptions;
 /// Thrown when sign-in is refused because the account is temporarily locked after too many
 /// failed password attempts. Mapped to HTTP 429 Too Many Requests.
 /// </summary>
-public class AccountLockedException : Exception
+public class AccountLockedException : AppException
 {
     public AccountLockedException(string message) : base(message)
     {

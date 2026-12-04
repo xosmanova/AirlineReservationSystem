@@ -4,7 +4,7 @@ namespace AirlineReservation.Application.Common.Exceptions;
 /// Exception thrown when a requested resource is not found.
 /// Maps to HTTP 404 Not Found.
 /// </summary>
-public class NotFoundException : Exception
+public class NotFoundException : AppException
 {
     public NotFoundException(string message) : base(message)
     {

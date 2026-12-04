@@ -350,6 +350,7 @@ public class CheckoutAtomicClaimIntegrationTests : IClassFixture<CustomWebApplic
         var body = await resp.Content.ReadFromJsonAsync<ApiResponse>(JsonOptions);
         Assert.NotNull(body);
         Assert.Contains("PriceChanged", body.Message);
+        Assert.Equal(ApiCodes.PriceChanged, body.Code); // B-06: machine-readable; message kept for current clients
 
         // 3. Assert: Payment gateway was NEVER called
         Assert.Equal(0, countingGateway.ChargeCount);

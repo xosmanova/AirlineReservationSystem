@@ -122,6 +122,26 @@ public class GlobalExceptionHandlerMiddleware
             _ => ApiResponse.FailureResult(exception.Message, statusCode: code)
         };
 
+        // The thrower's specific code (PRICE_CHANGED, SEAT_TAKEN...), else a generic one for the status
+        response.Code = (exception as AppException)?.Code ?? DefaultCode(exception, statusCode);
+
         return (code, response);
     }
+
+    private static string DefaultCode(Exception exception, HttpStatusCode statusCode) => exception switch
+    {
+        AppValidationException => ApiCodes.ValidationFailed,
+        AccountLockedException => ApiCodes.AccountLocked,
+        _ => statusCode switch
+        {
+            HttpStatusCode.BadRequest => ApiCodes.BadRequest,
+            HttpStatusCode.Unauthorized => ApiCodes.Unauthorized,
+            HttpStatusCode.Forbidden => ApiCodes.Forbidden,
+            HttpStatusCode.NotFound => ApiCodes.NotFound,
+            HttpStatusCode.Conflict => ApiCodes.Conflict,
+            HttpStatusCode.TooManyRequests => ApiCodes.RateLimited,
+            HttpStatusCode.BadGateway => ApiCodes.UpstreamError,
+            _ => ApiCodes.InternalError
+        }
+    };
 }

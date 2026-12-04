@@ -1,6 +1,7 @@
 using System.Text.Json;
 using AirlineReservation.API.Middlewares;
 using AirlineReservation.Application.Common.Exceptions;
+using AirlineReservation.Application.Common.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Xunit;
@@ -126,5 +127,41 @@ public class GlobalExceptionHandlerMiddlewareTests
 
         Assert.Equal(500, context.Response.StatusCode);
         Assert.Equal(LogLevel.Error, Assert.Single(logger.Entries).Level);
+    }
+
+    public static TheoryData<Exception, string> DefaultCodes => new()
+    {
+        { new BadRequestException("bad"), ApiCodes.BadRequest },
+        { new AppValidationException("Email", "required"), ApiCodes.ValidationFailed },
+        { new UnauthorizedException("no"), ApiCodes.Unauthorized },
+        { new ForbiddenException("no"), ApiCodes.Forbidden },
+        { new NotFoundException("missing"), ApiCodes.NotFound },
+        { new KeyNotFoundException("missing"), ApiCodes.NotFound },
+        { new ConflictException("taken"), ApiCodes.Conflict },
+        { new AccountLockedException("locked"), ApiCodes.AccountLocked },
+        { new BadGatewayException("gateway"), ApiCodes.UpstreamError },
+        { new InvalidOperationException("boom"), ApiCodes.InternalError }
+    };
+
+    [Theory]
+    [MemberData(nameof(DefaultCodes))]
+    public async Task ResponseCarriesAGenericCode_WhenTheThrowerGaveNone(Exception exception, string expectedCode)
+    {
+        var (context, _) = await RunAsync(exception);
+
+        Assert.Equal(expectedCode, (await ReadBodyAsync(context)).GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task ResponseCarriesTheThrowersCode_AndKeepsTheMessage()
+    {
+        var exception = new ConflictException("PriceChanged: The flight price has changed.") { Code = ApiCodes.PriceChanged };
+
+        var (context, _) = await RunAsync(exception);
+
+        var body = await ReadBodyAsync(context);
+        Assert.Equal(409, context.Response.StatusCode);
+        Assert.Equal("PRICE_CHANGED", body.GetProperty("code").GetString());
+        Assert.Equal("PriceChanged: The flight price has changed.", body.GetProperty("message").GetString());
     }
 }
