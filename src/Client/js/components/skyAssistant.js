@@ -29,6 +29,7 @@ export class SkyAssistantComponent {
 
     this.render();
     this.bindEvents();
+    this.keepClearOfMainActions();
     this.setupInitialGreeting();
     // Messages already in the log stay as they are; the fixed labels follow the language
     window.addEventListener('languagechange', () => this.applyLanguage());
@@ -104,6 +105,43 @@ export class SkyAssistantComponent {
       answer: welcome,
       suggestedQuestions: defaultChips
     });
+  }
+
+  /**
+   * Moves the button up while it would cover an element marked with data-fab-avoid
+   * (the hero search bar, the pay and seat-hold buttons). The overlap is measured against
+   * the button's normal place, so it goes back down as soon as the element scrolls away.
+   */
+  keepClearOfMainActions() {
+    const fab = this.root.querySelector('#sky-assistant-fab');
+    const GAP = 12;
+    let frame = 0;
+
+    const update = () => {
+      frame = 0;
+      const rect = fab.getBoundingClientRect();
+      const offset = parseFloat(getComputedStyle(fab).getPropertyValue('--fab-offset')) || 0;
+      const bottom = window.innerHeight - offset;
+      const top = bottom - rect.height;
+
+      let lift = 0;
+      document.querySelectorAll('[data-fab-avoid]').forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) return; // hidden
+        const overlaps = r.left < rect.right && r.right > rect.left && r.top < bottom && r.bottom > top;
+        if (overlaps) lift = Math.max(lift, bottom - r.top + GAP);
+      });
+      this.root.style.setProperty('--fab-lift', `${Math.round(lift)}px`);
+    };
+
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    // Buttons appear and the layout changes after the page loads its data
+    new ResizeObserver(schedule).observe(document.body);
+    schedule();
   }
 
   bindEvents() {
