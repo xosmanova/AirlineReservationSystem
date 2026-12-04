@@ -5,6 +5,7 @@
 
 import { http } from './api/http.js';
 import { API_CONFIG } from './api/config.js';
+import { i18n } from './utils/i18n.js';
 
 export const auth = {
   /**
@@ -116,7 +117,10 @@ export const auth = {
     return Boolean(user && user.roles && user.roles.includes('Admin'));
   },
 
-  ADMIN_BOOKING_RESTRICTION_MSG: 'Admin hesabı ilə bilet alına bilməz, müştəri hesabı ilə daxil olun.',
+  // A getter so the message follows the language chosen at the time it is shown
+  get ADMIN_BOOKING_RESTRICTION_MSG() {
+    return i18n.t('auth.adminBookingRestriction');
+  },
 
   /**
    * Renders a localized restriction alert instructing Admins to use a Customer account
@@ -141,7 +145,7 @@ export const auth = {
     link.href = adminUrl;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    link.textContent = 'Admin Portal-a keçid →';
+    link.textContent = i18n.t('auth.adminPortalLink');
     link.style.cssText =
       'display: inline-block; margin-top: 6px; font-weight: 700; color: #1d4ed8; text-decoration: underline;';
 

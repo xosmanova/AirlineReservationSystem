@@ -34,7 +34,7 @@
     <div class="container">
       <div class="seatmap-header-content">
         <div class="flight-summary-main">
-          <a href="flights.html" class="btn btn-ghost btn-sm" id="btn-back-flights" style="color: #ffffff; padding: 0 var(--space-2); margin-right: var(--space-2);" title="Uçuş nəticələrinə qayıt" data-i18n="seatmap.back">
+          <a href="flights.html" class="btn btn-ghost btn-sm" id="btn-back-flights" style="color: #ffffff; padding: 0 var(--space-2); margin-right: var(--space-2);" title="Uçuş nəticələrinə qayıt" data-i18n="seatmap.back" data-i18n-title="seatmap.backTitle">
             ← Geri
           </a>
           <span class="flight-summary-route" id="summary-route">Yüklənir...</span>
@@ -54,10 +54,10 @@
   <main class="container">
     <div class="seatmap-layout">
       <!-- Left: Airplane Cabin Fuselage Graphic -->
-      <section class="airplane-wrapper" aria-label="Təyyarə salonunun sxemi">
+      <section class="airplane-wrapper" aria-label="Təyyarə salonunun sxemi" data-i18n-aria="seatmap.cabinAria">
         <div class="mobile-scroll-hint" aria-hidden="true">
           <span>📱</span>
-          <span>Bütün sıraları görmək üçün sağa və ya sola sürüşdürün</span>
+          <span data-i18n="seatmap.scrollHint">Bütün sıraları görmək üçün sağa və ya sola sürüşdürün</span>
         </div>
 
         <!-- Loading State -->
@@ -69,11 +69,11 @@
         <!-- Error State -->
         <div id="seatmap-error" class="hidden" style="text-align: center; padding: var(--space-12) 0;">
           <p style="color: var(--color-danger); font-size: var(--text-base); margin-bottom: var(--space-4);" id="seatmap-error-text"></p>
-          <button type="button" class="btn btn-outline btn-sm" id="btn-retry-seatmap">Yenidən cəhd et</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-retry-seatmap" data-i18n="common.retry">Yenidən cəhd et</button>
         </div>
 
         <!-- Cabin Class Quick Navigation Menu -->
-        <nav class="cabin-class-nav hidden" id="cabin-class-nav" role="tablist" aria-label="Təyyarə salonu sinifləri">
+        <nav class="cabin-class-nav hidden" id="cabin-class-nav" role="tablist" aria-label="Təyyarə salonu sinifləri" data-i18n-aria="seatmap.classNavAria">
           <!-- Tabs are built by seatmap.js from the seat classes and row ranges in the seat map data -->
         </nav>
 
@@ -86,14 +86,14 @@
           </div>
 
           <!-- Cabin Grid -->
-          <div id="cabin-grid" class="cabin-grid" role="region" aria-label="Oturacaqlar cədvəli">
+          <div id="cabin-grid" class="cabin-grid" role="region" aria-label="Oturacaqlar cədvəli" data-i18n-aria="seatmap.gridAria">
             <!-- Rendered dynamically by seatmap.js -->
           </div>
         </div>
       </section>
 
       <!-- Right: Sticky Selection Summary & Hold Timer Sidebar -->
-      <aside class="seatmap-sidebar" aria-label="Seçim və rezervasiya paneli">
+      <aside class="seatmap-sidebar" aria-label="Seçim və rezervasiya paneli" data-i18n-aria="seatmap.sidebarAria">
         <!-- 10-Minute Hold Countdown Box (Hidden until hold is active) -->
         <div class="hold-timer-card" id="hold-timer-card">
           <div class="timer-heading" data-i18n="seatmap.holdTimerHeading">Yerləriniz rezerv olundu</div>
@@ -204,6 +204,6 @@
   <div id="toast-container" aria-live="polite"></div>
 
   <!-- Scripts -->
-  <script type="module" src="js/seatmap.js?v=0.11"></script>
+  <script type="module" src="js/seatmap.js?v=0.12"></script>
 </body>
 </html>
