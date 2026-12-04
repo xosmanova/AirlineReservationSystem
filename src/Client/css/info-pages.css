@@ -239,8 +239,8 @@
 .accordion-body {
   display: none;
   padding: 0 22px 20px;
-  font-size: 14.5px;
-  line-height: 1.65;
+  font-size: 16px;
+  line-height: 1.7;
   color: #475569;
 }
 
@@ -414,14 +414,14 @@
 }
 
 .terms-clause-title {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
   color: #0f172a;
   margin-bottom: 10px;
 }
 
 .terms-clause-text {
-  font-size: 14.5px;
+  font-size: 16px;
   line-height: 1.7;
   color: #475569;
 }
