@@ -359,6 +359,21 @@
             const routesData = JSON.parse(document.getElementById('popularRoutesData').textContent || '[]');
             const occupanciesData = JSON.parse(document.getElementById('flightOccupanciesData').textContent || '[]');
 
+            function getChartPalette() {
+                const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+                return {
+                    textColor: isDark ? '#cbd5e1' : '#475569',
+                    gridColor: isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.08)',
+                    emptySliceColor: isDark ? '#1e293b' : '#e2e8f0',
+                    doughnutBorder: isDark ? '#111827' : '#ffffff'
+                };
+            }
+
+            let palette = getChartPalette();
+            let dailyChartInstance = null;
+            let routesChartInstance = null;
+            let breakdownChartInstance = null;
+
             // 1. Daily Revenue Trend Line Chart
             const ctxDaily = document.getElementById('dailyRevenueChart');
             if (ctxDaily) {
@@ -367,7 +382,7 @@
                 const revenues = dailyData.map(d => d.Revenue);
                 const ticketCounts = dailyData.map(d => d.TicketCount);
 
-                new Chart(ctxDaily, {
+                dailyChartInstance = new Chart(ctxDaily, {
                     type: 'line',
                     data: {
                         labels: labels.length > 0 ? labels : ['Məlumat yoxdur'],
@@ -408,24 +423,31 @@
                             intersect: false
                         },
                         scales: {
+                            x: {
+                                ticks: { color: palette.textColor },
+                                grid: { color: palette.gridColor }
+                            },
                             y: {
                                 type: 'linear',
                                 display: true,
                                 position: 'left',
-                                title: { display: true, text: 'Gəlir (₼)' },
+                                title: { display: true, text: 'Gəlir (₼)', color: palette.textColor },
+                                ticks: { color: palette.textColor },
+                                grid: { color: palette.gridColor },
                                 beginAtZero: true
                             },
                             y1: {
                                 type: 'linear',
                                 display: true,
                                 position: 'right',
-                                title: { display: true, text: 'Bilet Sayı' },
+                                title: { display: true, text: 'Bilet Sayı', color: palette.textColor },
+                                ticks: { color: palette.textColor },
                                 grid: { drawOnChartArea: false },
                                 beginAtZero: true
                             }
                         },
                         plugins: {
-                            legend: { position: 'top' }
+                            legend: { position: 'top', labels: { color: palette.textColor } }
                         }
                     }
                 });
@@ -438,7 +460,7 @@
                 const routeDescriptions = routesData.map(r => r.RouteDescription);
                 const routeTickets = routesData.map(r => r.TicketsSold);
 
-                new Chart(ctxRoutes, {
+                routesChartInstance = new Chart(ctxRoutes, {
                     type: 'bar',
                     data: {
                         labels: routeLabels.length > 0 ? routeLabels : ['Məlumat yoxdur'],
@@ -475,7 +497,13 @@
                         scales: {
                             x: {
                                 beginAtZero: true,
-                                title: { display: true, text: 'Bilet Sayı' }
+                                title: { display: true, text: 'Bilet Sayı', color: palette.textColor },
+                                ticks: { color: palette.textColor },
+                                grid: { color: palette.gridColor }
+                            },
+                            y: {
+                                ticks: { color: palette.textColor },
+                                grid: { display: false }
                             }
                         }
                     }
@@ -489,7 +517,7 @@
                 const cancelPct = @Model.CancellationRate.ToString("F1", System.Globalization.CultureInfo.InvariantCulture);
                 const occPct = @Model.OccupancyPercentage.ToString("F1", System.Globalization.CultureInfo.InvariantCulture);
 
-                new Chart(ctxBreakdown, {
+                breakdownChartInstance = new Chart(ctxBreakdown, {
                     type: 'doughnut',
                     data: {
                         labels: ['Dolu Yerlər (%)', 'Ləğv Nisbəti (%)', 'Qalan Tutum (%)'],
@@ -499,7 +527,8 @@
                                 cancelPct,
                                 Math.max(0, 100 - occPct - cancelPct)
                             ],
-                            backgroundColor: ['#10b981', '#ef4444', '#e2e8f0'],
+                            backgroundColor: ['#10b981', '#ef4444', palette.emptySliceColor],
+                            borderColor: palette.doughnutBorder,
                             borderWidth: 2,
                             hoverOffset: 4
                         }]
@@ -508,12 +537,43 @@
                         responsive: true,
                         maintainAspectRatio: false,
                         plugins: {
-                            legend: { position: 'bottom' }
+                            legend: { position: 'bottom', labels: { color: palette.textColor } }
                         },
                         cutout: '70%'
                     }
                 });
             }
+
+            window.addEventListener('adminthemechange', function () {
+                palette = getChartPalette();
+
+                if (dailyChartInstance) {
+                    dailyChartInstance.options.scales.x.ticks.color = palette.textColor;
+                    dailyChartInstance.options.scales.x.grid.color = palette.gridColor;
+                    dailyChartInstance.options.scales.y.ticks.color = palette.textColor;
+                    dailyChartInstance.options.scales.y.title.color = palette.textColor;
+                    dailyChartInstance.options.scales.y.grid.color = palette.gridColor;
+                    dailyChartInstance.options.scales.y1.ticks.color = palette.textColor;
+                    dailyChartInstance.options.scales.y1.title.color = palette.textColor;
+                    dailyChartInstance.options.plugins.legend.labels.color = palette.textColor;
+                    dailyChartInstance.update();
+                }
+
+                if (routesChartInstance) {
+                    routesChartInstance.options.scales.x.ticks.color = palette.textColor;
+                    routesChartInstance.options.scales.x.title.color = palette.textColor;
+                    routesChartInstance.options.scales.x.grid.color = palette.gridColor;
+                    routesChartInstance.options.scales.y.ticks.color = palette.textColor;
+                    routesChartInstance.update();
+                }
+
+                if (breakdownChartInstance) {
+                    breakdownChartInstance.data.datasets[0].backgroundColor[2] = palette.emptySliceColor;
+                    breakdownChartInstance.data.datasets[0].borderColor = palette.doughnutBorder;
+                    breakdownChartInstance.options.plugins.legend.labels.color = palette.textColor;
+                    breakdownChartInstance.update();
+                }
+            });
         });
     </script>
 }
