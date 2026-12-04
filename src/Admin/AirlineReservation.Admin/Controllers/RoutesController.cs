@@ -1,3 +1,4 @@
+using AirlineReservation.Admin.Helpers;
 using AirlineReservation.Admin.Models.Routes;
 using AirlineReservation.Admin.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -22,6 +23,7 @@ public class RoutesController : Controller
     {
         var response = await _apiClient.GetAsync<IReadOnlyList<RouteItemViewModel>>("/api/v1/flights/routes");
 
+        this.ShowApiError(response, "Marşrutları yükləmək mümkün olmadı.");
         var routes = response?.Data ?? [];
 
         if (!string.IsNullOrWhiteSpace(search))

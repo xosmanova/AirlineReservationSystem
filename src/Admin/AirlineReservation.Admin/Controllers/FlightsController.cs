@@ -26,18 +26,21 @@ public class FlightsController : Controller
     private async Task<List<AirlineItemViewModel>> GetAirlinesAsync()
     {
         var response = await _apiClient.GetAsync<List<AirlineItemViewModel>>("/api/v1/airlines");
+        this.ShowApiError(response, "Aviaşirkətləri yükləmək mümkün olmadı.");
         return response?.Data ?? [];
     }
 
     private async Task<List<AircraftItemViewModel>> GetAircraftsAsync()
     {
         var response = await _apiClient.GetAsync<List<AircraftItemViewModel>>("/api/v1/aircrafts");
+        this.ShowApiError(response, "Təyyarələri yükləmək mümkün olmadı.");
         return response?.Data ?? [];
     }
 
     private async Task<List<AirportItemViewModel>> GetAirportsAsync()
     {
         var response = await _apiClient.GetAsync<List<AirportItemViewModel>>("/api/v1/airports/all");
+        this.ShowApiError(response, "Hava limanlarını yükləmək mümkün olmadı.");
         return response?.Data ?? [];
     }
 
@@ -50,6 +53,7 @@ public class FlightsController : Controller
         int page = 1)
     {
         var flightsResponse = await _apiClient.GetAsync<List<FlightItemViewModel>>("/api/v1/flights/all");
+        this.ShowApiError(flightsResponse, "Uçuşları yükləmək mümkün olmadı.");
         var allFlights = flightsResponse?.Data ?? [];
         var airports = await GetAirportsAsync();
 

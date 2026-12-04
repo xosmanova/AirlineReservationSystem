@@ -1,3 +1,4 @@
+using AirlineReservation.Admin.Helpers;
 using AirlineReservation.Admin.Models.Aircrafts;
 using AirlineReservation.Admin.Models.Airlines;
 using AirlineReservation.Admin.Models.Common;
@@ -23,6 +24,7 @@ public class AircraftsController : Controller
     private async Task<List<AirlineItemViewModel>> GetAirlinesAsync()
     {
         var response = await _apiClient.GetAsync<List<AirlineItemViewModel>>("/api/v1/airlines");
+        this.ShowApiError(response, "Aviaşirkətləri yükləmək mümkün olmadı.");
         return response?.Data ?? [];
     }
 
@@ -30,6 +32,7 @@ public class AircraftsController : Controller
     public async Task<IActionResult> Index(string? search, int? airlineId, int page = 1)
     {
         var aircraftResponse = await _apiClient.GetAsync<List<AircraftItemViewModel>>("/api/v1/aircrafts");
+        this.ShowApiError(aircraftResponse, "Təyyarələri yükləmək mümkün olmadı.");
         var allAircrafts = aircraftResponse?.Data ?? [];
         var airlines = await GetAirlinesAsync();
 

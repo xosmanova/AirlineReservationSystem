@@ -8,24 +8,30 @@ namespace AirlineReservation.Admin.Services;
 /// <summary>
 /// Centralized typed HTTP API client for communication between Admin MVC and the REST API.
 /// Configured with strict camelCase and JsonStringEnumConverter to match backend contracts.
+/// Cavab gözlənilən formatda oxunmasa, boş model yox, uğursuz cavab qaytarılır və xəta log-a yazılır.
 /// </summary>
 public class ApiClient : IApiClient
 {
     private const string ConnectionErrorMessage = "API servisi ilə əlaqə qurularkən xəta baş verdi. Zəhmət olmasa bir az sonra yenidən cəhd edin.";
     private const string SessionExpiredMessage = "Sessiya müddətiniz bitib. Zəhmət olmasa yenidən daxil olun.";
+    private const string InvalidResponseMessageFormat = "API cavabı gözlənilən formatda deyil (HTTP {0}). Xəta qeydə alındı, zəhmət olmasa administratora bildirin.";
+
+    /// <summary>API ilə mübadilədə istifadə olunan JSON parametrləri (müqavilə testləri də bunu istifadə edir).</summary>
+    public static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
 
     private readonly HttpClient _httpClient;
-    private readonly JsonSerializerOptions _jsonOptions;
+    private readonly ILogger<ApiClient> _logger;
+    private readonly JsonSerializerOptions _jsonOptions = JsonOptions;
 
-    public ApiClient(HttpClient httpClient)
+    public ApiClient(HttpClient httpClient, ILogger<ApiClient> logger)
     {
         _httpClient = httpClient;
-        _jsonOptions = new JsonSerializerOptions
-        {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            PropertyNameCaseInsensitive = true,
-            Converters = { new JsonStringEnumConverter() }
-        };
+        _logger = logger;
     }
 
     public async Task<ApiResponse<T>?> GetAsync<T>(string endpoint, CancellationToken cancellationToken = default)
@@ -33,11 +39,11 @@ public class ApiClient : IApiClient
         try
         {
             var response = await _httpClient.GetAsync(endpoint, cancellationToken);
-            return await DeserializeApiResponse<T>(response, cancellationToken);
+            return await DeserializeApiResponse<T>(response, HttpMethod.Get, endpoint, cancellationToken);
         }
-        catch
+        catch (Exception ex)
         {
-            return new ApiResponse<T>(false, ConnectionErrorMessage, default, 500);
+            return ConnectionFailure<T>(ex, HttpMethod.Get, endpoint);
         }
     }
 
@@ -46,11 +52,11 @@ public class ApiClient : IApiClient
         try
         {
             var response = await _httpClient.PostAsJsonAsync(endpoint, data, _jsonOptions, cancellationToken);
-            return await DeserializeApiResponse<T>(response, cancellationToken);
+            return await DeserializeApiResponse<T>(response, HttpMethod.Post, endpoint, cancellationToken);
         }
-        catch
+        catch (Exception ex)
         {
-            return new ApiResponse<T>(false, ConnectionErrorMessage, default, 500);
+            return ConnectionFailure<T>(ex, HttpMethod.Post, endpoint);
         }
     }
 
@@ -59,11 +65,11 @@ public class ApiClient : IApiClient
         try
         {
             var response = await _httpClient.PutAsJsonAsync(endpoint, data, _jsonOptions, cancellationToken);
-            return await DeserializeApiResponse<T>(response, cancellationToken);
+            return await DeserializeApiResponse<T>(response, HttpMethod.Put, endpoint, cancellationToken);
         }
-        catch
+        catch (Exception ex)
         {
-            return new ApiResponse<T>(false, ConnectionErrorMessage, default, 500);
+            return ConnectionFailure<T>(ex, HttpMethod.Put, endpoint);
         }
     }
 
@@ -77,11 +83,11 @@ public class ApiClient : IApiClient
         try
         {
             var response = await _httpClient.DeleteAsync(endpoint, cancellationToken);
-            return await DeserializeApiResponse<T>(response, cancellationToken);
+            return await DeserializeApiResponse<T>(response, HttpMethod.Delete, endpoint, cancellationToken);
         }
-        catch
+        catch (Exception ex)
         {
-            return new ApiResponse<T>(false, ConnectionErrorMessage, default, 500);
+            return ConnectionFailure<T>(ex, HttpMethod.Delete, endpoint);
         }
     }
 
@@ -103,7 +109,23 @@ public class ApiClient : IApiClient
             var content = await response.Content.ReadAsStringAsync(cancellationToken);
             if (!string.IsNullOrWhiteSpace(content))
             {
-                return JsonSerializer.Deserialize<ApiResponse>(content, _jsonOptions);
+                try
+                {
+                    var result = JsonSerializer.Deserialize<ApiResponse>(content, _jsonOptions);
+                    if (result is not null)
+                    {
+                        return result;
+                    }
+                }
+                catch (Exception ex) when (ex is JsonException or NotSupportedException)
+                {
+                    _logger.LogError(ex,
+                        "API cavabı oxunmadı: {Method} {Endpoint} → HTTP {StatusCode}",
+                        HttpMethod.Delete, endpoint, (int)response.StatusCode);
+                }
+
+                var invalid = InvalidResponse<object>(response);
+                return new ApiResponse { Success = false, StatusCode = invalid.StatusCode, Message = invalid.Message };
             }
 
             return new ApiResponse
@@ -113,8 +135,9 @@ public class ApiClient : IApiClient
                 Message = response.IsSuccessStatusCode ? "Əməliyyat uğurla tamamlandı." : "Xəta baş verdi."
             };
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.LogWarning(ex, "API sorğusu alınmadı: {Method} {Endpoint}", HttpMethod.Delete, endpoint);
             return new ApiResponse
             {
                 Success = false,
@@ -124,8 +147,14 @@ public class ApiClient : IApiClient
         }
     }
 
-    private async Task<ApiResponse<T>?> DeserializeApiResponse<T>(HttpResponseMessage response, CancellationToken cancellationToken)
+    private async Task<ApiResponse<T>?> DeserializeApiResponse<T>(
+        HttpResponseMessage response,
+        HttpMethod method,
+        string endpoint,
+        CancellationToken cancellationToken)
     {
+        var statusCode = (int)response.StatusCode;
+
         if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
         {
             return new ApiResponse<T>(false, SessionExpiredMessage, default, 401);
@@ -139,43 +168,54 @@ public class ApiClient : IApiClient
                 response.IsSuccessStatusCode,
                 response.ReasonPhrase ?? string.Empty,
                 default,
-                (int)response.StatusCode);
+                statusCode);
         }
 
+        ApiResponse<T>? result;
         try
         {
-            var result = JsonSerializer.Deserialize<ApiResponse<T>>(content, _jsonOptions);
-            if (result != null)
-            {
-                if (result.StatusCode == 0)
-                {
-                    result.StatusCode = (int)response.StatusCode;
-                }
-                return result;
-            }
+            result = JsonSerializer.Deserialize<ApiResponse<T>>(content, _jsonOptions);
         }
-        catch
+        catch (Exception ex) when (ex is JsonException or NotSupportedException)
         {
-            // Fallback: payload may be direct T
-            try
-            {
-                var directData = JsonSerializer.Deserialize<T>(content, _jsonOptions);
-                return new ApiResponse<T>(
-                    response.IsSuccessStatusCode,
-                    response.IsSuccessStatusCode ? "Uğurlu" : "Xəta",
-                    directData,
-                    (int)response.StatusCode);
-            }
-            catch
-            {
-                // ignored
-            }
+            // Tip uyğunsuzluğu, JSON olmayan cavab (HTML xəta səhifəsi) və s.
+            // Boş model qaytarmırıq: səhifə sıfırlar göstərməsin, xəta görünsün.
+            _logger.LogError(ex,
+                "API cavabı {ResponseType} tipinə oxunmadı: {Method} {Endpoint} → HTTP {StatusCode}",
+                typeof(T).Name, method, endpoint, statusCode);
+            return InvalidResponse<T>(response);
         }
 
+        if (result is null)
+        {
+            _logger.LogError(
+                "API cavabı boşdur (null): {Method} {Endpoint} → HTTP {StatusCode}",
+                method, endpoint, statusCode);
+            return InvalidResponse<T>(response);
+        }
+
+        if (result.StatusCode == 0)
+        {
+            result.StatusCode = statusCode;
+        }
+
+        return result;
+    }
+
+    private static ApiResponse<T> InvalidResponse<T>(HttpResponseMessage response)
+    {
+        var statusCode = (int)response.StatusCode;
+        // Uğurlu HTTP statusu ilə oxunmayan cavab — upstream səhvidir (502).
         return new ApiResponse<T>(
-            response.IsSuccessStatusCode,
-            content,
+            false,
+            string.Format(InvalidResponseMessageFormat, statusCode),
             default,
-            (int)response.StatusCode);
+            response.IsSuccessStatusCode ? 502 : statusCode);
+    }
+
+    private ApiResponse<T> ConnectionFailure<T>(Exception ex, HttpMethod method, string endpoint)
+    {
+        _logger.LogWarning(ex, "API sorğusu alınmadı: {Method} {Endpoint}", method, endpoint);
+        return new ApiResponse<T>(false, ConnectionErrorMessage, default, 500);
     }
 }

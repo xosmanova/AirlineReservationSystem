@@ -19,6 +19,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Admin\AirlineReservation.Admin\AirlineReservation.Admin.csproj" />
+    <!-- Yalnız müqavilə testləri üçün: API DTO-ları Application layihəsindədir. Admin özü bu layihədən asılı deyil. -->
+    <ProjectReference Include="..\..\src\Core\AirlineReservation.Application\AirlineReservation.Application.csproj" />
   </ItemGroup>
 
 </Project>

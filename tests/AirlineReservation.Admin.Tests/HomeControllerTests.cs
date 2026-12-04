@@ -66,30 +66,28 @@ public class HomeControllerTests
         var stats = new DashboardViewModel
         {
             TodayFlightsCount = 4,
-            TotalSoldTickets = 45,
+            TotalTicketsSold = 45,
             TotalRevenue = 12500m,
-            AverageOccupancyPercentage = 75.5,
-            CancellationRatePercentage = 2.5,
+            OccupancyPercentage = 75.5m,
+            CancellationRate = 2.5m,
             AverageTicketPrice = 277.78m,
-            TopPopularRoutes =
+            TopRoutes =
             [
                 new PopularRouteItemViewModel
                 {
-                    DepartureAirportIata = "GYD",
-                    DepartureAirportCity = "Baku",
-                    ArrivalAirportIata = "IST",
-                    ArrivalAirportCity = "Istanbul",
-                    SoldTicketsCount = 25,
+                    RouteName = "GYD ➔ IST",
+                    RouteDescription = "Bakı ➔ İstanbul",
+                    TicketsSold = 25,
                     TotalRevenue = 7500m
                 }
             ],
-            DailyRevenueTrend =
+            DailyRevenues =
             [
                 new DailyRevenueItemViewModel
                 {
-                    Date = DateTime.UtcNow.Date,
+                    Date = "2026-11-15",
                     Revenue = 1500m,
-                    TicketsCount = 5
+                    TicketCount = 5
                 }
             ],
             FlightOccupancies =
@@ -98,12 +96,11 @@ public class HomeControllerTests
                 {
                     FlightId = 1,
                     FlightNumber = "J2-101",
-                    DepartureIata = "GYD",
-                    ArrivalIata = "IST",
-                    ScheduledDeparture = DateTime.UtcNow.AddHours(2),
+                    Route = "GYD ➔ IST",
+                    DepartureTimeUtc = DateTime.UtcNow.AddHours(2),
                     TotalSeats = 180,
                     BookedSeats = 140,
-                    OccupancyPercentage = 77.8
+                    OccupancyPercentage = 77.8m
                 }
             ]
         };
@@ -127,14 +124,15 @@ public class HomeControllerTests
         var model = Assert.IsType<DashboardViewModel>(viewResult.Model);
 
         Assert.Equal(4, model.TodayFlightsCount);
-        Assert.Equal(45, model.TotalSoldTickets);
+        Assert.Equal(45, model.TotalTicketsSold);
         Assert.Equal(12500m, model.TotalRevenue);
-        Assert.Equal(75.5, model.AverageOccupancyPercentage);
-        Assert.Equal(2.5, model.CancellationRatePercentage);
+        Assert.Equal(75.5m, model.OccupancyPercentage);
+        Assert.Equal(2.5m, model.CancellationRate);
         Assert.Equal(277.78m, model.AverageTicketPrice);
-        Assert.Single(model.TopPopularRoutes);
-        Assert.Equal("GYD (Baku) → IST (Istanbul)", model.TopPopularRoutes[0].RouteDisplay);
-        Assert.Single(model.DailyRevenueTrend);
+        Assert.Single(model.TopRoutes);
+        Assert.Equal("GYD ➔ IST", model.TopRoutes[0].RouteName);
+        Assert.Single(model.DailyRevenues);
+        Assert.Equal("15.11", model.DailyRevenues[0].Label);
         Assert.Single(model.FlightOccupancies);
         Assert.Equal(fromDate, model.FromDate);
         Assert.Equal(toDate, model.ToDate);
@@ -188,7 +186,19 @@ public class HomeControllerTests
         var model = Assert.IsType<DashboardViewModel>(viewResult.Model);
 
         Assert.NotNull(model);
-        Assert.Equal(0, model.TotalSoldTickets);
+        Assert.Equal(0, model.TotalTicketsSold);
         Assert.Equal("API error fetching stats", controller.TempData["Error"]);
+    }
+
+    [Fact]
+    public void FlightOccupancy_DepartureTimeBaku_Converts_From_Utc()
+    {
+        var item = new FlightOccupancyItemViewModel
+        {
+            DepartureTimeUtc = new DateTime(2026, 3, 15, 20, 30, 0, DateTimeKind.Utc)
+        };
+
+        // Bakı UTC+4 (yay vaxtı yoxdur) — gecə yarısını keçəndə tarix də dəyişməlidir.
+        Assert.Equal(new DateTime(2026, 3, 16, 0, 30, 0), item.DepartureTimeBaku);
     }
 }

@@ -1,3 +1,4 @@
+using AirlineReservation.Admin.Helpers;
 using AirlineReservation.Admin.Models.Airlines;
 using AirlineReservation.Admin.Models.Common;
 using AirlineReservation.Admin.Services;
@@ -23,6 +24,7 @@ public class AirlinesController : Controller
     public async Task<IActionResult> Index(string? search, int page = 1)
     {
         var response = await _apiClient.GetAsync<List<AirlineItemViewModel>>("/api/v1/airlines");
+        this.ShowApiError(response, "Aviaşirkətləri yükləmək mümkün olmadı.");
         var allAirlines = response?.Data ?? [];
 
         if (!string.IsNullOrWhiteSpace(search))
