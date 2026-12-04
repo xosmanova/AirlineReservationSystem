@@ -43,7 +43,7 @@
       </p>
     </header>
 
-    <div class="info-container" style="padding-top: 48px;">
+    <div class="info-container">
       <div class="contact-grid">
         <!-- Col 1: Contact Details -->
         <div class="contact-info-list">
@@ -103,11 +103,14 @@
             <div class="form-group-contact">
               <label for="contact-subject" class="form-label-contact" data-i18n="contact.subjectLabel">Müraciət mövzusu</label>
               <select id="contact-subject" class="form-select-contact">
-                <option value="booking" data-i18n="contact.optBooking">Uçuş Rezervasiyası və Bilet Alma</option>
-                <option value="cancel" data-i18n="contact.optCancel">Biletin Ləğvi və Geri Ödəniş</option>
-                <option value="hold" data-i18n="contact.optHold">10 Dəqiqəlik Hold Zəmanəti haqqında</option>
-                <option value="voice" data-i18n="contact.optVoice">Səsli Köməkçi və Web Speech API</option>
-                <option value="other" data-i18n="contact.optOther">Digər Təklif və ya Sual</option>
+                <!-- The values are fixed (the backend will use them); the labels are the FAQ page categories -->
+                <option value="booking" data-i18n="faqPage.cat.booking">Axtarış və bron</option>
+                <option value="seats" data-i18n="faqPage.cat.seats">Oturacaq</option>
+                <option value="baggage" data-i18n="faqPage.cat.baggage">Baqaj və yemək</option>
+                <option value="payment" data-i18n="faqPage.cat.payment">Ödəniş və qiymət</option>
+                <option value="refund" data-i18n="faqPage.cat.refund">Ləğv və qaytarma</option>
+                <option value="ticket" data-i18n="faqPage.cat.ticket">Biletim</option>
+                <option value="other" data-i18n="contact.optOther">Digər sual və ya təklif</option>
               </select>
             </div>
 
@@ -125,7 +128,7 @@
     </div>
   </main>
 
-  <!-- Luxury 4-Column Footer -->
+  <!-- Footer -->
   <footer class="site-footer">
     <div class="container">
       <div class="footer-grid">
@@ -179,6 +182,7 @@
     import { i18n } from './js/utils/i18n.js';
     import { initNavbar } from './js/components/navbar.js';
     import { toast } from './js/components/toast.js';
+    import { validateEmail } from './js/utils/validators.js';
 
     initNavbar('#navbar-container');
     i18n.init();
@@ -194,6 +198,15 @@
 
         if (!name || !email || !msg) {
           toast.warning(i18n.t('contact.warnFields'), 'SkyReserve');
+          return;
+        }
+
+        const emailInput = document.getElementById('contact-email');
+        const emailCheck = validateEmail(email);
+        emailInput.setAttribute('aria-invalid', String(!emailCheck.isValid));
+        if (!emailCheck.isValid) {
+          toast.warning(emailCheck.error, 'SkyReserve');
+          emailInput.focus();
           return;
         }
 
