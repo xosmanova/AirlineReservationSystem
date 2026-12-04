@@ -144,7 +144,7 @@
                                     <a asp-action="Edit" asp-route-id="@flight.Id" class="btn btn-sm btn-outline-secondary px-2 py-1">
                                         ✏️ Redaktə
                                     </a>
-                                    @if (flight.Status != FlightStatus.Cancelled && flight.Status != FlightStatus.Landed)
+                                    @if (flight.CanCancel)
                                     {
                                         <form asp-action="Cancel" asp-route-id="@flight.Id" method="post" class="d-inline"
                                               onsubmit="return confirm('\'@flight.FlightNumber\' reysini ləğv etmək istədiyinizə əminsiniz? Bütün aktiv rezervasiyalar 100% geri qaytarılacaq!');">

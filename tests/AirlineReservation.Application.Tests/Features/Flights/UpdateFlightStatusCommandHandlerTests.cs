@@ -17,7 +17,10 @@ public class UpdateFlightStatusCommandHandlerTests
     private readonly FakeUnitOfWork _uow = new();
     private readonly FakeCancellationService _cancellation = new();
 
-    private UpdateFlightStatusCommandHandler CreateHandler() => new(_uow, _mapper, _cancellation);
+    private static readonly DateTime NowUtc = new(2026, 12, 10, 8, 0, 0, DateTimeKind.Utc);
+
+    private UpdateFlightStatusCommandHandler CreateHandler() =>
+        new(_uow, _mapper, _cancellation, new FakeClock(new DateTimeOffset(NowUtc)));
 
     private Flight SeedFlight(FlightStatus status)
     {
@@ -60,17 +63,98 @@ public class UpdateFlightStatusCommandHandlerTests
             CreateHandler().Handle(new UpdateFlightStatusCommand(7, FlightStatus.Cancelled), CancellationToken.None));
     }
 
-    [Fact]
-    public async Task Handle_NonCancelStatus_UpdatesStatusAndSaves_WithoutCancellation()
+    [Theory]
+    [InlineData(FlightStatus.Scheduled, FlightStatus.Delayed)]
+    [InlineData(FlightStatus.Scheduled, FlightStatus.Boarding)]
+    [InlineData(FlightStatus.Delayed, FlightStatus.Scheduled)]
+    [InlineData(FlightStatus.Delayed, FlightStatus.Boarding)]
+    [InlineData(FlightStatus.Boarding, FlightStatus.Delayed)]
+    [InlineData(FlightStatus.Boarding, FlightStatus.Departed)]
+    [InlineData(FlightStatus.Departed, FlightStatus.Landed)]
+    public async Task Handle_AllowedTransition_WritesConditionally_FromCheckedStatus(FlightStatus from, FlightStatus to)
     {
-        var flight = SeedFlight(FlightStatus.Scheduled);
+        var flight = SeedFlight(from);
 
-        var result = await CreateHandler().Handle(new UpdateFlightStatusCommand(7, FlightStatus.Delayed), CancellationToken.None);
+        var result = await CreateHandler().Handle(new UpdateFlightStatusCommand(7, to), CancellationToken.None);
 
-        Assert.Equal(FlightStatus.Delayed, flight.Status);
-        Assert.Equal(FlightStatus.Delayed, result.Data!.Status);
-        Assert.Equal(1, _uow.SaveCount);
+        Assert.Equal((7, from, to, NowUtc), Assert.Single(_uow.AtomicCalls));
+        Assert.Equal(to, flight.Status);
+        Assert.Equal(to, result.Data!.Status);
+        Assert.Equal(0, _uow.SaveCount); // no tracked full-entity save that could overwrite a parallel change
         Assert.Empty(_cancellation.CancelledFlights);
+    }
+
+    [Theory]
+    [InlineData(FlightStatus.Scheduled, FlightStatus.Departed)]
+    [InlineData(FlightStatus.Scheduled, FlightStatus.Landed)]
+    [InlineData(FlightStatus.Delayed, FlightStatus.Departed)]
+    [InlineData(FlightStatus.Delayed, FlightStatus.Landed)]
+    [InlineData(FlightStatus.Boarding, FlightStatus.Scheduled)]
+    [InlineData(FlightStatus.Boarding, FlightStatus.Landed)]
+    [InlineData(FlightStatus.Departed, FlightStatus.Scheduled)]
+    [InlineData(FlightStatus.Departed, FlightStatus.Delayed)]
+    [InlineData(FlightStatus.Departed, FlightStatus.Boarding)]
+    public async Task Handle_ForbiddenTransition_Throws409_ListingAllowedStatuses(FlightStatus from, FlightStatus to)
+    {
+        var flight = SeedFlight(from);
+
+        var ex = await Assert.ThrowsAsync<ConflictException>(() =>
+            CreateHandler().Handle(new UpdateFlightStatusCommand(7, to), CancellationToken.None));
+
+        Assert.Contains("İcazə verilən", ex.Message);
+        Assert.Equal(from, flight.Status);
+        Assert.Empty(_uow.AtomicCalls);
+    }
+
+    [Theory]
+    [InlineData(FlightStatus.Landed, FlightStatus.Scheduled)]
+    [InlineData(FlightStatus.Landed, FlightStatus.Departed)]
+    [InlineData(FlightStatus.Cancelled, FlightStatus.Scheduled)]
+    [InlineData(FlightStatus.Cancelled, FlightStatus.Delayed)]
+    public async Task Handle_FromFinalStatus_Throws409(FlightStatus from, FlightStatus to)
+    {
+        SeedFlight(from);
+
+        var ex = await Assert.ThrowsAsync<ConflictException>(() =>
+            CreateHandler().Handle(new UpdateFlightStatusCommand(7, to), CancellationToken.None));
+
+        Assert.Contains("son statusdur", ex.Message);
+        Assert.Empty(_uow.AtomicCalls);
+    }
+
+    [Theory]
+    [InlineData(FlightStatus.Scheduled)]
+    [InlineData(FlightStatus.Delayed)]
+    [InlineData(FlightStatus.Boarding)]
+    [InlineData(FlightStatus.Departed)]
+    [InlineData(FlightStatus.Landed)]
+    public async Task Handle_SameStatus_Throws409(FlightStatus status)
+    {
+        SeedFlight(status);
+
+        var ex = await Assert.ThrowsAsync<ConflictException>(() =>
+            CreateHandler().Handle(new UpdateFlightStatusCommand(7, status), CancellationToken.None));
+
+        Assert.Contains("artıq", ex.Message);
+        Assert.Empty(_uow.AtomicCalls);
+    }
+
+    [Fact]
+    public async Task Handle_WhenStatusChangedConcurrently_Throws409_AndKeepsLoadedStatus()
+    {
+        var flight = SeedFlight(FlightStatus.Boarding);
+        _uow.AtomicResult = 0; // e.g. another admin cancelled the flight in the meantime
+
+        var ex = await Assert.ThrowsAsync<ConflictException>(() =>
+            CreateHandler().Handle(new UpdateFlightStatusCommand(7, FlightStatus.Departed), CancellationToken.None));
+
+        Assert.Contains("bu arada", ex.Message);
+        Assert.Equal(FlightStatus.Boarding, flight.Status);
+    }
+
+    private sealed class FakeClock(DateTimeOffset utcNow) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => utcNow;
     }
 
     [Fact]
@@ -118,6 +202,8 @@ public class UpdateFlightStatusCommandHandlerTests
     {
         public Flight? Flight { get; set; }
         public int SaveCount { get; private set; }
+        public List<(int FlightId, FlightStatus Expected, FlightStatus New, DateTime UpdatedAtUtc)> AtomicCalls { get; } = [];
+        public int AtomicResult { get; set; } = 1;
 
         public IFlightRepository Flights => new FakeFlightRepo(this);
         public IBookingRepository Bookings => throw new NotImplementedException();
@@ -146,6 +232,12 @@ public class UpdateFlightStatusCommandHandlerTests
     {
         public Task<Flight?> GetFlightWithDetailsAsync(int flightId, CancellationToken cancellationToken = default)
             => Task.FromResult(uow.Flight?.Id == flightId ? uow.Flight : null);
+
+        public Task<int> TryChangeStatusAtomicAsync(int flightId, FlightStatus expectedStatus, FlightStatus newStatus, DateTime updatedAtUtc, CancellationToken cancellationToken = default)
+        {
+            uow.AtomicCalls.Add((flightId, expectedStatus, newStatus, updatedAtUtc));
+            return Task.FromResult(uow.AtomicResult);
+        }
 
         public Task<IReadOnlyList<Application.DTOs.Flight.FlightDto>> SearchFlightsAsync(int departureAirportId, int arrivalAirportId, DateTime startUtc, DateTime endUtc, DateTime nowUtc, int passengersCount = 1, int? airlineId = null, int? maxStops = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<FlightSeatMapData?> GetFlightSeatMapDataAsync(int flightId, CancellationToken cancellationToken = default) => throw new NotImplementedException();

@@ -61,7 +61,7 @@ public class FlightCancellationServiceTests
 
         Assert.Equal(FlightStatus.Cancelled, flight.Status);
         Assert.Equal(NowUtc, flight.UpdatedAt);
-        Assert.Equal(1, _uow.MarkCancelledCalls);
+        Assert.Equal((FlightStatus.Scheduled, FlightStatus.Cancelled), Assert.Single(_uow.AtomicCalls));
 
         Assert.Equal(BookingStatus.Cancelled, booking.Status);
         Assert.Equal(250m, booking.RefundAmount);
@@ -172,9 +172,36 @@ public class FlightCancellationServiceTests
     }
 
     [Fact]
+    public async Task CancelAsync_DepartedOrLandedFlight_ThrowsConflict_WithoutTransactionOrRefund()
+    {
+        _uow.ActiveBookings.Add(CreateBooking(1, 100m));
+
+        foreach (var status in new[] { FlightStatus.Departed, FlightStatus.Landed })
+        {
+            var flight = CreateFlight(status);
+
+            await Assert.ThrowsAsync<ConflictException>(() => CreateService().CancelAsync(flight));
+
+            Assert.Equal(status, flight.Status);
+        }
+
+        Assert.False(_uow.TransactionStarted);
+        Assert.Empty(_uow.AtomicCalls);
+        Assert.Empty(_gateway.Reversals);
+    }
+
+    [Fact]
+    public async Task CancelAsync_FromBoarding_ClaimsFromTheCheckedStatus()
+    {
+        await CreateService().CancelAsync(CreateFlight(FlightStatus.Boarding));
+
+        Assert.Equal((FlightStatus.Boarding, FlightStatus.Cancelled), Assert.Single(_uow.AtomicCalls));
+    }
+
+    [Fact]
     public async Task CancelAsync_WhenParallelRequestCancelledFirst_ThrowsConflict_AndSendsNoRefund()
     {
-        _uow.MarkCancelledResult = 0; // the conditional UPDATE found the flight already cancelled
+        _uow.AtomicResult = 0; // the conditional UPDATE found a different status (parallel cancel or status change)
         _uow.ActiveBookings.Add(CreateBooking(1, 100m));
 
         await Assert.ThrowsAsync<ConflictException>(() => CreateService().CancelAsync(CreateFlight()));
@@ -282,8 +309,8 @@ public class FlightCancellationServiceTests
     {
         public List<Booking> ActiveBookings { get; } = [];
         public HashSet<int> LostBookingClaims { get; } = [];
-        public int MarkCancelledResult { get; set; } = 1;
-        public int MarkCancelledCalls { get; set; }
+        public int AtomicResult { get; set; } = 1;
+        public List<(FlightStatus Expected, FlightStatus New)> AtomicCalls { get; } = [];
         public Exception? CommitException { get; set; }
         public bool TransactionStarted { get; private set; }
         public bool Committed { get; private set; }
@@ -331,10 +358,10 @@ public class FlightCancellationServiceTests
 
     private sealed class FakeFlightRepo(FakeUnitOfWork uow) : FakeGenericRepo<Flight>, IFlightRepository
     {
-        public Task<int> MarkCancelledAtomicAsync(int flightId, DateTime cancelledAtUtc, CancellationToken cancellationToken = default)
+        public Task<int> TryChangeStatusAtomicAsync(int flightId, FlightStatus expectedStatus, FlightStatus newStatus, DateTime updatedAtUtc, CancellationToken cancellationToken = default)
         {
-            uow.MarkCancelledCalls++;
-            return Task.FromResult(uow.MarkCancelledResult);
+            uow.AtomicCalls.Add((expectedStatus, newStatus));
+            return Task.FromResult(uow.AtomicResult);
         }
 
         public Task<Flight?> GetFlightWithDetailsAsync(int flightId, CancellationToken cancellationToken = default) => throw new NotImplementedException();

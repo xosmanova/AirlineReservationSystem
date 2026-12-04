@@ -285,13 +285,13 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
             .AnyAsync(t => t.FlightId == flightId, cancellationToken);
     }
 
-    public async Task<int> MarkCancelledAtomicAsync(int flightId, DateTime cancelledAtUtc, CancellationToken cancellationToken = default)
+    public async Task<int> TryChangeStatusAtomicAsync(int flightId, FlightStatus expectedStatus, FlightStatus newStatus, DateTime updatedAtUtc, CancellationToken cancellationToken = default)
     {
         return await _dbSet
-            .Where(f => f.Id == flightId && f.Status != FlightStatus.Cancelled)
+            .Where(f => f.Id == flightId && f.Status == expectedStatus)
             .ExecuteUpdateAsync(s => s
-                .SetProperty(f => f.Status, FlightStatus.Cancelled)
-                .SetProperty(f => f.UpdatedAt, (DateTime?)cancelledAtUtc),
+                .SetProperty(f => f.Status, newStatus)
+                .SetProperty(f => f.UpdatedAt, (DateTime?)updatedAtUtc),
                 cancellationToken);
     }
 

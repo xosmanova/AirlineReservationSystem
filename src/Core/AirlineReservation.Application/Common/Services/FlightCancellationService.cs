@@ -1,6 +1,6 @@
-using AirlineReservation.Application.Common.Exceptions;
 using AirlineReservation.Application.Common.Interfaces;
 using AirlineReservation.Application.Contracts.Persistence;
+using AirlineReservation.Application.Features.Flights;
 using AirlineReservation.Domain.Entities;
 using AirlineReservation.Domain.Enums;
 using Microsoft.Extensions.Logging;
@@ -36,10 +36,9 @@ public sealed class FlightCancellationService : IFlightCancellationService
     {
         ArgumentNullException.ThrowIfNull(flight);
 
-        if (flight.Status == FlightStatus.Cancelled)
-        {
-            throw AlreadyCancelled(flight);
-        }
+        // Same transition rules as the status endpoint: Departed, Landed and Cancelled flights cannot be cancelled
+        FlightStatusGuard.EnsureCanTransition(flight, FlightStatus.Cancelled);
+        var checkedStatus = flight.Status;
 
         var nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
         var reversedTransactions = new List<string>();
@@ -50,12 +49,13 @@ public sealed class FlightCancellationService : IFlightCancellationService
         await _unitOfWork.BeginTransactionAsync(cancellationToken);
         try
         {
-            // Claim the cancellation atomically: a parallel request updates 0 rows and stops
-            // here, before any refund is sent, so money is never reversed twice
-            var claimed = await _unitOfWork.Flights.MarkCancelledAtomicAsync(flight.Id, nowUtc, cancellationToken);
+            // Claim the cancellation atomically, only from the status checked above: a parallel cancel
+            // or status change updates 0 rows here and stops before any refund is sent
+            var claimed = await _unitOfWork.Flights.TryChangeStatusAtomicAsync(
+                flight.Id, checkedStatus, FlightStatus.Cancelled, nowUtc, cancellationToken);
             if (claimed == 0)
             {
-                throw AlreadyCancelled(flight);
+                throw FlightStatusGuard.ChangedConcurrently(flight);
             }
 
             flight.Status = FlightStatus.Cancelled;
@@ -187,7 +187,4 @@ public sealed class FlightCancellationService : IFlightCancellationService
             return false;
         }
     }
-
-    private static ConflictException AlreadyCancelled(Flight flight) =>
-        new($"'{flight.FlightNumber}' nömrəli reys artıq ləğv edilib.");
 }

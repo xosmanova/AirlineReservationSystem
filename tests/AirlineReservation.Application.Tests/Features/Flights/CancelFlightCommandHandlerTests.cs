@@ -190,8 +190,8 @@ public class CancelFlightCommandHandlerTests
 
     private sealed class FakeFlightRepo(FakeUnitOfWork uow) : FakeGenericRepo<Flight>, IFlightRepository
     {
-        public Task<int> MarkCancelledAtomicAsync(int flightId, DateTime cancelledAtUtc, CancellationToken cancellationToken = default)
-            => Task.FromResult(uow.FlightToReturn?.Status == FlightStatus.Cancelled ? 0 : 1);
+        public Task<int> TryChangeStatusAtomicAsync(int flightId, FlightStatus expectedStatus, FlightStatus newStatus, DateTime updatedAtUtc, CancellationToken cancellationToken = default)
+            => Task.FromResult(uow.FlightToReturn?.Status == expectedStatus ? 1 : 0);
 
         public Task<Flight?> GetFlightWithDetailsAsync(int flightId, CancellationToken cancellationToken = default)
         {

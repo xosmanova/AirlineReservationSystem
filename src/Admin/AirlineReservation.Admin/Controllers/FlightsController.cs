@@ -280,10 +280,29 @@ public class FlightsController : Controller
             ArrivalTime = response.Data.ArrivalTimeUtc,
             BasePrice = response.Data.BasePrice,
             Status = response.Data.Status,
+            AllowedNextStatuses = response.Data.AllowedNextStatuses,
+            CanEditDetails = response.Data.CanEditDetails,
             AvailableAircrafts = aircrafts
         };
 
         return View(viewModel);
+    }
+
+    /// <summary>
+    /// Refills what the posted form does not carry (aircraft list, current status and the API's
+    /// allowed transitions) before the edit view is shown again after an error.
+    /// </summary>
+    private async Task PrepareEditFormAsync(EditFlightViewModel viewModel)
+    {
+        viewModel.AvailableAircrafts = await GetAircraftsAsync();
+
+        var current = await _apiClient.GetAsync<FlightItemViewModel>($"/api/v1/flights/{viewModel.Id}");
+        if (current is { Success: true, Data: not null })
+        {
+            viewModel.Status = current.Data.Status;
+            viewModel.AllowedNextStatuses = current.Data.AllowedNextStatuses;
+            viewModel.CanEditDetails = current.Data.CanEditDetails;
+        }
     }
 
     [HttpPost]
@@ -302,7 +321,7 @@ public class FlightsController : Controller
 
         if (!ModelState.IsValid)
         {
-            viewModel.AvailableAircrafts = await GetAircraftsAsync();
+            await PrepareEditFormAsync(viewModel);
             return View(viewModel);
         }
 
@@ -319,7 +338,7 @@ public class FlightsController : Controller
         if (response == null || !response.Success)
         {
             ModelState.AddModelError(string.Empty, response?.Message ?? "Uçuş məlumatları yenilənərkən xəta baş verdi.");
-            viewModel.AvailableAircrafts = await GetAircraftsAsync();
+            await PrepareEditFormAsync(viewModel);
             return View(viewModel);
         }
 

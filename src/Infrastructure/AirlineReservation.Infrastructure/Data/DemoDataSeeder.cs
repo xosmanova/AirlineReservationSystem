@@ -245,7 +245,8 @@ public static class DemoDataSeeder
         {
             existingLive.DepartureTimeUtc = now.AddHours(-1);
             existingLive.ArrivalTimeUtc = now.AddHours(1.5);
-            existingLive.Status = Domain.Enums.FlightStatus.Scheduled;
+            // Status is deliberately left alone: resetting it would bypass FlightStatusTransitions
+            // (e.g. revive a flight an admin cancelled or landed). Only a new flight starts as Scheduled.
             await context.SaveChangesAsync();
             return;
         }

@@ -13,7 +13,8 @@ public interface IFlightCancellationService
     /// bookings become Cancelled with a 100% refund amount, tickets are cancelled (seats freed),
     /// and each payment is reversed through the gateway with <see cref="CancellationToken.None"/>.
     /// A reversal that fails or throws marks the payment <c>RefundFailed</c> instead of <c>Refunded</c>.
-    /// Throws ConflictException when the flight is already cancelled (also under concurrent requests).
+    /// Throws ConflictException when the status rules forbid cancelling (Departed, Landed, Cancelled)
+    /// or when the status was changed by a concurrent request.
     /// </summary>
     Task<FlightCancellationOutcome> CancelAsync(Flight flight, CancellationToken cancellationToken = default);
 }

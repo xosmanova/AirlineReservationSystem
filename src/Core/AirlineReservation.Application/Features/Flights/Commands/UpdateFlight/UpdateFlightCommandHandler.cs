@@ -28,6 +28,9 @@ public class UpdateFlightCommandHandler : IRequestHandler<UpdateFlightCommand, A
             throw new NotFoundException($"ID {request.Id} olan uçuş tapılmadı.");
         }
 
+        // Once boarding starts (or the flight is final) its aircraft, times and price are history
+        FlightStatusGuard.EnsureDetailsEditable(flight);
+
         var aircraft = await _unitOfWork.Aircrafts.GetByIdAsync(request.AircraftId, cancellationToken);
         if (aircraft == null || aircraft.IsDeleted)
         {
@@ -53,21 +56,18 @@ public class UpdateFlightCommandHandler : IRequestHandler<UpdateFlightCommand, A
             }
         }
 
-        // A cancelled flight no longer occupies its aircraft, so its schedule cannot clash
-        if (flight.Status != Domain.Enums.FlightStatus.Cancelled)
-        {
-            var conflict = await _unitOfWork.Flights.GetConflictingFlightAsync(
-                request.AircraftId,
-                request.DepartureTimeUtc,
-                request.ArrivalTimeUtc,
-                excludeFlightId: request.Id,
-                cancellationToken: cancellationToken);
+        // Only Scheduled/Delayed flights get here, so the schedule check always applies
+        var conflict = await _unitOfWork.Flights.GetConflictingFlightAsync(
+            request.AircraftId,
+            request.DepartureTimeUtc,
+            request.ArrivalTimeUtc,
+            excludeFlightId: request.Id,
+            cancellationToken: cancellationToken);
 
-            if (conflict != null)
-            {
-                throw new ConflictException(
-                    $"Təyyarə cədvəl toqquşması aşkarlandı: Bu təyyarə üçün artıq '{conflict.FlightNumber}' nömrəli reys planlaşdırılıb ({conflict.DepartureTimeUtc:yyyy-MM-dd HH:mm} - {conflict.ArrivalTimeUtc:yyyy-MM-dd HH:mm} UTC). Uçuşlar arasında ən azı 30 dəqiqə fasilə olmalıdır.");
-            }
+        if (conflict != null)
+        {
+            throw new ConflictException(
+                $"Təyyarə cədvəl toqquşması aşkarlandı: Bu təyyarə üçün artıq '{conflict.FlightNumber}' nömrəli reys planlaşdırılıb ({conflict.DepartureTimeUtc:yyyy-MM-dd HH:mm} - {conflict.ArrivalTimeUtc:yyyy-MM-dd HH:mm} UTC). Uçuşlar arasında ən azı 30 dəqiqə fasilə olmalıdır.");
         }
 
         flight.AircraftId = request.AircraftId;

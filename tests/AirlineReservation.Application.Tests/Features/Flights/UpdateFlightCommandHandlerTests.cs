@@ -98,7 +98,6 @@ public class UpdateFlightCommandHandlerTests
     [Theory]
     [InlineData(FlightStatus.Scheduled)]
     [InlineData(FlightStatus.Delayed)]
-    [InlineData(FlightStatus.Boarding)]
     public async Task Handle_NeverChangesFlightStatus(FlightStatus currentStatus)
     {
         // Arrange
@@ -114,23 +113,29 @@ public class UpdateFlightCommandHandlerTests
         Assert.Equal(currentStatus, result.Data!.Status);
     }
 
-    [Fact]
-    public async Task Handle_WhenFlightAlreadyCancelled_SkipsScheduleConflictCheck()
+    [Theory]
+    [InlineData(FlightStatus.Boarding)]
+    [InlineData(FlightStatus.Departed)]
+    [InlineData(FlightStatus.Landed)]
+    [InlineData(FlightStatus.Cancelled)]
+    public async Task Handle_WhenFlightNotScheduledOrDelayed_Throws409_AndChangesNothing(FlightStatus status)
     {
-        // Arrange: a cancelled flight does not occupy its aircraft
-        var fakeUow = new FakeUnitOfWork
-        {
-            ExistingFlight = CreateFlight(FlightStatus.Cancelled),
-            ConflictingFlightToReturn = new Flight { Id = 99, FlightNumber = "CONFLICT-99" }
-        };
+        // Arrange
+        var flight = CreateFlight(status);
+        var originalDeparture = flight.DepartureTimeUtc;
+        var fakeUow = new FakeUnitOfWork { ExistingFlight = flight };
         var handler = CreateHandler(fakeUow);
 
         // Act
-        var result = await handler.Handle(CreateCommand(), CancellationToken.None);
+        var ex = await Assert.ThrowsAsync<ConflictException>(() =>
+            handler.Handle(CreateCommand(aircraftId: 2, basePrice: 999m), CancellationToken.None));
 
         // Assert
-        Assert.True(result.Success);
-        Assert.Equal(FlightStatus.Cancelled, fakeUow.ExistingFlight.Status);
+        Assert.Contains("yalnız Scheduled və ya Delayed", ex.Message);
+        Assert.Equal(originalDeparture, flight.DepartureTimeUtc);
+        Assert.Equal(1, flight.AircraftId);
+        Assert.Equal(150m, flight.BasePrice);
+        Assert.Equal(0, fakeUow.SaveCount);
     }
 
     [Fact]

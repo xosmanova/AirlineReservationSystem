@@ -1,6 +1,7 @@
 using AirlineReservation.Application.DTOs.Airline;
 using AirlineReservation.Application.DTOs.Airport;
 using AirlineReservation.Domain.Enums;
+using AirlineReservation.Domain.Rules;
 
 namespace AirlineReservation.Application.DTOs.Flight;
 
@@ -30,6 +31,12 @@ public class FlightDto
     /// </summary>
     public decimal? StartingPrice { get; set; }
     public FlightStatus Status { get; set; }
+
+    /// <summary>Statuses the flight may move to next (FlightStatusTransitions); empty for Landed and Cancelled.</summary>
+    public IReadOnlyList<FlightStatus> AllowedNextStatuses => FlightStatusTransitions.AllowedFrom(Status);
+
+    /// <summary>Whether PUT /flights/{id} (aircraft, times, price) is allowed: Scheduled or Delayed only.</summary>
+    public bool CanEditDetails => FlightStatusTransitions.AllowsDetailsEdit(Status);
 
     // Computed properties for frontend and mobile convenience
     public TimeSpan Duration => ArrivalTimeUtc > DepartureTimeUtc ? ArrivalTimeUtc - DepartureTimeUtc : TimeSpan.Zero;

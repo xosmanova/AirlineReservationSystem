@@ -226,6 +226,88 @@ public class FlightsControllerTests
     }
 
     [Fact]
+    public async Task Edit_Get_TakesAllowedStatusesAndEditability_FromApi()
+    {
+        var flight = new FlightItemViewModel
+        {
+            Id = 5,
+            FlightNumber = "J2-075",
+            Status = FlightStatus.Boarding,
+            AllowedNextStatuses = [FlightStatus.Delayed, FlightStatus.Departed, FlightStatus.Cancelled],
+            CanEditDetails = false
+        };
+        var fakeClient = new FakeApiClient
+        {
+            GetResponse = new ApiResponse<FlightItemViewModel>(true, "OK", flight, 200)
+        };
+        var controller = CreateController(fakeClient, out _);
+
+        var result = await controller.Edit(5) as ViewResult;
+
+        var model = Assert.IsType<EditFlightViewModel>(result!.Model);
+        Assert.False(model.CanEditDetails);
+        Assert.True(model.CanCancel);
+        // Cancellation is offered only through the cancel button (with refunds), never in the dropdown
+        Assert.Equal([FlightStatus.Delayed, FlightStatus.Departed], model.SelectableNextStatuses);
+    }
+
+    [Fact]
+    public async Task Edit_Post_OnApiError_ReloadsCurrentStatusRules_FromApi()
+    {
+        // The flight departed while the form was open: the API refuses the PUT
+        var departed = new FlightItemViewModel
+        {
+            Id = 5,
+            Status = FlightStatus.Departed,
+            AllowedNextStatuses = [FlightStatus.Landed],
+            CanEditDetails = false
+        };
+        var fakeClient = new FakeApiClient
+        {
+            GetResponse = new ApiResponse<FlightItemViewModel>(true, "OK", departed, 200),
+            PutResponse = new ApiResponse<FlightItemViewModel>(false, "yalnız Scheduled və ya Delayed", null, 409)
+        };
+        var controller = CreateController(fakeClient, out _);
+        var posted = new EditFlightViewModel
+        {
+            Id = 5,
+            FlightNumber = "J2-075",
+            AircraftId = 1,
+            DepartureTime = new DateTime(2026, 12, 20, 8, 0, 0, DateTimeKind.Utc),
+            ArrivalTime = new DateTime(2026, 12, 20, 11, 0, 0, DateTimeKind.Utc),
+            BasePrice = 100m,
+            Status = FlightStatus.Scheduled,
+            CanEditDetails = true
+        };
+
+        var result = await controller.Edit(5, posted) as ViewResult;
+
+        var model = Assert.IsType<EditFlightViewModel>(result!.Model);
+        Assert.Equal(FlightStatus.Departed, model.Status);
+        Assert.False(model.CanEditDetails);
+        Assert.False(model.CanCancel);
+        Assert.Equal([FlightStatus.Landed], model.SelectableNextStatuses);
+    }
+
+    [Theory]
+    [InlineData(FlightStatus.Departed, false)]
+    [InlineData(FlightStatus.Landed, false)]
+    [InlineData(FlightStatus.Boarding, true)]
+    public void FlightItem_CanCancel_FollowsApiAllowedStatuses(FlightStatus status, bool expected)
+    {
+        var allowed = new Dictionary<FlightStatus, List<FlightStatus>>
+        {
+            [FlightStatus.Departed] = [FlightStatus.Landed],
+            [FlightStatus.Landed] = [],
+            [FlightStatus.Boarding] = [FlightStatus.Delayed, FlightStatus.Departed, FlightStatus.Cancelled]
+        };
+
+        var item = new FlightItemViewModel { Status = status, AllowedNextStatuses = allowed[status] };
+
+        Assert.Equal(expected, item.CanCancel);
+    }
+
+    [Fact]
     public async Task UpdateStatus_Post_RedirectsToIndex_OnSuccess()
     {
         // Arrange

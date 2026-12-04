@@ -653,6 +653,91 @@ public class FlightsControllerIntegrationTests : IClassFixture<CustomWebApplicat
         Assert.Equal(PaymentStatus.RefundFailed, saved.Payment!.Status); // never reported as Refunded
     }
 
+    private async Task<FlightStatus> GetStoredStatusAsync(int flightId)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return (await context.Flights.AsNoTracking().SingleAsync(f => f.Id == flightId)).Status;
+    }
+
+    private static Task<HttpResponseMessage> SetStatusAsync(HttpClient client, int flightId, FlightStatus status) =>
+        client.PostAsJsonAsync($"/api/v1/flights/{flightId}/status", new { status = status.ToString() });
+
+    [Fact]
+    public async Task GetFlight_ExposesAllowedNextStatuses_AndCanEditDetails()
+    {
+        var response = await _client.GetAsync($"/api/v1/flights/{_factory.TestFlight2DelayedId}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        // Read the raw JSON: FlightDto computes these itself, so deserializing would prove nothing about the wire
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var data = json.RootElement.GetProperty("data");
+        Assert.Equal(
+            ["Scheduled", "Boarding", "Cancelled"],
+            data.GetProperty("allowedNextStatuses").EnumerateArray().Select(e => e.GetString()));
+        Assert.True(data.GetProperty("canEditDetails").GetBoolean());
+    }
+
+    [Fact]
+    public async Task UpdateStatus_ForbiddenTransition_Returns409_ListsAllowed_AndKeepsStatus()
+    {
+        using var adminClient = await CreateAdminClientAsync();
+        int flightId = _factory.TestFlight1Id; // Scheduled
+
+        var response = await SetStatusAsync(adminClient, flightId, FlightStatus.Landed);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var err = await response.Content.ReadFromJsonAsync<ApiResponse>(JsonOptions);
+        Assert.Contains("İcazə verilən: Delayed, Boarding, Cancelled", err!.Message);
+        Assert.Equal(FlightStatus.Scheduled, await GetStoredStatusAsync(flightId));
+    }
+
+    [Fact]
+    public async Task UpdateStatus_SameStatus_Returns409()
+    {
+        using var adminClient = await CreateAdminClientAsync();
+
+        var response = await SetStatusAsync(adminClient, _factory.TestFlight2DelayedId, FlightStatus.Delayed);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task StatusLifecycle_DepartedFlight_CannotBeCancelledOrEdited_AndLandedIsFinal()
+    {
+        using var adminClient = await CreateAdminClientAsync();
+        int flightId = _factory.TestFlight2DelayedId;
+
+        // Delayed -> Boarding -> Departed through the real endpoint
+        Assert.Equal(HttpStatusCode.OK, (await SetStatusAsync(adminClient, flightId, FlightStatus.Boarding)).StatusCode);
+
+        // Boarding: aircraft, times and price are locked
+        var put = await adminClient.PutAsJsonAsync($"/api/v1/flights/{flightId}", new
+        {
+            aircraftId = (await GetAircraftIdsAsync()).B738Id,
+            departureTimeUtc = new DateTime(2026, 11, 12, 8, 0, 0, DateTimeKind.Utc),
+            arrivalTimeUtc = new DateTime(2026, 11, 12, 11, 0, 0, DateTimeKind.Utc),
+            basePrice = 1m
+        });
+        Assert.Equal(HttpStatusCode.Conflict, put.StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await SetStatusAsync(adminClient, flightId, FlightStatus.Departed)).StatusCode);
+
+        // Departed: neither cancel endpoint can cancel it
+        Assert.Equal(HttpStatusCode.Conflict, (await adminClient.PostAsync($"/api/v1/flights/{flightId}/cancel", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await SetStatusAsync(adminClient, flightId, FlightStatus.Cancelled)).StatusCode);
+        Assert.Equal(FlightStatus.Departed, await GetStoredStatusAsync(flightId));
+
+        // Departed -> Landed, then Landed is final
+        Assert.Equal(HttpStatusCode.OK, (await SetStatusAsync(adminClient, flightId, FlightStatus.Landed)).StatusCode);
+        var revive = await SetStatusAsync(adminClient, flightId, FlightStatus.Scheduled);
+        Assert.Equal(HttpStatusCode.Conflict, revive.StatusCode);
+        var err = await revive.Content.ReadFromJsonAsync<ApiResponse>(JsonOptions);
+        Assert.Contains("son statusdur", err!.Message);
+        Assert.Equal(FlightStatus.Landed, await GetStoredStatusAsync(flightId));
+    }
+
     [Fact]
     public async Task CancelFlight_WhenAlreadyCancelled_Returns409Conflict()
     {
