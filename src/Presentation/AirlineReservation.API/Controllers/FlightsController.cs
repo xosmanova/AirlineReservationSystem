@@ -123,13 +123,16 @@ public class FlightsController : BaseApiController
     }
 
     /// <summary>
-    /// Updates an existing flight schedule and status (Admin only).
+    /// Updates an existing flight's schedule, aircraft and base price (Admin only).
+    /// The status is not changed here: use /flights/{id}/status or /flights/{id}/cancel.
+    /// The aircraft cannot be changed while the flight has active tickets or seat holds (409).
     /// </summary>
     [HttpPut("{id:int}")]
     [Authorize(Roles = "Admin")]
     [ProducesResponseType(typeof(ApiResponse<FlightDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Update(int id, [FromBody] UpdateFlightDto dto)
     {
         var command = new UpdateFlightCommand(
@@ -137,8 +140,7 @@ public class FlightsController : BaseApiController
             dto.AircraftId,
             dto.DepartureTimeUtc,
             dto.ArrivalTimeUtc,
-            dto.BasePrice,
-            dto.Status);
+            dto.BasePrice);
 
         var result = await Mediator.Send(command);
         return StatusCode(result.StatusCode, result);

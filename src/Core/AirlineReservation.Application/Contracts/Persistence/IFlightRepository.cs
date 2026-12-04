@@ -1,5 +1,6 @@
 using AirlineReservation.Application.DTOs.Flight;
 using AirlineReservation.Domain.Entities;
+using AirlineReservation.Domain.Enums;
 
 namespace AirlineReservation.Application.Contracts.Persistence;
 
@@ -59,4 +60,19 @@ public interface IFlightRepository : IGenericRepository<Flight>
     Task<FlightCateringSummaryData?> GetFlightCateringSummaryAsync(
         int flightId,
         CancellationToken cancellationToken = default) => Task.FromResult<FlightCateringSummaryData?>(null);
+
+    /// <summary>
+    /// True when the flight has at least one active ticket (TicketSpecifications.IsActive).
+    /// The default implementation fails closed: a guard must never silently report "no tickets".
+    /// </summary>
+    Task<bool> HasActiveTicketsAsync(int flightId, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException($"{nameof(HasActiveTicketsAsync)} is not implemented by this repository.");
+
+    /// <summary>
+    /// Conditional update: moves the flight from <paramref name="expectedStatus"/> to <paramref name="newStatus"/>
+    /// only if the stored status is still the expected one (the one the transition rule was checked against).
+    /// Returns the affected row count: 0 = the status was changed meanwhile. Fails closed by default.
+    /// </summary>
+    Task<int> TryChangeStatusAtomicAsync(int flightId, FlightStatus expectedStatus, FlightStatus newStatus, DateTime updatedAtUtc, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException($"{nameof(TryChangeStatusAtomicAsync)} is not implemented by this repository.");
 }

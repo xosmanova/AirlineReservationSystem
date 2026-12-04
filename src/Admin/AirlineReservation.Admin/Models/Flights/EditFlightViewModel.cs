@@ -34,9 +34,23 @@ public class EditFlightViewModel
     [Display(Name = "Baza Qiymət (AZN)")]
     public decimal BasePrice { get; set; }
 
-    [Required(ErrorMessage = "Status seçilməlidir.")]
+    /// <summary>
+    /// Current status, shown read-only. It is not sent with the edit form:
+    /// status changes go through the separate status form (/status) or the cancel button (/cancel).
+    /// </summary>
     [Display(Name = "Uçuş Statusu")]
     public FlightStatus Status { get; set; }
+
+    /// <summary>From the API (FlightDto.AllowedNextStatuses); drives the status dropdown and the cancel button.</summary>
+    public List<FlightStatus> AllowedNextStatuses { get; set; } = [];
+
+    /// <summary>From the API: false once boarding starts, then the details form is read-only.</summary>
+    public bool CanEditDetails { get; set; }
+
+    public bool CanCancel => AllowedNextStatuses.Contains(FlightStatus.Cancelled);
+
+    /// <summary>Dropdown options: cancellation is excluded because it has its own button (with refunds).</summary>
+    public IEnumerable<FlightStatus> SelectableNextStatuses => AllowedNextStatuses.Where(s => s != FlightStatus.Cancelled);
 
     public List<AircraftItemViewModel> AvailableAircrafts { get; set; } = [];
 }

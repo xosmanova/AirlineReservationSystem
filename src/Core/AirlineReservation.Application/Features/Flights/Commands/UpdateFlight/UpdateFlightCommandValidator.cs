@@ -21,8 +21,5 @@ public class UpdateFlightCommandValidator : AbstractValidator<UpdateFlightComman
 
         RuleFor(x => x.BasePrice)
             .GreaterThan(0).WithMessage("Baza qiyməti 0-dan böyük olmalıdır.");
-
-        RuleFor(x => x.Status)
-            .IsInEnum().WithMessage("Düzgün uçuş statusu tələb olunur.");
     }
 }

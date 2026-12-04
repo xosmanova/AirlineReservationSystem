@@ -28,6 +28,14 @@
                     </div>
                 </div>
 
+                @if (!Model.CanEditDetails)
+                {
+                    <div class="alert alert-warning small mb-3" role="status">
+                        Bu reys <strong>@Model.Status</strong> statusundadır. Təyyarə, vaxt və qiymət yalnız Scheduled və ya Delayed reysdə dəyişdirilə bilər.
+                    </div>
+                }
+
+                <fieldset disabled="@(Model.CanEditDetails ? null : "disabled")">
                 <div class="row g-3 mb-3">
                     <div class="col-12 col-sm-6">
                         <label asp-for="AircraftId" class="form-label fw-semibold text-dark"></label>
@@ -42,16 +50,13 @@
                         <span asp-validation-for="AircraftId" class="text-danger small"></span>
                     </div>
                     <div class="col-12 col-sm-6">
+                        @* Status is read-only here: it is not sent with this form. It changes only through the status form below or the cancel button. *@
                         <label asp-for="Status" class="form-label fw-semibold text-dark"></label>
-                        <select asp-for="Status" class="form-select">
-                            @foreach (FlightStatus s in Enum.GetValues(typeof(FlightStatus)))
-                            {
-                                <option value="@s" selected="@(Model.Status == s ? "selected" : null)">
-                                    @s
-                                </option>
-                            }
-                        </select>
-                        <span asp-validation-for="Status" class="text-danger small"></span>
+                        <input type="hidden" asp-for="Status" />
+                        <div>
+                            <span class="badge border px-3 py-2 fs-6 @AirlineReservation.Admin.Helpers.FlightStatusDisplay.BadgeClass(Model.Status)">@Model.Status</span>
+                        </div>
+                        <div class="form-text">Status aşağıdakı ayrıca formadan və ya "Reysi Ləğv Et" düyməsi ilə dəyişir.</div>
                     </div>
                 </div>
 
@@ -75,10 +80,11 @@
                         <span asp-validation-for="BasePrice" class="text-danger small"></span>
                     </div>
                 </div>
+                </fieldset>
 
                 <div class="d-flex align-items-center justify-content-between pt-3 border-top">
                     <div>
-                        @if (Model.Status != FlightStatus.Cancelled && Model.Status != FlightStatus.Landed)
+                        @if (Model.CanCancel)
                         {
                             <button type="submit" form="cancelFlightForm" class="btn btn-outline-danger btn-sm"
                                     onclick="return confirm('\'@Model.FlightNumber\' reysini ləğv etmək istədiyinizə əminsiniz? Bütün aktiv rezervasiyalar 100% geri qaytarılacaq!');">
@@ -88,16 +94,43 @@
                     </div>
                     <div class="d-flex gap-2">
                         <a asp-action="Index" class="btn btn-outline-secondary px-3">Geri</a>
-                        <button type="submit" class="btn btn-primary fw-bold px-4">Yadda Saxla</button>
+                        @if (Model.CanEditDetails)
+                        {
+                            <button type="submit" class="btn btn-primary fw-bold px-4">Yadda Saxla</button>
+                        }
                     </div>
                 </div>
             </form>
 
-            @if (Model.Status != FlightStatus.Cancelled && Model.Status != FlightStatus.Landed)
+            @if (Model.CanCancel)
             {
                 <form id="cancelFlightForm" asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="d-none">
                     @Html.AntiForgeryToken()
                 </form>
+            }
+
+            @if (Model.SelectableNextStatuses.Any())
+            {
+                @* Options come from the API's transition rules; cancellation has its own button with refunds *@
+                <form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post" class="mt-4 pt-3 border-top">
+                    @Html.AntiForgeryToken()
+                    <label for="newStatus" class="form-label fw-semibold text-dark">Statusu dəyiş</label>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <select id="newStatus" name="status" class="form-select w-auto">
+                            @foreach (var s in Model.SelectableNextStatuses)
+                            {
+                                <option value="@s">@s</option>
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-outline-primary fw-semibold">Statusu Yenilə</button>
+                    </div>
+                </form>
+            }
+            else if (!Model.CanCancel)
+            {
+                <div class="mt-4 pt-3 border-top small text-secondary">
+                    '@Model.Status' son statusdur, daha dəyişdirilə bilməz.
+                </div>
             }
         </div>
     </div>

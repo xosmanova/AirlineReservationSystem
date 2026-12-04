@@ -1,8 +1,10 @@
 using AirlineReservation.Application.Common.Exceptions;
+using AirlineReservation.Application.Common.Interfaces;
 using AirlineReservation.Application.Common.Mappings;
 using AirlineReservation.Application.Common.Models;
 using AirlineReservation.Application.Contracts.Persistence;
 using AirlineReservation.Application.DTOs.Flight;
+using AirlineReservation.Application.Features.Flights.Commands.CancelFlight;
 using AirlineReservation.Domain.Enums;
 using MediatR;
 
@@ -12,11 +14,19 @@ public class UpdateFlightStatusCommandHandler : IRequestHandler<UpdateFlightStat
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly AirlineMappingProfile _mapper;
+    private readonly IFlightCancellationService _cancellationService;
+    private readonly TimeProvider _timeProvider;
 
-    public UpdateFlightStatusCommandHandler(IUnitOfWork unitOfWork, AirlineMappingProfile mapper)
+    public UpdateFlightStatusCommandHandler(
+        IUnitOfWork unitOfWork,
+        AirlineMappingProfile mapper,
+        IFlightCancellationService cancellationService,
+        TimeProvider timeProvider)
     {
         _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
+        _cancellationService = cancellationService ?? throw new ArgumentNullException(nameof(cancellationService));
+        _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
     }
 
     public async Task<ApiResponse<FlightDto>> Handle(UpdateFlightStatusCommand request, CancellationToken cancellationToken)
@@ -27,67 +37,38 @@ public class UpdateFlightStatusCommandHandler : IRequestHandler<UpdateFlightStat
             throw new NotFoundException($"ID {request.Id} olan uçuş tapılmadı.");
         }
 
-        if (request.Status == FlightStatus.Cancelled && flight.Status != FlightStatus.Cancelled)
+        if (request.Status == FlightStatus.Cancelled)
         {
-            await _unitOfWork.BeginTransactionAsync(cancellationToken);
-            try
-            {
-                var nowUtc = DateTime.UtcNow;
-                flight.Status = FlightStatus.Cancelled;
-                flight.UpdatedAt = nowUtc;
-                _unitOfWork.Flights.Update(flight);
+            // Same path as POST /flights/{id}/cancel: transition rule, bookings, tickets and gateway refunds included
+            var outcome = await _cancellationService.CancelAsync(flight, cancellationToken);
+            return ApiResponse<FlightDto>.SuccessResult(
+                ToDto(flight),
+                CancelFlightCommandHandler.BuildMessage(flight.FlightNumber, outcome));
+        }
 
-                var activeBookings = await _unitOfWork.Bookings.GetActiveBookingsByFlightIdAsync(flight.Id, cancellationToken);
-                foreach (var booking in activeBookings)
-                {
-                    booking.Status = BookingStatus.Cancelled;
-                    booking.RefundAmount = booking.TotalAmount;
-                    booking.CancelledAtUtc = nowUtc;
+        FlightStatusGuard.EnsureCanTransition(flight, request.Status);
 
-                    foreach (var ticket in booking.Tickets.Where(t => t.FlightId == flight.Id))
-                    {
-                        ticket.IsCancelled = true;
-                        ticket.CancelledAtUtc = nowUtc;
-                    }
-
-                    if (booking.Payment != null)
-                    {
-                        booking.Payment.Status = PaymentStatus.Refunded;
-                    }
-
-                    _unitOfWork.Bookings.Update(booking);
-                }
-
-                await _unitOfWork.SaveChangesAsync(cancellationToken);
-                await _unitOfWork.CommitTransactionAsync(cancellationToken);
-
-                var dto = _mapper.ToDto(flight);
-                dto.TotalSeats = flight.Aircraft?.TotalSeats ?? 0;
-                dto.AircraftModel = flight.Aircraft?.Model ?? string.Empty;
-
-                var message = activeBookings.Count > 0
-                    ? $"Uçuş ləğv edildi və {activeBookings.Count} rezervasiya 100% geri qaytarıldı."
-                    : "Uçuş statusu 'Cancelled' olaraq dəyişdirildi.";
-
-                return ApiResponse<FlightDto>.SuccessResult(dto, message);
-            }
-            catch
-            {
-                await _unitOfWork.RollbackTransactionAsync(cancellationToken);
-                throw;
-            }
+        // Written only if the stored status is still the one checked above, so a parallel
+        // change (e.g. a cancellation) is never overwritten with a forbidden transition
+        var nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
+        var updated = await _unitOfWork.Flights.TryChangeStatusAtomicAsync(
+            flight.Id, flight.Status, request.Status, nowUtc, cancellationToken);
+        if (updated == 0)
+        {
+            throw FlightStatusGuard.ChangedConcurrently(flight);
         }
 
         flight.Status = request.Status;
-        flight.UpdatedAt = DateTime.UtcNow;
+        flight.UpdatedAt = nowUtc;
 
-        _unitOfWork.Flights.Update(flight);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return ApiResponse<FlightDto>.SuccessResult(ToDto(flight), $"Uçuş statusu '{request.Status}' olaraq dəyişdirildi.");
+    }
 
-        var normalDto = _mapper.ToDto(flight);
-        normalDto.TotalSeats = flight.Aircraft?.TotalSeats ?? 0;
-        normalDto.AircraftModel = flight.Aircraft?.Model ?? string.Empty;
-
-        return ApiResponse<FlightDto>.SuccessResult(normalDto, $"Uçuş statusu '{request.Status}' olaraq dəyişdirildi.");
+    private FlightDto ToDto(Domain.Entities.Flight flight)
+    {
+        var dto = _mapper.ToDto(flight);
+        dto.TotalSeats = flight.Aircraft?.TotalSeats ?? 0;
+        dto.AircraftModel = flight.Aircraft?.Model ?? string.Empty;
+        return dto;
     }
 }

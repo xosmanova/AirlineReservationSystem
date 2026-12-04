@@ -49,6 +49,9 @@ public static class ApplicationServiceRegistration
         // Register IPaymentGateway (Simulated mock gateway with Luhn and decline test cards)
         services.TryAddSingleton<IPaymentGateway, MockPaymentGateway>();
 
+        // Register IFlightCancellationService (single flight cancellation path for /cancel and /status)
+        services.AddScoped<IFlightCancellationService, FlightCancellationService>();
+
         // Register MediatR handlers and validation pipeline behavior
         services.AddMediatR(cfg =>
         {

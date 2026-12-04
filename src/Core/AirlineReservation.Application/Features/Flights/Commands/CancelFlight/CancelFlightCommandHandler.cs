@@ -1,29 +1,21 @@
 using AirlineReservation.Application.Common.Exceptions;
 using AirlineReservation.Application.Common.Interfaces;
 using AirlineReservation.Application.Common.Models;
-using AirlineReservation.Application.Common.Services;
 using AirlineReservation.Application.Contracts.Persistence;
 using AirlineReservation.Application.DTOs.Flight;
-using AirlineReservation.Domain.Enums;
 using MediatR;
-using Microsoft.Extensions.Logging;
 
 namespace AirlineReservation.Application.Features.Flights.Commands.CancelFlight;
 
 public class CancelFlightCommandHandler : IRequestHandler<CancelFlightCommand, ApiResponse<FlightCancellationResultDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
-    private readonly IPaymentGateway _paymentGateway;
-    private readonly ILogger<CancelFlightCommandHandler>? _logger;
+    private readonly IFlightCancellationService _cancellationService;
 
-    public CancelFlightCommandHandler(
-        IUnitOfWork unitOfWork,
-        IPaymentGateway? paymentGateway = null,
-        ILogger<CancelFlightCommandHandler>? logger = null)
+    public CancelFlightCommandHandler(IUnitOfWork unitOfWork, IFlightCancellationService cancellationService)
     {
         _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
-        _paymentGateway = paymentGateway ?? new StubPaymentGateway();
-        _logger = logger;
+        _cancellationService = cancellationService ?? throw new ArgumentNullException(nameof(cancellationService));
     }
 
     public async Task<ApiResponse<FlightCancellationResultDto>> Handle(CancelFlightCommand request, CancellationToken cancellationToken)
@@ -34,80 +26,34 @@ public class CancelFlightCommandHandler : IRequestHandler<CancelFlightCommand, A
             throw new NotFoundException($"ID {request.FlightId} olan uçuş tapılmadı.");
         }
 
-        if (flight.Status == FlightStatus.Cancelled)
+        var outcome = await _cancellationService.CancelAsync(flight, cancellationToken);
+
+        var resultDto = new FlightCancellationResultDto(
+            flight.Id,
+            flight.FlightNumber,
+            outcome.CancelledBookingsCount,
+            outcome.TotalRefundedAmount,
+            outcome.CancelledAtUtc,
+            outcome.RefundFailedCount);
+
+        return ApiResponse<FlightCancellationResultDto>.SuccessResult(resultDto, BuildMessage(flight.FlightNumber, outcome));
+    }
+
+    /// <summary>Admin-facing summary; a failed refund is always spelled out, never hidden behind "100%".</summary>
+    internal static string BuildMessage(string flightNumber, FlightCancellationOutcome outcome)
+    {
+        if (outcome.CancelledBookingsCount == 0)
         {
-            throw new ConflictException($"'{flight.FlightNumber}' nömrəli reys artıq ləğv edilib.");
+            return $"'{flightNumber}' reysi uğurla ləğv edildi. Aktiv rezervasiya mövcud deyildi.";
         }
 
-        await _unitOfWork.BeginTransactionAsync(cancellationToken);
-        try
+        var message = $"'{flightNumber}' reysi ləğv edildi. {outcome.CancelledBookingsCount} aktiv rezervasiya ləğv olundu, geri qaytarılan: {outcome.TotalRefundedAmount:F2} ₼.";
+
+        if (outcome.RefundFailedCount > 0)
         {
-            var nowUtc = DateTime.UtcNow;
-            flight.Status = FlightStatus.Cancelled;
-            flight.UpdatedAt = nowUtc;
-            _unitOfWork.Flights.Update(flight);
-
-            var activeBookings = await _unitOfWork.Bookings.GetActiveBookingsByFlightIdAsync(flight.Id, cancellationToken);
-            int cancelledBookingsCount = 0;
-            decimal totalRefunded = 0m;
-
-            foreach (var booking in activeBookings)
-            {
-                booking.Status = BookingStatus.Cancelled;
-                booking.RefundAmount = booking.TotalAmount; // 100% refund as per PLAN.md
-                booking.CancelledAtUtc = nowUtc;
-                totalRefunded += booking.TotalAmount;
-                cancelledBookingsCount++;
-
-                foreach (var ticket in booking.Tickets.Where(t => t.FlightId == flight.Id))
-                {
-                    ticket.IsCancelled = true;
-                    ticket.CancelledAtUtc = nowUtc;
-                }
-
-                if (booking.Payment != null)
-                {
-                    booking.Payment.Status = PaymentStatus.Refunded;
-
-                    if (!string.IsNullOrWhiteSpace(booking.Payment.TransactionReference))
-                    {
-                        try
-                        {
-                            await _paymentGateway.ReverseAsync(
-                                new PaymentReversalRequest(booking.Payment.TransactionReference, booking.TotalAmount, "AZN"),
-                                cancellationToken);
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger?.LogWarning(ex, "Payment reversal call failed for booking {BookingId} and transaction {TransactionReference}", booking.Id, booking.Payment.TransactionReference);
-                        }
-                    }
-                }
-
-                _unitOfWork.Bookings.Update(booking);
-            }
-
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
-            await _unitOfWork.CommitTransactionAsync(cancellationToken);
-
-            var resultDto = new FlightCancellationResultDto(
-                flight.Id,
-                flight.FlightNumber,
-                cancelledBookingsCount,
-                totalRefunded,
-                nowUtc
-            );
-
-            var message = cancelledBookingsCount > 0
-                ? $"'{flight.FlightNumber}' reysi uğurla ləğv edildi. {cancelledBookingsCount} aktiv rezervasiya 100% geri qaytarılma ilə ləğv olundu (Cəmi: {totalRefunded:F2} ₼)."
-                : $"'{flight.FlightNumber}' reysi uğurla ləğv edildi. Aktiv rezervasiya mövcud deyildi.";
-
-            return ApiResponse<FlightCancellationResultDto>.SuccessResult(resultDto, message);
+            message += $" DİQQƏT: {outcome.RefundFailedCount} rezervasiyanın ödənişi geri qaytarıla bilmədi (RefundFailed), əl ilə yoxlanmalıdır.";
         }
-        catch
-        {
-            await _unitOfWork.RollbackTransactionAsync(cancellationToken);
-            throw;
-        }
+
+        return message;
     }
 }

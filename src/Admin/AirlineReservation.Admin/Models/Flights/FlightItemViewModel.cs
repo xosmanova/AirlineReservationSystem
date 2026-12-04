@@ -70,6 +70,14 @@ public class FlightItemViewModel
     public decimal BasePrice { get; set; }
     public FlightStatus Status { get; set; }
 
+    /// <summary>Next statuses the API allows (its transition rules); the admin never computes them itself.</summary>
+    public List<FlightStatus> AllowedNextStatuses { get; set; } = [];
+
+    /// <summary>Whether the API accepts an edit of aircraft, times and price (Scheduled/Delayed only).</summary>
+    public bool CanEditDetails { get; set; }
+
+    public bool CanCancel => AllowedNextStatuses.Contains(FlightStatus.Cancelled);
+
     public int AvailableSeatsCount { get; set; }
     public int TotalSeats { get; set; }
 

@@ -478,6 +478,11 @@ class ConfirmationApp {
         : { key: 'confirm.paymentRefunded', badgeClass: 'badge-info' };
     }
 
+    if (paymentStatus === 'RefundFailed') {
+      // The refund is owed but the payment provider rejected it: support follows up manually
+      return { key: 'confirm.paymentRefundFailed', badgeClass: 'badge-warning' };
+    }
+
     if (bookingStatus === 'Cancelled') {
       // Cancelled without a refund (e.g. non-refundable fare): the payment was taken, the booking is void
       return paymentStatus === 'Success'

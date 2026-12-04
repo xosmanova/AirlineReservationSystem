@@ -492,6 +492,89 @@ public class FlightsControllerIntegrationTests : IClassFixture<CustomWebApplicat
         Assert.Contains("toqquşması", err.Message);
     }
 
+    private async Task<(int A320Id, int B738Id)> GetAircraftIdsAsync()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var a320 = await context.Aircrafts.SingleAsync(a => a.TailNumber == "TEST-A320-1");
+        var b738 = await context.Aircrafts.SingleAsync(a => a.TailNumber == "TEST-B738-1");
+        return (a320.Id, b738.Id);
+    }
+
+    private async Task<int> GetFlightAircraftIdAsync(int flightId)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return (await context.Flights.AsNoTracking().SingleAsync(f => f.Id == flightId)).AircraftId;
+    }
+
+    [Fact]
+    public async Task UpdateFlight_AircraftChange_WithActiveTicket_Returns409_AndKeepsAircraft()
+    {
+        // Flight 1 (A320) has an active ticket on seat 1A
+        using var adminClient = await CreateAdminClientAsync();
+        var (a320Id, b738Id) = await GetAircraftIdsAsync();
+        int flightId = _factory.TestFlight1Id;
+
+        var response = await adminClient.PutAsJsonAsync($"/api/v1/flights/{flightId}", new
+        {
+            aircraftId = b738Id,
+            departureTimeUtc = new DateTime(2026, 11, 12, 8, 0, 0, DateTimeKind.Utc),
+            arrivalTimeUtc = new DateTime(2026, 11, 12, 11, 0, 0, DateTimeKind.Utc),
+            basePrice = 150m
+        });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var err = await response.Content.ReadFromJsonAsync<ApiResponse>(JsonOptions);
+        Assert.Contains("aktiv biletləri var", err!.Message);
+        Assert.Equal(a320Id, await GetFlightAircraftIdAsync(flightId));
+    }
+
+    [Fact]
+    public async Task UpdateFlight_AircraftChange_WithActiveHold_Returns409_ButExpiredHoldDoesNotBlock()
+    {
+        using var adminClient = await CreateAdminClientAsync();
+        var (a320Id, b738Id) = await GetAircraftIdsAsync();
+        int flightId = _factory.TestFlight2DelayedId; // B738, no tickets
+
+        // Arrange: one active hold on Flight 2 (only the FKs matter for this check)
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var seatId = (await context.Seats.FirstAsync()).Id;
+            var userId = (await context.Users.SingleAsync(u => u.Email == "customer@airline.test")).Id;
+            var nowUtc = _factory.Clock.GetUtcNow().UtcDateTime;
+            context.SeatHolds.Add(new SeatHold
+            {
+                FlightId = flightId,
+                SeatId = seatId,
+                UserId = userId,
+                CreatedAtUtc = nowUtc,
+                ExpiresAtUtc = nowUtc.AddMinutes(10)
+            });
+            await context.SaveChangesAsync();
+        }
+
+        var payload = new
+        {
+            aircraftId = a320Id,
+            departureTimeUtc = new DateTime(2026, 11, 12, 8, 0, 0, DateTimeKind.Utc),
+            arrivalTimeUtc = new DateTime(2026, 11, 12, 11, 0, 0, DateTimeKind.Utc),
+            basePrice = 200m
+        };
+
+        // Act 1: hold still active -> refused
+        var blocked = await adminClient.PutAsJsonAsync($"/api/v1/flights/{flightId}", payload);
+        Assert.Equal(HttpStatusCode.Conflict, blocked.StatusCode);
+        Assert.Equal(b738Id, await GetFlightAircraftIdAsync(flightId));
+
+        // Act 2: once the hold has expired, the swap is allowed
+        _factory.Clock.Advance(TimeSpan.FromMinutes(11));
+        var allowed = await adminClient.PutAsJsonAsync($"/api/v1/flights/{flightId}", payload);
+        Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
+        Assert.Equal(a320Id, await GetFlightAircraftIdAsync(flightId));
+    }
+
     [Fact]
     public async Task CancelFlight_WithActiveBookings_CancelsBookingsAndReturns100PercentRefund()
     {
@@ -526,6 +609,133 @@ public class FlightsControllerIntegrationTests : IClassFixture<CustomWebApplicat
             Assert.Equal(BookingStatus.Cancelled, b.Status);
             Assert.Equal(b.TotalAmount, b.RefundAmount);
         });
+    }
+
+    [Fact]
+    public async Task StatusCancelled_WithRejectedRefund_MarksPaymentRefundFailed_AndStillCancelsBooking()
+    {
+        // Arrange: TEST01 (Flight 1) gets a payment whose reference the mock gateway does not know -> reversal is rejected
+        int flightId = _factory.TestFlight1Id;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var booking = await context.Bookings.SingleAsync(b => b.PnrCode == "TEST01");
+            context.Payments.Add(new Payment
+            {
+                BookingId = booking.Id,
+                Amount = booking.TotalAmount,
+                Status = PaymentStatus.Success,
+                TransactionReference = "UNKNOWN-REF-001"
+            });
+            await context.SaveChangesAsync();
+        }
+
+        using var adminClient = await CreateAdminClientAsync();
+
+        // Act: the status endpoint now runs the same cancellation (with refund) as /cancel
+        var response = await adminClient.PostAsJsonAsync($"/api/v1/flights/{flightId}/status", new { status = "Cancelled" });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<ApiResponse<FlightDto>>(JsonOptions);
+        Assert.Contains("geri qaytarıla bilmədi", body!.Message);
+
+        using var verifyScope = _factory.Services.CreateScope();
+        var db = verifyScope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var saved = await db.Bookings.AsNoTracking()
+            .Include(b => b.Payment)
+            .Include(b => b.Tickets)
+            .SingleAsync(b => b.PnrCode == "TEST01");
+
+        Assert.Equal(FlightStatus.Cancelled, (await db.Flights.AsNoTracking().SingleAsync(f => f.Id == flightId)).Status);
+        Assert.Equal(BookingStatus.Cancelled, saved.Status);
+        Assert.All(saved.Tickets, t => Assert.True(t.IsCancelled)); // seats are freed
+        Assert.Equal(PaymentStatus.RefundFailed, saved.Payment!.Status); // never reported as Refunded
+    }
+
+    private async Task<FlightStatus> GetStoredStatusAsync(int flightId)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return (await context.Flights.AsNoTracking().SingleAsync(f => f.Id == flightId)).Status;
+    }
+
+    private static Task<HttpResponseMessage> SetStatusAsync(HttpClient client, int flightId, FlightStatus status) =>
+        client.PostAsJsonAsync($"/api/v1/flights/{flightId}/status", new { status = status.ToString() });
+
+    [Fact]
+    public async Task GetFlight_ExposesAllowedNextStatuses_AndCanEditDetails()
+    {
+        var response = await _client.GetAsync($"/api/v1/flights/{_factory.TestFlight2DelayedId}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        // Read the raw JSON: FlightDto computes these itself, so deserializing would prove nothing about the wire
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var data = json.RootElement.GetProperty("data");
+        Assert.Equal(
+            ["Scheduled", "Boarding", "Cancelled"],
+            data.GetProperty("allowedNextStatuses").EnumerateArray().Select(e => e.GetString()));
+        Assert.True(data.GetProperty("canEditDetails").GetBoolean());
+    }
+
+    [Fact]
+    public async Task UpdateStatus_ForbiddenTransition_Returns409_ListsAllowed_AndKeepsStatus()
+    {
+        using var adminClient = await CreateAdminClientAsync();
+        int flightId = _factory.TestFlight1Id; // Scheduled
+
+        var response = await SetStatusAsync(adminClient, flightId, FlightStatus.Landed);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var err = await response.Content.ReadFromJsonAsync<ApiResponse>(JsonOptions);
+        Assert.Contains("İcazə verilən: Delayed, Boarding, Cancelled", err!.Message);
+        Assert.Equal(FlightStatus.Scheduled, await GetStoredStatusAsync(flightId));
+    }
+
+    [Fact]
+    public async Task UpdateStatus_SameStatus_Returns409()
+    {
+        using var adminClient = await CreateAdminClientAsync();
+
+        var response = await SetStatusAsync(adminClient, _factory.TestFlight2DelayedId, FlightStatus.Delayed);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task StatusLifecycle_DepartedFlight_CannotBeCancelledOrEdited_AndLandedIsFinal()
+    {
+        using var adminClient = await CreateAdminClientAsync();
+        int flightId = _factory.TestFlight2DelayedId;
+
+        // Delayed -> Boarding -> Departed through the real endpoint
+        Assert.Equal(HttpStatusCode.OK, (await SetStatusAsync(adminClient, flightId, FlightStatus.Boarding)).StatusCode);
+
+        // Boarding: aircraft, times and price are locked
+        var put = await adminClient.PutAsJsonAsync($"/api/v1/flights/{flightId}", new
+        {
+            aircraftId = (await GetAircraftIdsAsync()).B738Id,
+            departureTimeUtc = new DateTime(2026, 11, 12, 8, 0, 0, DateTimeKind.Utc),
+            arrivalTimeUtc = new DateTime(2026, 11, 12, 11, 0, 0, DateTimeKind.Utc),
+            basePrice = 1m
+        });
+        Assert.Equal(HttpStatusCode.Conflict, put.StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await SetStatusAsync(adminClient, flightId, FlightStatus.Departed)).StatusCode);
+
+        // Departed: neither cancel endpoint can cancel it
+        Assert.Equal(HttpStatusCode.Conflict, (await adminClient.PostAsync($"/api/v1/flights/{flightId}/cancel", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await SetStatusAsync(adminClient, flightId, FlightStatus.Cancelled)).StatusCode);
+        Assert.Equal(FlightStatus.Departed, await GetStoredStatusAsync(flightId));
+
+        // Departed -> Landed, then Landed is final
+        Assert.Equal(HttpStatusCode.OK, (await SetStatusAsync(adminClient, flightId, FlightStatus.Landed)).StatusCode);
+        var revive = await SetStatusAsync(adminClient, flightId, FlightStatus.Scheduled);
+        Assert.Equal(HttpStatusCode.Conflict, revive.StatusCode);
+        var err = await revive.Content.ReadFromJsonAsync<ApiResponse>(JsonOptions);
+        Assert.Contains("son statusdur", err!.Message);
+        Assert.Equal(FlightStatus.Landed, await GetStoredStatusAsync(flightId));
     }
 
     [Fact]
