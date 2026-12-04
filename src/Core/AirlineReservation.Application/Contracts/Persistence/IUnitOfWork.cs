@@ -16,6 +16,7 @@ public interface IUnitOfWork : IDisposable, IAsyncDisposable
     IAircraftRepository Aircrafts => default!;
     ISeatHoldRepository SeatHolds { get; }
     IReviewRepository Reviews => default!;
+    IContactMessageRepository ContactMessages => default!;
 
     IGenericRepository<T> Repository<T>() where T : BaseEntity;
 

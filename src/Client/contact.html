@@ -35,11 +35,11 @@
     <!-- Hero Header -->
     <header class="info-hero">
       <div class="info-hero-badge">
-        <span>📞</span> <span data-i18n="contactPage.badge">Əlaqə (demo)</span>
+        <span>📞</span> <span data-i18n="contactPage.badge">Əlaqə</span>
       </div>
       <h1 class="info-hero-title" data-i18n="footer.linkContact">Bizimlə Əlaqə</h1>
       <p class="info-hero-subtitle" data-i18n="contactPage.subtitle">
-        Bu səhifə demo məqsədlidir: aşağıdakı əlaqə məlumatları nümunədir və forma mesaj göndərmir.
+        Sualınızı və ya təklifinizi aşağıdakı forma ilə göndərin, mesajınız komandamıza çatacaq.
       </p>
     </header>
 
@@ -87,23 +87,23 @@
         <!-- Col 2: Interactive Contact Form -->
         <div class="contact-form-box">
           <h2 class="contact-form-title" data-i18n="contact.formTitle">Bizə Mesaj Göndərin</h2>
-          <p class="contact-form-subtitle" data-i18n="contact.formSubtitle">Demo forma: mesajınız heç yerə göndərilmir və saxlanılmır.</p>
+          <p class="contact-form-subtitle" data-i18n="contact.formSubtitle">* ilə işarələnmiş xanalar mütləqdir. Mesajınızı komandamız oxuyacaq.</p>
 
           <form id="contact-us-form" novalidate>
             <div class="form-group-contact">
               <label for="contact-name" class="form-label-contact" data-i18n="contact.nameLabel">Ad və Soyad *</label>
-              <input type="text" id="contact-name" class="form-input-contact" placeholder="Məs: Əli Əliyev" data-i18n-placeholder="contact.namePlaceholder" required />
+              <input type="text" id="contact-name" name="name" class="form-input-contact" placeholder="Məs: Əli Əliyev" data-i18n-placeholder="contact.namePlaceholder" autocomplete="name" minlength="2" maxlength="100" required />
             </div>
 
             <div class="form-group-contact">
               <label for="contact-email" class="form-label-contact" data-i18n="contact.emailInputLabel">E-poçt ünvanınız *</label>
-              <input type="email" id="contact-email" class="form-input-contact" placeholder="adiniz@example.com" required />
+              <input type="email" id="contact-email" name="email" class="form-input-contact" placeholder="adiniz@example.com" autocomplete="email" maxlength="254" required />
             </div>
 
             <div class="form-group-contact">
               <label for="contact-subject" class="form-label-contact" data-i18n="contact.subjectLabel">Müraciət mövzusu</label>
-              <select id="contact-subject" class="form-select-contact">
-                <!-- The values are fixed (the backend will use them); the labels are the FAQ page categories -->
+              <select id="contact-subject" name="subject" class="form-select-contact">
+                <!-- Values must match ContactSubjects on the backend; the labels are the FAQ page categories -->
                 <option value="booking" data-i18n="faqPage.cat.booking">Axtarış və bron</option>
                 <option value="seats" data-i18n="faqPage.cat.seats">Oturacaq</option>
                 <option value="baggage" data-i18n="faqPage.cat.baggage">Baqaj və yemək</option>
@@ -116,11 +116,11 @@
 
             <div class="form-group-contact">
               <label for="contact-message" class="form-label-contact" data-i18n="contact.messageLabel">Mesajınız *</label>
-              <textarea id="contact-message" class="form-textarea-contact" rows="4" placeholder="Sualınızı və ya rəyinizi ətraflı qeyd edin..." data-i18n-placeholder="contact.messagePlaceholder" required></textarea>
+              <textarea id="contact-message" name="message" class="form-textarea-contact" rows="4" placeholder="Sualınızı və ya rəyinizi ətraflı qeyd edin..." data-i18n-placeholder="contact.messagePlaceholder" minlength="10" maxlength="2000" required></textarea>
             </div>
 
             <button type="submit" class="btn-contact-submit" id="btn-submit-contact">
-              <span>✉️</span> <span data-i18n="contact.btnSend">Mesajı Göndər</span>
+              <span aria-hidden="true">✉️</span> <span id="btn-submit-contact-label" data-i18n="contact.btnSend">Mesajı Göndər</span>
             </button>
           </form>
         </div>
@@ -183,35 +183,100 @@
     import { initNavbar } from './js/components/navbar.js';
     import { toast } from './js/components/toast.js';
     import { validateEmail } from './js/utils/validators.js';
+    import { http, HttpError } from './js/api/http.js';
+    import { API_CONFIG } from './js/api/config.js';
 
     initNavbar('#navbar-container');
     i18n.init();
 
-    // Contact Form submission
+    // Contact form → POST /api/v1/contact (limits match the backend validator)
+    const NAME_MIN = 2, NAME_MAX = 100, MESSAGE_MIN = 10, MESSAGE_MAX = 2000;
+
     const cForm = document.getElementById('contact-us-form');
     if (cForm) {
-      cForm.addEventListener('submit', (e) => {
+      const nameInput = document.getElementById('contact-name');
+      const emailInput = document.getElementById('contact-email');
+      const subjectSelect = document.getElementById('contact-subject');
+      const messageInput = document.getElementById('contact-message');
+      const submitBtn = document.getElementById('btn-submit-contact');
+      const submitLabel = document.getElementById('btn-submit-contact-label');
+      let sending = false;
+
+      const markInvalid = (input, invalid) => input.setAttribute('aria-invalid', String(invalid));
+
+      const setSending = (value) => {
+        sending = value;
+        submitBtn.disabled = value;
+        submitBtn.setAttribute('aria-busy', String(value));
+        submitLabel.textContent = i18n.t(value ? 'contact.sending' : 'contact.btnSend');
+      };
+
+      cForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const name = document.getElementById('contact-name').value.trim();
-        const email = document.getElementById('contact-email').value.trim();
-        const msg = document.getElementById('contact-message').value.trim();
+        if (sending) return;
+
+        const name = nameInput.value.trim();
+        const email = emailInput.value.trim();
+        const msg = messageInput.value.trim();
+
+        [nameInput, emailInput, messageInput].forEach(el => markInvalid(el, false));
 
         if (!name || !email || !msg) {
+          if (!name) markInvalid(nameInput, true);
+          if (!email) markInvalid(emailInput, true);
+          if (!msg) markInvalid(messageInput, true);
           toast.warning(i18n.t('contact.warnFields'), 'SkyReserve');
           return;
         }
 
-        const emailInput = document.getElementById('contact-email');
+        if (name.length < NAME_MIN || name.length > NAME_MAX) {
+          markInvalid(nameInput, true);
+          toast.warning(i18n.t('contact.errNameLength'), 'SkyReserve');
+          nameInput.focus();
+          return;
+        }
+
         const emailCheck = validateEmail(email);
-        emailInput.setAttribute('aria-invalid', String(!emailCheck.isValid));
         if (!emailCheck.isValid) {
+          markInvalid(emailInput, true);
           toast.warning(emailCheck.error, 'SkyReserve');
           emailInput.focus();
           return;
         }
 
-        // Demo form: nothing is sent, so say so and keep what the user typed
-        toast.info(i18n.t('contact.demoNotSent'), 'SkyReserve');
+        if (msg.length < MESSAGE_MIN || msg.length > MESSAGE_MAX) {
+          markInvalid(messageInput, true);
+          toast.warning(i18n.t('contact.errMessageLength'), 'SkyReserve');
+          messageInput.focus();
+          return;
+        }
+
+        setSending(true);
+        try {
+          await http.post(API_CONFIG.ENDPOINTS.CONTACT, {
+            name,
+            email,
+            subject: subjectSelect.value,
+            message: msg
+          });
+
+          toast.success(i18n.t('contact.sentSuccess'), 'SkyReserve');
+          cForm.reset();
+        } catch (err) {
+          // What the user typed is kept so they can fix it or try again.
+          const status = err instanceof HttpError ? err.statusCode : -1;
+          if (status === 400) {
+            toast.warning(i18n.t('contact.errValidation'), 'SkyReserve');
+          } else if (status === 429) {
+            toast.warning(i18n.t('contact.errRateLimit'), 'SkyReserve');
+          } else if (status === 0) {
+            toast.error(err.message, 'SkyReserve'); // already localized network error
+          } else {
+            toast.error(i18n.t('contact.errServer'), 'SkyReserve');
+          }
+        } finally {
+          setSending(false);
+        }
       });
     }
   </script>

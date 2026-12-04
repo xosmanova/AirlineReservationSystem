@@ -42,6 +42,9 @@ export const API_CONFIG = {
 
     // Reviews & Testimonials
     REVIEWS_APPROVED: `${API_BASE_URL}/api/v1/reviews/approved`,
-    CREATE_REVIEW: `${API_BASE_URL}/api/v1/reviews`
+    CREATE_REVIEW: `${API_BASE_URL}/api/v1/reviews`,
+
+    // Contact form
+    CONTACT: `${API_BASE_URL}/api/v1/contact`
   }
 };
