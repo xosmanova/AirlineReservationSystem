@@ -13,142 +13,124 @@ namespace AirlineReservation.Application.Tests.Features.Flights;
 
 public class UpdateFlightCommandHandlerTests
 {
+    // Fixed reference date: the handler does not read the clock, so no real "now" is needed
+    private static readonly DateTime BaseUtc = new(2026, 12, 10, 8, 0, 0, DateTimeKind.Utc);
+
     private readonly AirlineMappingProfile _mapper = new();
+
+    private static Flight CreateFlight(FlightStatus status = FlightStatus.Scheduled) => new()
+    {
+        Id = 10,
+        FlightNumber = "J2-101",
+        AirlineId = 1,
+        AircraftId = 1,
+        DepartureAirportId = 1,
+        ArrivalAirportId = 2,
+        DepartureTimeUtc = BaseUtc.AddDays(1),
+        ArrivalTimeUtc = BaseUtc.AddDays(1).AddHours(3),
+        BasePrice = 150m,
+        Status = status,
+        Airline = new Airline { Id = 1, Name = "AZAL", Code = "J2" },
+        Aircraft = new Aircraft { Id = 1, Model = "Airbus A320", TotalSeats = 180 },
+        DepartureAirport = new Airport { Id = 1, City = "Baku", IataCode = "GYD" },
+        ArrivalAirport = new Airport { Id = 2, City = "Istanbul", IataCode = "IST" }
+    };
+
+    private static UpdateFlightCommand CreateCommand(int aircraftId = 1, decimal basePrice = 180m) => new(
+        Id: 10,
+        AircraftId: aircraftId,
+        DepartureTimeUtc: BaseUtc.AddDays(2),
+        ArrivalTimeUtc: BaseUtc.AddDays(2).AddHours(3),
+        BasePrice: basePrice);
 
     [Fact]
     public async Task Handle_WhenValidAndNoConflict_UpdatesFlightSuccessfully()
     {
         // Arrange
-        var fakeUow = new FakeUnitOfWork();
+        var fakeUow = new FakeUnitOfWork { ExistingFlight = CreateFlight() };
         var handler = new UpdateFlightCommandHandler(fakeUow, _mapper);
-
-        var existingFlight = new Flight
-        {
-            Id = 10,
-            FlightNumber = "J2-101",
-            AirlineId = 1,
-            AircraftId = 1,
-            DepartureAirportId = 1,
-            ArrivalAirportId = 2,
-            DepartureTimeUtc = DateTime.UtcNow.AddDays(1),
-            ArrivalTimeUtc = DateTime.UtcNow.AddDays(1).AddHours(3),
-            BasePrice = 150m,
-            Status = FlightStatus.Scheduled,
-            Airline = new Airline { Id = 1, Name = "AZAL", Code = "J2" },
-            Aircraft = new Aircraft { Id = 1, Model = "Airbus A320", TotalSeats = 180 },
-            DepartureAirport = new Airport { Id = 1, City = "Baku", IataCode = "GYD" },
-            ArrivalAirport = new Airport { Id = 2, City = "Istanbul", IataCode = "IST" }
-        };
-        fakeUow.ExistingFlight = existingFlight;
-
-        var command = new UpdateFlightCommand(
-            Id: 10,
-            AircraftId: 1,
-            DepartureTimeUtc: DateTime.UtcNow.AddDays(2),
-            ArrivalTimeUtc: DateTime.UtcNow.AddDays(2).AddHours(3),
-            BasePrice: 180m,
-            Status: FlightStatus.Scheduled
-        );
+        var command = CreateCommand();
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
         Assert.True(result.Success);
-        Assert.Equal(180m, existingFlight.BasePrice);
-        Assert.Equal(command.DepartureTimeUtc, existingFlight.DepartureTimeUtc);
+        Assert.Equal(180m, fakeUow.ExistingFlight.BasePrice);
+        Assert.Equal(command.DepartureTimeUtc, fakeUow.ExistingFlight.DepartureTimeUtc);
     }
 
     [Fact]
     public async Task Handle_WhenConflictWithAnotherFlight_ThrowsConflictException()
     {
         // Arrange
-        var fakeUow = new FakeUnitOfWork();
+        var fakeUow = new FakeUnitOfWork
+        {
+            ExistingFlight = CreateFlight(),
+            ConflictingFlightToReturn = new Flight
+            {
+                Id = 20,
+                FlightNumber = "TK-400",
+                AircraftId = 1,
+                DepartureTimeUtc = BaseUtc.AddDays(2).AddHours(1),
+                ArrivalTimeUtc = BaseUtc.AddDays(2).AddHours(4),
+                Status = FlightStatus.Scheduled
+            }
+        };
         var handler = new UpdateFlightCommandHandler(fakeUow, _mapper);
-
-        var existingFlight = new Flight
-        {
-            Id = 10,
-            FlightNumber = "J2-101",
-            AircraftId = 1,
-            DepartureTimeUtc = DateTime.UtcNow.AddDays(1),
-            ArrivalTimeUtc = DateTime.UtcNow.AddDays(1).AddHours(3),
-            Status = FlightStatus.Scheduled,
-            Airline = new Airline { Id = 1, Name = "AZAL", Code = "J2" },
-            Aircraft = new Aircraft { Id = 1, Model = "Airbus A320", TotalSeats = 180 },
-            DepartureAirport = new Airport { Id = 1, City = "Baku", IataCode = "GYD" },
-            ArrivalAirport = new Airport { Id = 2, City = "Istanbul", IataCode = "IST" }
-        };
-        fakeUow.ExistingFlight = existingFlight;
-
-        var otherConflictingFlight = new Flight
-        {
-            Id = 20,
-            FlightNumber = "TK-400",
-            AircraftId = 1,
-            DepartureTimeUtc = DateTime.UtcNow.AddDays(2).AddHours(1),
-            ArrivalTimeUtc = DateTime.UtcNow.AddDays(2).AddHours(4),
-            Status = FlightStatus.Scheduled
-        };
-        fakeUow.ConflictingFlightToReturn = otherConflictingFlight;
-
-        var command = new UpdateFlightCommand(
-            Id: 10,
-            AircraftId: 1,
-            DepartureTimeUtc: DateTime.UtcNow.AddDays(2),
-            ArrivalTimeUtc: DateTime.UtcNow.AddDays(2).AddHours(3),
-            BasePrice: 180m,
-            Status: FlightStatus.Scheduled
-        );
 
         // Act & Assert
         var ex = await Assert.ThrowsAsync<ConflictException>(() =>
-            handler.Handle(command, CancellationToken.None));
+            handler.Handle(CreateCommand(), CancellationToken.None));
 
         Assert.Contains("Təyyarə cədvəl toqquşması", ex.Message);
         Assert.Contains("TK-400", ex.Message);
     }
 
-    [Fact]
-    public async Task Handle_WhenStatusSetToCancelled_DoesNotThrowConflict()
+    [Theory]
+    [InlineData(FlightStatus.Scheduled)]
+    [InlineData(FlightStatus.Delayed)]
+    [InlineData(FlightStatus.Boarding)]
+    public async Task Handle_NeverChangesFlightStatus(FlightStatus currentStatus)
     {
         // Arrange
-        var fakeUow = new FakeUnitOfWork();
+        var fakeUow = new FakeUnitOfWork { ExistingFlight = CreateFlight(currentStatus) };
         var handler = new UpdateFlightCommandHandler(fakeUow, _mapper);
 
-        var existingFlight = new Flight
-        {
-            Id = 10,
-            FlightNumber = "J2-101",
-            AircraftId = 1,
-            DepartureTimeUtc = DateTime.UtcNow.AddDays(1),
-            ArrivalTimeUtc = DateTime.UtcNow.AddDays(1).AddHours(3),
-            Status = FlightStatus.Scheduled,
-            Airline = new Airline { Id = 1, Name = "AZAL", Code = "J2" },
-            Aircraft = new Aircraft { Id = 1, Model = "Airbus A320", TotalSeats = 180 },
-            DepartureAirport = new Airport { Id = 1, City = "Baku", IataCode = "GYD" },
-            ArrivalAirport = new Airport { Id = 2, City = "Istanbul", IataCode = "IST" }
-        };
-        fakeUow.ExistingFlight = existingFlight;
-        fakeUow.ConflictingFlightToReturn = new Flight { Id = 99, FlightNumber = "CONFLICT-99" };
+        // Act
+        var result = await handler.Handle(CreateCommand(), CancellationToken.None);
 
-        var command = new UpdateFlightCommand(
-            Id: 10,
-            AircraftId: 1,
-            DepartureTimeUtc: DateTime.UtcNow.AddDays(1),
-            ArrivalTimeUtc: DateTime.UtcNow.AddDays(1).AddHours(3),
-            BasePrice: 150m,
-            Status: FlightStatus.Cancelled
-        );
+        // Assert: schedule changed, status untouched (no hidden cancellation without refunds)
+        Assert.True(result.Success);
+        Assert.Equal(currentStatus, fakeUow.ExistingFlight.Status);
+        Assert.Equal(currentStatus, result.Data!.Status);
+    }
+
+    [Fact]
+    public async Task Handle_WhenFlightAlreadyCancelled_SkipsScheduleConflictCheck()
+    {
+        // Arrange: a cancelled flight does not occupy its aircraft
+        var fakeUow = new FakeUnitOfWork
+        {
+            ExistingFlight = CreateFlight(FlightStatus.Cancelled),
+            ConflictingFlightToReturn = new Flight { Id = 99, FlightNumber = "CONFLICT-99" }
+        };
+        var handler = new UpdateFlightCommandHandler(fakeUow, _mapper);
 
         // Act
-        var result = await handler.Handle(command, CancellationToken.None);
+        var result = await handler.Handle(CreateCommand(), CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
         Assert.True(result.Success);
-        Assert.Equal(FlightStatus.Cancelled, existingFlight.Status);
+        Assert.Equal(FlightStatus.Cancelled, fakeUow.ExistingFlight.Status);
+    }
+
+    [Fact]
+    public void UpdatePayload_HasNoStatusField()
+    {
+        // The status must only change through /status and /cancel, which apply booking and refund rules
+        Assert.Null(typeof(UpdateFlightDto).GetProperty("Status"));
+        Assert.Null(typeof(UpdateFlightCommand).GetProperty("Status"));
     }
 
     private class FakeGenericRepo<T> : IGenericRepository<T> where T : BaseEntity
@@ -168,7 +150,7 @@ public class UpdateFlightCommandHandlerTests
 
     private sealed class FakeUnitOfWork : IUnitOfWork
     {
-        public Flight? ExistingFlight { get; set; }
+        public Flight ExistingFlight { get; set; } = null!;
         public Flight? ConflictingFlightToReturn { get; set; }
 
         public IFlightRepository Flights => new FakeFlightRepo(this);

@@ -42,16 +42,13 @@
                         <span asp-validation-for="AircraftId" class="text-danger small"></span>
                     </div>
                     <div class="col-12 col-sm-6">
+                        @* Status is read-only here: it is not sent with this form. It changes only through the status form below or the cancel button. *@
                         <label asp-for="Status" class="form-label fw-semibold text-dark"></label>
-                        <select asp-for="Status" class="form-select">
-                            @foreach (FlightStatus s in Enum.GetValues(typeof(FlightStatus)))
-                            {
-                                <option value="@s" selected="@(Model.Status == s ? "selected" : null)">
-                                    @s
-                                </option>
-                            }
-                        </select>
-                        <span asp-validation-for="Status" class="text-danger small"></span>
+                        <input type="hidden" asp-for="Status" />
+                        <div>
+                            <span class="badge border px-3 py-2 fs-6 @AirlineReservation.Admin.Helpers.FlightStatusDisplay.BadgeClass(Model.Status)">@Model.Status</span>
+                        </div>
+                        <div class="form-text">Status aşağıdakı ayrıca formadan və ya "Reysi Ləğv Et" düyməsi ilə dəyişir.</div>
                     </div>
                 </div>
 
@@ -97,6 +94,25 @@
             {
                 <form id="cancelFlightForm" asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="d-none">
                     @Html.AntiForgeryToken()
+                </form>
+
+                @* Separate status change: cancellation is excluded here because it has its own button with refunds *@
+                <form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post" class="mt-4 pt-3 border-top">
+                    @Html.AntiForgeryToken()
+                    <label for="newStatus" class="form-label fw-semibold text-dark">Statusu dəyiş</label>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <select id="newStatus" name="status" class="form-select w-auto">
+                            @foreach (FlightStatus s in Enum.GetValues(typeof(FlightStatus)))
+                            {
+                                if (s == Model.Status || s == FlightStatus.Cancelled)
+                                {
+                                    continue;
+                                }
+                                <option value="@s">@s</option>
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-outline-primary fw-semibold">Statusu Yenilə</button>
+                    </div>
                 </form>
             }
         </div>

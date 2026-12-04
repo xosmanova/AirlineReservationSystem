@@ -54,8 +54,11 @@ public class FlightsControllerTests
             return Task.FromResult<ApiResponse<T>?>(null);
         }
 
+        public object? LastPutPayload { get; private set; }
+
         public Task<ApiResponse<T>?> PutAsync<T>(string endpoint, object? data = null, CancellationToken cancellationToken = default)
         {
+            LastPutPayload = data;
             if (PutResponse is ApiResponse<T> typedResponse)
             {
                 return Task.FromResult<ApiResponse<T>?>(typedResponse);
@@ -189,6 +192,37 @@ public class FlightsControllerTests
         Assert.NotNull(result);
         Assert.Equal(nameof(FlightsController.Index), result.ActionName);
         Assert.True(tempData.ContainsKey("Success"));
+    }
+
+    [Fact]
+    public async Task Edit_Post_NeverSendsStatus_ToApi()
+    {
+        // Arrange: the form still carries the (read-only) status, but it must not reach PUT /flights/{id}
+        var fakeClient = new FakeApiClient
+        {
+            PutResponse = new ApiResponse<FlightItemViewModel>(true, "Updated", new FlightItemViewModel { Id = 5 }, 200)
+        };
+        var controller = CreateController(fakeClient, out _);
+        var viewModel = new EditFlightViewModel
+        {
+            Id = 5,
+            FlightNumber = "J2-075",
+            AircraftId = 2,
+            DepartureTime = new DateTime(2026, 12, 20, 8, 0, 0, DateTimeKind.Utc),
+            ArrivalTime = new DateTime(2026, 12, 20, 11, 0, 0, DateTimeKind.Utc),
+            BasePrice = 199m,
+            Status = FlightStatus.Cancelled
+        };
+
+        // Act
+        var result = await controller.Edit(5, viewModel);
+
+        // Assert
+        Assert.IsType<RedirectToActionResult>(result);
+        var json = JsonSerializer.Serialize(fakeClient.LastPutPayload);
+        using var document = JsonDocument.Parse(json);
+        Assert.False(document.RootElement.TryGetProperty("status", out _), $"PUT payload must not contain status: {json}");
+        Assert.True(document.RootElement.TryGetProperty("basePrice", out _));
     }
 
     [Fact]

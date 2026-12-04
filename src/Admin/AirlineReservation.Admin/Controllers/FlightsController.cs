@@ -311,8 +311,7 @@ public class FlightsController : Controller
             aircraftId = viewModel.AircraftId,
             departureTimeUtc = viewModel.DepartureTime,
             arrivalTimeUtc = viewModel.ArrivalTime,
-            basePrice = viewModel.BasePrice,
-            status = viewModel.Status
+            basePrice = viewModel.BasePrice
         };
 
         var response = await _apiClient.PutAsync<FlightItemViewModel>($"/api/v1/flights/{id}", payload);

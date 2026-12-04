@@ -34,7 +34,10 @@ public class EditFlightViewModel
     [Display(Name = "Baza Qiymət (AZN)")]
     public decimal BasePrice { get; set; }
 
-    [Required(ErrorMessage = "Status seçilməlidir.")]
+    /// <summary>
+    /// Current status, shown read-only. It is not sent with the edit form:
+    /// status changes go through the separate status form (/status) or the cancel button (/cancel).
+    /// </summary>
     [Display(Name = "Uçuş Statusu")]
     public FlightStatus Status { get; set; }
 

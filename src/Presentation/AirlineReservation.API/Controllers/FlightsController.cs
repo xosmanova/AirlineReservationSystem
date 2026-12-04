@@ -123,7 +123,8 @@ public class FlightsController : BaseApiController
     }
 
     /// <summary>
-    /// Updates an existing flight schedule and status (Admin only).
+    /// Updates an existing flight's schedule, aircraft and base price (Admin only).
+    /// The status is not changed here: use /flights/{id}/status or /flights/{id}/cancel.
     /// </summary>
     [HttpPut("{id:int}")]
     [Authorize(Roles = "Admin")]
@@ -137,8 +138,7 @@ public class FlightsController : BaseApiController
             dto.AircraftId,
             dto.DepartureTimeUtc,
             dto.ArrivalTimeUtc,
-            dto.BasePrice,
-            dto.Status);
+            dto.BasePrice);
 
         var result = await Mediator.Send(command);
         return StatusCode(result.StatusCode, result);

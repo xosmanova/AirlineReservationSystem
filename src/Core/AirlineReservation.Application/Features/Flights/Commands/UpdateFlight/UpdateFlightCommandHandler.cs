@@ -32,7 +32,8 @@ public class UpdateFlightCommandHandler : IRequestHandler<UpdateFlightCommand, A
             throw new NotFoundException($"ID {request.AircraftId} olan təyyarə tapılmadı.");
         }
 
-        if (request.Status != Domain.Enums.FlightStatus.Cancelled)
+        // A cancelled flight no longer occupies its aircraft, so its schedule cannot clash
+        if (flight.Status != Domain.Enums.FlightStatus.Cancelled)
         {
             var conflict = await _unitOfWork.Flights.GetConflictingFlightAsync(
                 request.AircraftId,
@@ -52,7 +53,7 @@ public class UpdateFlightCommandHandler : IRequestHandler<UpdateFlightCommand, A
         flight.DepartureTimeUtc = request.DepartureTimeUtc;
         flight.ArrivalTimeUtc = request.ArrivalTimeUtc;
         flight.BasePrice = request.BasePrice;
-        flight.Status = request.Status;
+        // The status is intentionally left unchanged: only /status and /cancel may change it
         flight.UpdatedAt = DateTime.UtcNow;
 
         _unitOfWork.Flights.Update(flight);
