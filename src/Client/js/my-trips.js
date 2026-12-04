@@ -55,7 +55,9 @@ class MyTripsApp {
   async init() {
     initNavbar('#navbar-container');
     i18n.init();
-    window.addEventListener('languagechange', () => i18n.applyTranslations());
+    // setLanguage has already applied data-i18n; cards and the empty state are built in JS, so redraw them.
+    // An open modal keeps its language until it is reopened.
+    window.addEventListener('languagechange', () => this.refreshLanguageTexts());
 
     this.bindEvents();
 
@@ -68,11 +70,7 @@ class MyTripsApp {
       if (this.guestPromptBannerEl) {
         this.guestPromptBannerEl.classList.remove('hidden');
       }
-      this.showEmptyState(
-        'Səfərlərinizi görmək üçün daxil olun',
-        'Bütün aktiv və keçmiş biletlərinizə baxmaq üçün hesabınıza daxil olun və ya yuxarıdakı paneldən PNR kodu ilə axtarış edin.',
-        true
-      );
+      this.showEmptyState('trips.guestEmptyTitle', 'trips.guestEmptyDesc', true);
       return;
     }
 
@@ -148,8 +146,8 @@ class MyTripsApp {
       this.renderCurrentTab();
     } catch (err) {
       console.error('Error loading user bookings:', err);
-      toast.error(err.message || 'Səfərlərinizi yükləyərkən xəta baş verdi.');
-      this.showEmptyState('Məlumatlar yüklənmədi', 'Zəhmət olmasa internet bağlantınızı yoxlayın və səhifəni yeniləyin.');
+      toast.error(err.message || i18n.t('trips.loadErrorToast'));
+      this.showEmptyState('trips.loadErrorTitle', 'trips.loadErrorDesc');
     } finally {
       this.showSkeleton(false);
     }
@@ -221,18 +219,9 @@ class MyTripsApp {
 
     if (filtered.length === 0) {
       const descriptions = {
-        upcoming: {
-          title: 'Gələcək səfəriniz yoxdur',
-          desc: 'Yaxın vaxt üçün planlaşdırılmış aktiv uçuşunuz yoxdur. Yeni səfərlər axtarmağa başlaya bilərsiniz.'
-        },
-        past: {
-          title: 'Keçmiş səfər tapılmadı',
-          desc: 'SkyReserve ilə hələ başa çatmış uçuş tarixçəniz yoxdur.'
-        },
-        cancelled: {
-          title: 'Ləğv edilmiş səfər yoxdur',
-          desc: 'Sizin ləğv edilmiş heç bir rezervasiyanız yoxdur.'
-        }
+        upcoming: { title: 'trips.emptyUpcomingTitle', desc: 'trips.emptyUpcomingDesc' },
+        past: { title: 'trips.emptyPastTitle', desc: 'trips.emptyPastDesc' },
+        cancelled: { title: 'trips.emptyCancelledTitle', desc: 'trips.emptyCancelledDesc' }
       };
 
       const info = descriptions[this.currentTab] || descriptions.upcoming;
@@ -277,6 +266,43 @@ class MyTripsApp {
     return `<div style="${style} color: ${color};">${this.escapeHtml(text)}</div>`;
   }
 
+  /**
+   * Status pill class and text: cancelled, completed (departed) or confirmed.
+   */
+  getStatusView(trip, depDate) {
+    if (trip.status === 'Cancelled') {
+      return { statusClass: 'trip-status-cancelled', statusText: i18n.t('trips.statusCancelled') };
+    }
+    if (depDate && depDate <= new Date()) {
+      return { statusClass: 'trip-status-completed', statusText: i18n.t('trips.statusCompleted') };
+    }
+    return { statusClass: 'trip-status-confirmed', statusText: i18n.t('trips.statusConfirmed') };
+  }
+
+  classLabel(seatClass) {
+    return i18n.t(seatClass === 'Business' ? 'seatmap.classBusiness' : 'seatmap.classEconomy');
+  }
+
+  /**
+   * Backend stores the payment method as a code ("CreditCard"); unknown values are shown as they are.
+   */
+  paymentMethodLabel(method) {
+    return !method || method === 'CreditCard' ? i18n.t('confirm.paymentMethodCard') : method;
+  }
+
+  /**
+   * Redraws the JS-built empty state or trip cards in the current language.
+   */
+  refreshLanguageTexts() {
+    const emptyVisible = this.tripsEmptyEl && !this.tripsEmptyEl.classList.contains('hidden');
+    if (emptyVisible && this.lastEmptyState) {
+      const { titleKey, descKey, isAuthAction } = this.lastEmptyState;
+      this.showEmptyState(titleKey, descKey, isAuthAction);
+    } else if (this.allBookings.length > 0) {
+      this.renderCurrentTab();
+    }
+  }
+
   createTripCardElement(trip) {
     const card = document.createElement('div');
     card.className = 'trip-card';
@@ -292,27 +318,18 @@ class MyTripsApp {
     // Status Pill
     const isCancelled = trip.status === 'Cancelled';
     const isPast = depDate && depDate <= new Date() && !isCancelled;
-    let statusClass = 'trip-status-confirmed';
-    let statusText = 'Təsdiqləndi';
-
-    if (isCancelled) {
-      statusClass = 'trip-status-cancelled';
-      statusText = 'Ləğv edildi';
-    } else if (isPast) {
-      statusClass = 'trip-status-completed';
-      statusText = 'Tamamlandı';
-    }
+    const { statusClass, statusText } = this.getStatusView(trip, depDate);
 
     // Passengers summary
     const tickets = trip.tickets || [];
     const passengerCount = tickets.length;
     const passengerSummary = tickets
       .map((t) => `${this.escapeHtml(t.passengerFirstName)} ${(this.escapeHtml(t.passengerLastName) || '')[0]}.`)
-      .join(', ') || '1 sərnişin';
+      .join(', ') || this.escapeHtml(i18n.t('trips.onePassenger'));
 
     const seatsSummary = tickets
-      .map((t) => `${this.escapeHtml(t.seatNumber)} (${t.seatClass === 'Business' ? 'Biznes' : 'Ekonom'})`)
-      .join(', ') || 'Yer təyin edilməyib';
+      .map((t) => `${this.escapeHtml(t.seatNumber)} (${this.escapeHtml(this.classLabel(t.seatClass))})`)
+      .join(', ') || this.escapeHtml(i18n.t('trips.noSeats'));
 
     const totalAmountStr = Number(trip.totalAmount || 0).toFixed(2);
 
@@ -325,7 +342,7 @@ class MyTripsApp {
           <span class="airline-flight-pill">
             <span>✈️</span> ${this.escapeHtml(trip.airlineName || 'SkyReserve')} (${this.escapeHtml(trip.flightNumber || '---')})
           </span>
-          <span class="pnr-tag" data-pnr="${this.escapeHtml(trip.pnrCode)}" title="PNR kodunu kopyalamaq üçün klikləyin">
+          <span class="pnr-tag" data-pnr="${this.escapeHtml(trip.pnrCode)}" title="${this.escapeHtml(i18n.t('trips.copyPnrTitle'))}">
             <span>📋</span> ${this.escapeHtml(trip.pnrCode)}
           </span>
         </div>
@@ -363,37 +380,37 @@ class MyTripsApp {
 
       <div class="trip-card-footer">
         <div class="trip-passenger-info">
-          <span class="passenger-summary-text">${passengerCount} Sərnişin: ${passengerSummary}</span>
-          <span class="trip-seats-pill">Oturacaqlar: ${seatsSummary}</span>
+          <span class="passenger-summary-text">${i18n.tf('trips.passengersSummary', { count: passengerCount, names: passengerSummary })}</span>
+          <span class="trip-seats-pill">${i18n.tf('trips.seatsSummary', { seats: seatsSummary })}</span>
         </div>
 
         <div class="trip-price-actions">
           <span class="trip-price-total">${totalAmountStr} AZN</span>
           <div class="trip-action-buttons">
             <button type="button" class="btn btn-outline btn-sm btn-trip-details" data-booking-id="${trip.id}">
-              Detallara bax
+              ${this.escapeHtml(i18n.t('trips.btnDetails'))}
             </button>
-            <a href="confirmation.html?pnr=${encodeURIComponent(trip.pnrCode)}" class="btn btn-ghost btn-sm" title="Bileti aç və ya çap et">
-              🖨️ Bilet / Çap
+            <a href="confirmation.html?pnr=${encodeURIComponent(trip.pnrCode)}" class="btn btn-ghost btn-sm" title="${this.escapeHtml(i18n.t('trips.btnTicketTitle'))}">
+              ${this.escapeHtml(i18n.t('trips.btnTicket'))}
             </a>
             ${
               !isCancelled
-                ? `<button type="button" class="btn btn-outline btn-sm btn-trip-boarding-pass" data-booking-id="${trip.id}" title="Boarding Pass (PDF) Yüklə">
+                ? `<button type="button" class="btn btn-outline btn-sm btn-trip-boarding-pass" data-booking-id="${trip.id}" title="${this.escapeHtml(i18n.t('trips.btnBoardingPassTitle'))}">
                      🎫 Boarding Pass
                    </button>`
                 : ''
             }
             ${
               trip.flightId
-                ? `<a href="tracking.html?flightId=${trip.flightId}" class="btn btn-ghost btn-sm" title="Reysi canlı xəritədə izlə">
-                     🌍 Canlı İzlə
+                ? `<a href="tracking.html?flightId=${trip.flightId}" class="btn btn-ghost btn-sm" title="${this.escapeHtml(i18n.t('trips.btnTrackTitle'))}">
+                     ${this.escapeHtml(i18n.t('trips.btnTrack'))}
                    </a>`
                 : ''
             }
             ${
               canCancel
                 ? `<button type="button" class="btn btn-danger btn-sm btn-trip-cancel" data-booking-id="${trip.id}">
-                     Ləğv et
+                     ${this.escapeHtml(i18n.t('trips.btnCancel'))}
                    </button>`
                 : ''
             }
@@ -409,10 +426,10 @@ class MyTripsApp {
     navigator.clipboard
       .writeText(pnr)
       .then(() => {
-        toast.success(`PNR kodu panoya kopyalandı: ${pnr}`);
+        toast.success(i18n.tf('trips.copied', { pnr }));
       })
       .catch(() => {
-        toast.error(`Kodu əllə kopyalayın: ${pnr}`);
+        toast.error(i18n.tf('trips.copyFailed', { pnr }));
       });
   }
 
@@ -423,20 +440,20 @@ class MyTripsApp {
     const lastName = this.lookupLastnameInput.value.trim();
 
     if (!pnr) {
-      toast.warning('Zəhmət olmasa 6 simvollu PNR kodunu daxil edin.');
+      toast.warning(i18n.t('trips.lookupPnrRequired'));
       this.lookupPnrInput.focus();
       return;
     }
 
     if (!lastName) {
-      toast.warning('Zəhmət olmasa sərnişinin soyadını daxil edin.');
+      toast.warning(i18n.t('trips.lookupLastNameRequired'));
       this.lookupLastnameInput.focus();
       return;
     }
 
     if (this.btnAnonLookup) {
       this.btnAnonLookup.disabled = true;
-      this.btnAnonLookup.textContent = 'Axtarılır...';
+      this.btnAnonLookup.textContent = i18n.t('trips.lookupSearching');
     }
 
     try {
@@ -445,18 +462,18 @@ class MyTripsApp {
       );
 
       if (response && response.pnrCode) {
-        toast.success(`Rezervasiya tapıldı: ${response.pnrCode}`);
+        toast.success(i18n.tf('trips.lookupFound', { pnr: response.pnrCode }));
         this.openDetailsModal(response);
       } else {
-        toast.error('Qeyd olunan PNR kodu və ya soyad üzrə aktiv rezervasiya tapılmadı.');
+        toast.error(i18n.t('trips.lookupNotFound'));
       }
     } catch (err) {
       console.error('Anonymous PNR lookup error:', err);
-      toast.error(err.message || 'PNR və ya soyad uyğun gəlmir. Zəhmət olmasa təkrar yoxlayın.');
+      toast.error(err.message || i18n.t('trips.lookupMismatch'));
     } finally {
       if (this.btnAnonLookup) {
         this.btnAnonLookup.disabled = false;
-        this.btnAnonLookup.textContent = 'Bax';
+        this.btnAnonLookup.textContent = i18n.t('trips.btnLookup');
       }
     }
   }
@@ -470,7 +487,7 @@ class MyTripsApp {
     }
 
     if (!trip) {
-      toast.error('Rezervasiya məlumatları tapılmadı.');
+      toast.error(i18n.t('trips.bookingNotFound'));
       return;
     }
 
@@ -482,25 +499,13 @@ class MyTripsApp {
 
     const durationText = this.formatTripDuration(depDate, arrDate);
 
-    const isCancelled = trip.status === 'Cancelled';
-    const isPast = depDate && depDate <= new Date() && !isCancelled;
-    let statusClass = 'trip-status-confirmed';
-    let statusText = 'Təsdiqləndi';
-
-    if (isCancelled) {
-      statusClass = 'trip-status-cancelled';
-      statusText = 'Ləğv edildi';
-    } else if (isPast) {
-      statusClass = 'trip-status-completed';
-      statusText = 'Tamamlandı';
-    }
+    const { statusClass, statusText } = this.getStatusView(trip, depDate);
 
     const tickets = trip.tickets || [];
     const isConfirmed = trip.status === 'Confirmed';
     // The boarding pass endpoint requires a signed-in owner; an anonymous PNR lookup would get 401
     const canDownloadBoardingPass = isConfirmed && auth.isAuthenticated();
     const ticketsRowsHtml = tickets.map((t, idx) => {
-      const classAz = t.seatClass === 'Business' ? 'Biznes' : 'Ekonom';
       const priceStr = Number(t.price || 0).toFixed(2);
       return `
         <tr>
@@ -514,7 +519,7 @@ class MyTripsApp {
           </td>
           <td>${this.escapeHtml(t.passportNumber || '---')}</td>
           <td><span class="seat-pill">${this.escapeHtml(t.seatNumber)}</span></td>
-          <td>${classAz}</td>
+          <td>${this.escapeHtml(this.classLabel(t.seatClass))}</td>
           <td style="font-family: var(--font-mono, monospace); font-size: var(--text-xs); color: var(--color-text-muted);">
             ${this.escapeHtml(t.ticketNumber || `${trip.pnrCode}-${idx + 1}`)}
           </td>
@@ -522,7 +527,7 @@ class MyTripsApp {
           ${
             canDownloadBoardingPass
               ? `<td style="text-align: center;">
-                   <button type="button" class="btn btn-ghost btn-sm btn-ticket-boarding-pass" data-booking-id="${trip.id}" data-ticket-id="${t.ticketId}" title="Sərnişin üçün Boarding Pass yüklə">
+                   <button type="button" class="btn btn-ghost btn-sm btn-ticket-boarding-pass" data-booking-id="${trip.id}" data-ticket-id="${t.ticketId}" title="${this.escapeHtml(i18n.t('trips.ticketBpTitle'))}">
                      🎫 PDF
                    </button>
                  </td>`
@@ -541,14 +546,14 @@ class MyTripsApp {
             <div style="display: flex; gap: var(--space-2); align-items: center;">
               ${
                 trip.flightId
-                  ? `<a href="tracking.html?flightId=${trip.flightId}" class="btn btn-outline btn-sm" title="Reysi canlı xəritədə izlə">
-                       🌍 Canlı İzlə
+                  ? `<a href="tracking.html?flightId=${trip.flightId}" class="btn btn-outline btn-sm" title="${this.escapeHtml(i18n.t('trips.btnTrackTitle'))}">
+                       ${this.escapeHtml(i18n.t('trips.btnTrack'))}
                      </a>`
                   : ''
               }
               ${
                 canDownloadBoardingPass
-                  ? `<button type="button" class="btn btn-outline btn-sm btn-modal-all-boarding-pass" data-booking-id="${trip.id}" title="Bütün sərnişinlərin Boarding Pass-ı">
+                  ? `<button type="button" class="btn btn-outline btn-sm btn-modal-all-boarding-pass" data-booking-id="${trip.id}" title="${this.escapeHtml(i18n.t('trips.allBpTitle'))}">
                        🎫 Boarding Pass (PDF)
                      </button>`
                   : ''
@@ -606,20 +611,20 @@ class MyTripsApp {
 
         <!-- Passengers & Tickets Table -->
         <div class="modal-section-title">
-          <span>👥</span> Sərnişinlər və Təyin Olunmuş Yerlər
+          <span>👥</span> ${this.escapeHtml(i18n.t('trips.modalPassengersTitle'))}
         </div>
         <div style="overflow-x: auto;">
           <table class="modal-tickets-table">
             <thead>
               <tr>
                 <th>#</th>
-                <th>Sərnişin</th>
-                <th>Sənəd (Pasport)</th>
-                <th>Yer</th>
-                <th>Sinif</th>
-                <th>Bilet No</th>
-                <th style="text-align: right;">Qiymət</th>
-                ${canDownloadBoardingPass ? '<th style="text-align: center;">Boarding Pass</th>' : ''}
+                <th>${this.escapeHtml(i18n.t('trips.colPassenger'))}</th>
+                <th>${this.escapeHtml(i18n.t('trips.colDocument'))}</th>
+                <th>${this.escapeHtml(i18n.t('trips.colSeat'))}</th>
+                <th>${this.escapeHtml(i18n.t('trips.colClass'))}</th>
+                <th>${this.escapeHtml(i18n.t('trips.colTicket'))}</th>
+                <th style="text-align: right;">${this.escapeHtml(i18n.t('trips.colPrice'))}</th>
+                ${canDownloadBoardingPass ? `<th style="text-align: center;">${this.escapeHtml(i18n.t('confirm.colBoardingPass'))}</th>` : ''}
               </tr>
             </thead>
             <tbody>
@@ -630,29 +635,29 @@ class MyTripsApp {
 
         <!-- Metadata & Payment Box -->
         <div class="modal-section-title">
-          <span>💳</span> Ödəniş və Əlaqə Xülasəsi
+          <span>💳</span> ${this.escapeHtml(i18n.t('trips.modalPaymentTitle'))}
         </div>
         <div class="modal-meta-grid">
           <div class="meta-item">
-            <span class="meta-label">Ödəniş üsulu:</span>
-            <span class="meta-value">${this.escapeHtml(trip.payment?.paymentMethod || 'Bank Kartı')}</span>
+            <span class="meta-label">${this.escapeHtml(i18n.t('trips.paymentMethodLabel'))}</span>
+            <span class="meta-value">${this.escapeHtml(this.paymentMethodLabel(trip.payment?.paymentMethod))}</span>
           </div>
           <div class="meta-item">
-            <span class="meta-label">Tranzaksiya kodu:</span>
+            <span class="meta-label">${this.escapeHtml(i18n.t('trips.transactionLabel'))}</span>
             <span class="meta-value" style="font-family: var(--font-mono, monospace); font-size: var(--text-xs);">
               ${this.escapeHtml(trip.payment?.transactionReference || `TXN-${trip.pnrCode}`)}
             </span>
           </div>
           <div class="meta-item">
-            <span class="meta-label">Əlaqə E-poçtu:</span>
+            <span class="meta-label">${this.escapeHtml(i18n.t('trips.contactEmailLabel'))}</span>
             <span class="meta-value">${this.escapeHtml(trip.contactEmail || '---')}</span>
           </div>
           <div class="meta-item">
-            <span class="meta-label">Əlaqə Telefonu:</span>
+            <span class="meta-label">${this.escapeHtml(i18n.t('trips.contactPhoneLabel'))}</span>
             <span class="meta-value">${this.escapeHtml(trip.contactPhone || '---')}</span>
           </div>
           <div class="meta-item" style="grid-column: span 2; border-top: 1px dashed var(--color-border); padding-top: var(--space-2); margin-top: 2px; display: flex; flex-direction: row; justify-content: space-between; align-items: center;">
-            <span style="font-weight: var(--font-weight-bold); font-size: var(--text-base); color: var(--color-navy);">Yekun Məbləğ:</span>
+            <span style="font-weight: var(--font-weight-bold); font-size: var(--text-base); color: var(--color-navy);">${this.escapeHtml(i18n.t('trips.totalLabel'))}</span>
             <span style="font-size: var(--text-xl); font-weight: var(--font-weight-extrabold); color: var(--color-primary);">
               ${Number(trip.totalAmount || 0).toFixed(2)} AZN
             </span>
@@ -662,10 +667,10 @@ class MyTripsApp {
     `;
 
     const modal = new Modal({
-      title: `Rezervasiya Detalları — PNR: ${trip.pnrCode}`,
+      title: i18n.tf('trips.detailsTitle', { pnr: trip.pnrCode }),
       body: modalBody,
-      confirmText: '🖨️ Bileti Çap et / PDF',
-      cancelText: 'Bağla',
+      confirmText: i18n.t('trips.detailsPrint'),
+      cancelText: i18n.t('common.close'),
       onConfirm: () => {
         window.location.href = `confirmation.html?pnr=${encodeURIComponent(trip.pnrCode)}`;
       }
@@ -698,7 +703,7 @@ class MyTripsApp {
     const cancelBtn = this.tripsListEl ? this.tripsListEl.querySelector(`.btn-trip-cancel[data-booking-id="${bookingId}"]`) : null;
     if (cancelBtn) {
       cancelBtn.disabled = true;
-      cancelBtn.textContent = 'Hesablanır...';
+      cancelBtn.textContent = i18n.t('trips.calculating');
     }
 
     try {
@@ -706,23 +711,23 @@ class MyTripsApp {
       const preview = await http.get(API_CONFIG.ENDPOINTS.CANCEL_PREVIEW(bookingId));
 
       if (!preview) {
-        toast.error('Ləğvetmə şərtlərini hesablamaq mümkün olmadı.');
+        toast.error(i18n.t('trips.previewFailed'));
         return;
       }
 
       if (!preview.canCancel) {
         const modal = new Modal({
-          title: `Ləğvetmə Mümkün Deyil — PNR: ${preview.pnrCode}`,
+          title: i18n.tf('trips.cannotCancelTitle', { pnr: preview.pnrCode }),
           body: `
             <div class="alert alert-danger" style="margin-bottom: var(--space-4);">
               <span class="alert-icon">⚠️</span>
               <div class="alert-content">
-                <div class="alert-title">Rezervasiya ləğv edilə bilməz</div>
-                <div class="alert-message">${this.escapeHtml(preview.reason || 'Aviaşirkətin qaydalarına əsasən bu uçuş üçün biletin ləğvi artıq mümkün deyil.')}</div>
+                <div class="alert-title">${this.escapeHtml(i18n.t('trips.cannotCancelHeading'))}</div>
+                <div class="alert-message">${this.escapeHtml(preview.reason || i18n.t('trips.cannotCancelDefault'))}</div>
               </div>
             </div>
           `,
-          confirmText: 'Aydındır',
+          confirmText: i18n.t('trips.understood'),
           showCancel: false
         });
         modal.open();
@@ -735,56 +740,56 @@ class MyTripsApp {
           <div class="alert alert-warning" style="margin-bottom: var(--space-4);">
             <span class="alert-icon">⚠️</span>
             <div class="alert-content">
-              <div class="alert-title">Diqqət: Bu əməliyyat geri qaytarılmır!</div>
+              <div class="alert-title">${this.escapeHtml(i18n.t('trips.cancelWarnTitle'))}</div>
               <div class="alert-message">
-                Rezervasiyanı ləğv etdikdə təyin olunmuş bütün oturacaqlar dərhal azad ediləcək və biletləriniz ləğv olunacaq.
+                ${this.escapeHtml(i18n.t('trips.cancelWarnDesc'))}
               </div>
             </div>
           </div>
 
           <div class="cancel-preview-box">
             <div class="cancel-calc-row">
-              <span>İlkin Ödəniş Məbləği:</span>
+              <span>${this.escapeHtml(i18n.t('trips.originalAmount'))}</span>
               <strong>${Number(preview.totalAmount || 0).toFixed(2)} AZN</strong>
             </div>
             <div class="cancel-calc-row">
-              <span>Cərimə / Rüsum (${100 - Number(preview.refundPercentage || 0)}%):</span>
+              <span>${this.escapeHtml(i18n.tf('trips.penalty', { percent: 100 - Number(preview.refundPercentage || 0) }))}</span>
               <span style="color: var(--color-danger); font-weight: 600;">-${Number(preview.penaltyAmount || 0).toFixed(2)} AZN</span>
             </div>
             <div class="cancel-calc-row">
-              <span>Qaytarılma Faizi:</span>
+              <span>${this.escapeHtml(i18n.t('trips.refundPercent'))}</span>
               <span class="badge badge-subtle">${preview.refundPercentage}%</span>
             </div>
             <div class="cancel-calc-row total-refund">
-              <span>Sizə Qaytarılacaq Məbləğ:</span>
+              <span>${this.escapeHtml(i18n.t('trips.refundAmount'))}</span>
               <span>${Number(preview.refundAmount || 0).toFixed(2)} AZN</span>
             </div>
           </div>
 
           <div style="font-size: var(--text-xs); color: var(--color-text-muted); line-height: 1.5;">
-            <strong>Aviaşirkətin qaydası:</strong> ${this.escapeHtml(preview.reason)}
+            <strong>${this.escapeHtml(i18n.t('trips.airlineRule'))}</strong> ${this.escapeHtml(preview.reason)}
             <br>
-            Məbləğ ödəniş etdiyiniz bank kartına 3-5 iş günü ərzində qaytarılacaqdır.
+            ${this.escapeHtml(i18n.t('trips.refundTiming'))}
           </div>
         </div>
       `;
 
       const modal = new Modal({
-        title: `Rezervasiyanı ləğv etmək istəyirsiniz? (PNR: ${preview.pnrCode})`,
+        title: i18n.tf('trips.cancelConfirmTitle', { pnr: preview.pnrCode }),
         body: modalBody,
-        confirmText: 'Bəli, Rezervasiyanı Ləğv Et',
-        cancelText: 'İmtina',
+        confirmText: i18n.t('trips.cancelConfirmBtn'),
+        cancelText: i18n.t('trips.cancelDismiss'),
         onConfirm: async () => {
           try {
             await http.post(API_CONFIG.ENDPOINTS.CANCEL_BOOKING(bookingId));
-            toast.success(`Rezervasiya uğurla ləğv edildi. Qaytarılacaq məbləğ: ${Number(preview.refundAmount || 0).toFixed(2)} AZN`);
+            toast.success(i18n.tf('trips.cancelSuccess', { amount: Number(preview.refundAmount || 0).toFixed(2) }));
             
             // Reload all bookings and switch to cancelled tab
             await this.loadAllBookings();
             this.switchTab('cancelled');
           } catch (cancelErr) {
             console.error('Cancellation failed:', cancelErr);
-            toast.error(cancelErr.message || 'Ləğv edilərkən xəta baş verdi.');
+            toast.error(cancelErr.message || i18n.t('trips.cancelError'));
           }
         }
       });
@@ -800,11 +805,11 @@ class MyTripsApp {
       }
     } catch (err) {
       console.error('Failed to get cancel preview:', err);
-      toast.error(err.message || 'Ləğvetmə önbaxışı alına bilmədi.');
+      toast.error(err.message || i18n.t('trips.previewError'));
     } finally {
       if (cancelBtn) {
         cancelBtn.disabled = false;
-        cancelBtn.textContent = 'Ləğv et';
+        cancelBtn.textContent = i18n.t('trips.btnCancel');
       }
     }
   }
@@ -821,16 +826,22 @@ class MyTripsApp {
     }
   }
 
-  showEmptyState(title, desc, isAuthAction = false) {
+  /**
+   * @param {string} titleKey i18n key
+   * @param {string} descKey i18n key
+   * @param {boolean} [isAuthAction] the button leads to sign-in instead of a flight search
+   */
+  showEmptyState(titleKey, descKey, isAuthAction = false) {
+    this.lastEmptyState = { titleKey, descKey, isAuthAction };
     if (this.tripsEmptyEl) {
-      if (this.emptyTitleEl) this.emptyTitleEl.textContent = title;
-      if (this.emptyDescEl) this.emptyDescEl.textContent = desc;
+      if (this.emptyTitleEl) this.emptyTitleEl.textContent = i18n.t(titleKey);
+      if (this.emptyDescEl) this.emptyDescEl.textContent = i18n.t(descKey);
       if (this.emptyActionBtn) {
         if (isAuthAction) {
-          this.emptyActionBtn.textContent = 'Daxil olun';
+          this.emptyActionBtn.textContent = i18n.t('trips.guestLogin');
           this.emptyActionBtn.href = `login.html?returnUrl=${encodeURIComponent(window.location.pathname)}`;
         } else {
-          this.emptyActionBtn.textContent = 'Uçuş Axtarışına Başla';
+          this.emptyActionBtn.textContent = i18n.t('trips.emptySearchBtn');
           this.emptyActionBtn.href = 'index.html';
         }
       }
@@ -856,9 +867,9 @@ class MyTripsApp {
     const originalContent = buttonEl ? buttonEl.innerHTML : '';
     if (buttonEl) {
       buttonEl.disabled = true;
-      buttonEl.innerHTML = '<span>⏳ Yüklənir...</span>';
+      buttonEl.innerHTML = `<span>⏳ ${this.escapeHtml(i18n.t('common.loading'))}</span>`;
     }
-    toast.info('Boarding Pass hazırlanır və yüklənir...', 'PDF İxrac');
+    toast.info(i18n.t('confirm.bpPreparing'), i18n.t('confirm.bpExportTitle'));
 
     try {
       const url = API_CONFIG.ENDPOINTS.BOARDING_PASS(bookingId, ticketId);
@@ -866,10 +877,10 @@ class MyTripsApp {
         ? `boarding-pass-${bookingId}-ticket-${ticketId}.pdf`
         : `boarding-pass-${bookingId}.pdf`;
       await downloadFile(url, fileName);
-      toast.success('Boarding Pass uğurla yükləndi!');
+      toast.success(i18n.t('confirm.bpSuccess'));
     } catch (err) {
       console.error('Boarding pass download failed:', err);
-      toast.error(err.message || 'Boarding Pass yüklənərkən xəta baş verdi.');
+      toast.error(err.message || i18n.t('confirm.bpError'));
     } finally {
       if (buttonEl) {
         buttonEl.disabled = false;
