@@ -401,8 +401,9 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, ApiRespon
                         SeatId = seat.Id,
                         Passenger = passenger,
                         Price = seatPrices[seat.Id],
-                        BaggageOption = !string.IsNullOrWhiteSpace(p.BaggageOption) ? p.BaggageOption.Trim() : "Standard",
-                        MealOption = !string.IsNullOrWhiteSpace(p.MealOption) ? p.MealOption.Trim() : "Standard",
+                        // Canonical form ("heavy20" -> "Heavy20"); the validator has already rejected unknown options
+                        BaggageOption = AncillaryPricing.NormalizeBaggageOption(p.BaggageOption) ?? AncillaryPricing.StandardOption,
+                        MealOption = AncillaryPricing.NormalizeMealOption(p.MealOption) ?? AncillaryPricing.StandardOption,
                         IsCancelled = false
                     };
 

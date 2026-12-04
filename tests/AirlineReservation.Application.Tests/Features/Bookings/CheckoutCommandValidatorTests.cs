@@ -529,4 +529,34 @@ public class CheckoutCommandValidatorTests
 
         Assert.True(result.IsValid, string.Join(", ", result.Errors.Select(e => e.ErrorMessage)));
     }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("", "  ")]
+    [InlineData("Standard", "Standard")]
+    [InlineData("Heavy20", "Breakfast")]
+    [InlineData("heavy32", "vegetarian")] // case-insensitive; the handler stores the canonical form
+    [InlineData(" Heavy20 ", "HALAL")]
+    public void Validate_KnownBaggageAndMealOptions_ShouldPass(string? baggage, string? meal)
+    {
+        var command = CreateValidCommand();
+        command.Passengers[0].BaggageOption = baggage;
+        command.Passengers[0].MealOption = meal;
+
+        Assert.True(_validator.Validate(command).IsValid);
+    }
+
+    [Fact]
+    public void Validate_UnknownOrOverlongAncillaryOptions_FailWithThePassengerField()
+    {
+        var command = CreateValidCommand();
+        command.Passengers[0].BaggageOption = "Heavy99";
+        command.Passengers[0].MealOption = "Lobster" + new string('x', 40); // longer than the 30-character column
+
+        var result = _validator.Validate(command);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, e => e.PropertyName == "Passengers[0].BaggageOption");
+        Assert.Contains(result.Errors, e => e.PropertyName == "Passengers[0].MealOption");
+    }
 }
