@@ -2,8 +2,8 @@
  * SkyReserve - Toast Notification Styles
  */
 
-/* Top-centre and compact: away from the right-hand footer column (newsletter form)
-   and the bottom-right assistant button. toast.js keeps at most 3 on screen. */
+/* Top-centre and compact: away from the bottom-right assistant button.
+   toast.js keeps at most 3 on screen. */
 #toast-container {
   position: fixed;
   top: 76px;

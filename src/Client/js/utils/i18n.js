@@ -546,8 +546,6 @@ export const translations = {
     // Footer
     'footer.tagline': 'Aviasiya Rezervasiya Platforması',
     'footer.homeAria': 'SkyReserve Ana Səhifə',
-    'footer.emailAria': 'E-poçt ünvanı',
-    'footer.desc': 'Web Speech API ilə səsli axtarış imkanı olan aviabilet rezervasiya platforması (tədris layihəsi).',
     'footer.quickLinks': 'Sürətli Keçidlər',
     'footer.linkHome': 'Əsas Səhifə',
     'footer.linkFlights': 'Uçuşlar',
@@ -559,17 +557,6 @@ export const translations = {
     'footer.payment': 'Ödəniş və qiymət',
     'footer.refund': 'Ləğv və qaytarma',
     'footer.terms': 'İstifadəçi Şərtləri',
-    'footer.newsletter': 'Xəbər Bülleteni',
-    'footer.newsletterDesc': 'Demo forma: e-poçt ünvanınız heç yerə göndərilmir və saxlanılmır.',
-    'footer.newsletterPlaceholder': 'E-poçt ünvanınızı daxil edin',
-    'footer.btnSubscribe': 'Abunə ol',
-    'footer.newsletterDemo': 'Bu demo formadır: abunəlik qeydə alınmadı, e-poçt ünvanınız saxlanılmadı.',
-    'footer.invalidEmail': 'Zəhmət olmasa etibarlı e-poçt ünvanı daxil edin.',
-    'footer.copyright': '© 2026 SkyReserve. Bütün hüquqlar qorunur.',
-    'footer.demoBadge': 'Code Academy final layihəsi (demo)',
-    'footer.apiDocs': 'API Sənədləri (Scalar)',
-    'footer.github': 'GitHub Repozitoriyası',
-    'footer.subtitle': 'Web Speech API & Təmiz Arxitektura',
 
     // Info Pages (FAQ, Terms, Contact)
     'faqPage.badge': 'Kömək mərkəzi',
@@ -1481,8 +1468,6 @@ export const translations = {
     // Footer
     'footer.tagline': 'Aviation Platform',
     'footer.homeAria': 'SkyReserve Home Page',
-    'footer.emailAria': 'Email address',
-    'footer.desc': 'An airline reservation platform with voice search powered by the Web Speech API (educational project).',
     'footer.quickLinks': 'Quick Links',
     'footer.linkHome': 'Home',
     'footer.linkFlights': 'Flights',
@@ -1494,17 +1479,6 @@ export const translations = {
     'footer.payment': 'Payment and prices',
     'footer.refund': 'Cancellation and refunds',
     'footer.terms': 'Terms of Service',
-    'footer.newsletter': 'Our Newsletter',
-    'footer.newsletterDesc': 'Demo form: your email address is not sent or stored anywhere.',
-    'footer.newsletterPlaceholder': 'Enter Your Email Here',
-    'footer.btnSubscribe': 'Subscribe',
-    'footer.newsletterDemo': 'This is a demo form: no subscription was made and your email was not saved.',
-    'footer.invalidEmail': 'Please enter a valid email address.',
-    'footer.copyright': '© 2026 SkyReserve. All rights reserved.',
-    'footer.demoBadge': 'Code Academy final project (demo)',
-    'footer.apiDocs': 'API Docs (Scalar)',
-    'footer.github': 'GitHub Repository',
-    'footer.subtitle': 'Web Speech API & Clean Architecture',
 
     // Info Pages (FAQ, Terms, Contact)
     'faqPage.badge': 'Help center',

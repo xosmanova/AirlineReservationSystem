@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="css/components.css?v=0.2">
   <link rel="stylesheet" href="css/navbar.css?v=0.7">
   <link rel="stylesheet" href="css/toast.css?v=0.5">
-  <link rel="stylesheet" href="css/landing.css?v=0.11">
+  <link rel="stylesheet" href="css/landing.css?v=0.12">
   <link rel="stylesheet" href="css/info-pages.css?v=0.1">
   <script>
     (function() {
@@ -98,6 +98,7 @@
   <footer class="site-footer">
     <div class="container">
       <div class="footer-grid">
+        <!-- Col 1: Brand -->
         <div class="footer-col footer-col-brand">
           <a href="index.html" class="footer-brand-logo" aria-label="SkyReserve Ana Səhifə" data-i18n-aria="footer.homeAria">
             <span class="footer-logo-icon" aria-hidden="true">✈️</span>
@@ -106,22 +107,22 @@
               <span class="footer-logo-tagline" data-i18n="footer.tagline">Aviasiya Rezervasiya Platforması</span>
             </div>
           </a>
-          <p class="footer-brand-desc" data-i18n="footer.desc">
-            Web Speech API ilə səsli axtarış imkanı olan aviabilet rezervasiya platforması (tədris layihəsi).
-          </p>
         </div>
 
+        <!-- Col 2: Quick Links -->
         <div class="footer-col">
           <h4 class="footer-heading" data-i18n="footer.quickLinks">Sürətli Keçidlər</h4>
           <ul class="footer-nav-list">
             <li><a href="index.html" class="footer-nav-link" data-i18n="footer.linkHome">Əsas Səhifə</a></li>
             <li><a href="flights.html" class="footer-nav-link" data-i18n="footer.linkFlights">Uçuşlar</a></li>
+            <li><a href="tracking.html" class="footer-nav-link" data-i18n="nav.tracking">Canlı İzləmə</a></li>
             <li><a href="index.html#popular" class="footer-nav-link" data-i18n="footer.linkPopular">Populyar İstiqamətlər</a></li>
             <li><a href="my-trips.html" class="footer-nav-link" data-i18n="footer.linkMyTrips">Biletlərim</a></li>
             <li><a href="contact.html" class="footer-nav-link" data-i18n="footer.linkContact">Bizimlə Əlaqə</a></li>
           </ul>
         </div>
 
+        <!-- Col 3: Help Center (FAQ categories) -->
         <div class="footer-col">
           <h4 class="footer-heading" data-i18n="footer.helpCenter">Dəstək Mərkəzi</h4>
           <ul class="footer-nav-list">
@@ -132,25 +133,10 @@
             <li><a href="terms.html" class="footer-nav-link" data-i18n="footer.terms">İstifadəçi Şərtləri</a></li>
           </ul>
         </div>
-
-        <div class="footer-col footer-col-newsletter">
-          <h4 class="footer-heading" data-i18n="footer.newsletter">Xəbər Bülleteni</h4>
-          <p class="footer-newsletter-text" data-i18n="footer.newsletterDesc">
-            Demo forma: e-poçt ünvanınız heç yerə göndərilmir və saxlanılmır.
-          </p>
-          <form class="footer-newsletter-pill" id="footer-newsletter-form" novalidate>
-            <input type="email" class="newsletter-input" id="newsletter-email" placeholder="E-poçt ünvanınızı daxil edin" data-i18n-placeholder="footer.newsletterPlaceholder" aria-label="E-poçt ünvanı" data-i18n-aria="footer.emailAria" required />
-            <button type="submit" class="newsletter-submit-btn" aria-label="Abunə ol" title="Abunə ol" data-i18n-aria="footer.btnSubscribe" data-i18n-title="footer.btnSubscribe">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
-            </button>
-          </form>
-          <div class="newsletter-feedback" id="newsletter-feedback" aria-live="polite"></div>
-        </div>
       </div>
 
       <div class="footer-bottom-bar">
-        <p class="footer-copy-text" data-i18n="footer.copyright">&copy; 2026 SkyReserve. Bütün hüquqlar qorunur. Code Academy Final Layihəsi.</p>
-        <p class="footer-tech-text" data-i18n="footer.subtitle">Web Speech API &amp; Təmiz Arxitektura</p>
+        <p class="footer-copy-text">&copy; 2026 SkyReserve</p>
       </div>
     </div>
   </footer>
@@ -161,20 +147,9 @@
   <script type="module">
     import { i18n } from './js/utils/i18n.js';
     import { initNavbar } from './js/components/navbar.js';
-    import { toast } from './js/components/toast.js';
 
     initNavbar('#navbar-container');
     i18n.init();
-
-    // Newsletter submit
-    const nForm = document.getElementById('footer-newsletter-form');
-    if (nForm) {
-      nForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        toast.info(i18n.t('footer.newsletterDemo'), 'SkyReserve');
-        nForm.reset();
-      });
-    }
   </script>
 </body>
 </html>

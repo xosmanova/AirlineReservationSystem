@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="css/toast.css?v=0.5">
   <link rel="stylesheet" href="css/autocomplete.css?v=0.2">
   <link rel="stylesheet" href="css/voice.css?v=0.2">
-  <link rel="stylesheet" href="css/landing.css?v=0.11">
+  <link rel="stylesheet" href="css/landing.css?v=0.12">
   <script>
     (function() {
       try {
@@ -489,7 +489,7 @@
   <footer class="site-footer">
     <div class="container">
       <div class="footer-grid">
-        <!-- Col 1: Brand & Socials -->
+        <!-- Col 1: Brand -->
         <div class="footer-col footer-col-brand">
           <a href="index.html" class="footer-brand-logo" aria-label="SkyReserve Ana Səhifə" data-i18n-aria="footer.homeAria">
             <span class="footer-logo-icon" aria-hidden="true">✈️</span>
@@ -498,9 +498,6 @@
               <span class="footer-logo-tagline" data-i18n="footer.tagline">Aviasiya Rezervasiya Platforması</span>
             </div>
           </a>
-          <p class="footer-brand-desc" data-i18n="footer.desc">
-            Web Speech API ilə səsli axtarış imkanı olan aviabilet rezervasiya platforması (tədris layihəsi).
-          </p>
         </div>
 
         <!-- Col 2: Quick Links -->
@@ -516,7 +513,7 @@
           </ul>
         </div>
 
-        <!-- Col 3: Help Center -->
+        <!-- Col 3: Help Center (FAQ categories) -->
         <div class="footer-col">
           <h4 class="footer-heading" data-i18n="footer.helpCenter">Dəstək Mərkəzi</h4>
           <ul class="footer-nav-list">
@@ -527,54 +524,10 @@
             <li><a href="terms.html" class="footer-nav-link" data-i18n="footer.terms">İstifadəçi Şərtləri</a></li>
           </ul>
         </div>
-
-        <!-- Col 4: Our Newsletter -->
-        <div class="footer-col footer-col-newsletter">
-          <h4 class="footer-heading" data-i18n="footer.newsletter">Xəbər Bülleteni</h4>
-          <p class="footer-newsletter-text" data-i18n="footer.newsletterDesc">
-            Demo forma: e-poçt ünvanınız heç yerə göndərilmir və saxlanılmır.
-          </p>
-          <form class="footer-newsletter-pill" id="footer-newsletter-form" novalidate>
-            <input 
-              type="email" 
-              class="newsletter-input" 
-              id="newsletter-email" 
-              placeholder="E-poçt ünvanınızı daxil edin" 
-              data-i18n-placeholder="footer.newsletterPlaceholder" 
-              aria-label="E-poçt ünvanı"
-              data-i18n-aria="footer.emailAria"
-              required 
-            />
-            <button 
-              type="submit" 
-              class="newsletter-submit-btn" 
-              aria-label="Abunə ol" 
-              data-i18n-aria="footer.btnSubscribe" 
-              title="Abunə ol"
-              data-i18n-title="footer.btnSubscribe"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
-              </svg>
-            </button>
-          </form>
-          <div class="newsletter-feedback" id="newsletter-feedback" aria-live="polite"></div>
-        </div>
       </div>
 
-      <!-- Bottom Bar -->
       <div class="footer-bottom-bar">
-        <div class="footer-bottom-left">
-          <p class="footer-copy-text">
-            &copy; 2026 SkyReserve. <span class="footer-demo-tag" data-i18n="footer.demoBadge">Code Academy final layihəsi (demo)</span>
-          </p>
-          <div class="footer-links-dev">
-            <a href="http://localhost:5000/scalar/v1" id="footer-scalar-link" target="_blank" rel="noopener noreferrer" class="footer-dev-link" data-i18n="footer.apiDocs">API Sənədləri (Scalar)</a>
-            <span class="footer-sep" aria-hidden="true">•</span>
-            <a href="https://github.com/xosmanova/AirlineReservationSystem" target="_blank" rel="noopener noreferrer" class="footer-dev-link" data-i18n="footer.github">GitHub Repozitoriyası</a>
-          </div>
-        </div>
-        <p class="footer-tech-text" data-i18n="footer.subtitle">Web Speech API &amp; Təmiz Arxitektura</p>
+        <p class="footer-copy-text">&copy; 2026 SkyReserve</p>
       </div>
     </div>
   </footer>
@@ -904,40 +857,6 @@
 
     loadPopularRoutePrices();
     window.addEventListener('languagechange', renderPopularRoutePrices);
-
-    // Newsletter Subscription Handler
-    const newsletterForm = document.getElementById('footer-newsletter-form');
-    const newsletterEmail = document.getElementById('newsletter-email');
-    const newsletterFeedback = document.getElementById('newsletter-feedback');
-
-    if (newsletterForm && newsletterEmail) {
-      newsletterForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const email = newsletterEmail.value.trim();
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-        if (!email || !emailRegex.test(email)) {
-          if (newsletterFeedback) {
-            newsletterFeedback.textContent = i18n.t('footer.invalidEmail');
-            newsletterFeedback.className = 'newsletter-feedback is-error';
-          }
-          toast.warning(i18n.t('footer.invalidEmail'), 'Newsletter');
-          newsletterEmail.focus();
-          return;
-        }
-
-        // Demo form: nothing is sent or saved, so say so
-        newsletterEmail.value = '';
-        if (newsletterFeedback) {
-          newsletterFeedback.textContent = i18n.t('footer.newsletterDemo');
-          newsletterFeedback.className = 'newsletter-feedback';
-          setTimeout(() => {
-            if (newsletterFeedback) newsletterFeedback.textContent = '';
-          }, 5000);
-        }
-        toast.info(i18n.t('footer.newsletterDemo'), 'SkyReserve');
-      });
-    }
 
     // Reviews & Testimonials Manager
     const reviewsContainer = document.getElementById('reviews-cards-container');
