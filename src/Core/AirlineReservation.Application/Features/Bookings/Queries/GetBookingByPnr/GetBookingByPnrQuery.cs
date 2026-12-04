@@ -7,4 +7,4 @@ namespace AirlineReservation.Application.Features.Bookings.Queries.GetBookingByP
 /// <summary>
 /// Anonymous query to retrieve confirmed booking details using a 6-character PNR and passenger's last name.
 /// </summary>
-public record GetBookingByPnrQuery(string PnrCode, string LastName) : IRequest<ApiResponse<BookingDetailsDto>>;
+public record GetBookingByPnrQuery(string PnrCode, string LastName) : IRequest<ApiResponse<PublicBookingDetailsDto>>;

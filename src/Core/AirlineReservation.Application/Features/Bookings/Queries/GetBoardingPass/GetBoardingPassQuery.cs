@@ -6,6 +6,6 @@ namespace AirlineReservation.Application.Features.Bookings.Queries.GetBoardingPa
 
 public record GetBoardingPassQuery(
     int BookingId,
-    int? TicketId = null,
-    Guid? UserId = null,
+    int? TicketId,
+    Guid UserId,
     bool IsAdmin = false) : IRequest<ApiResponse<BoardingPassPdfDto>>;

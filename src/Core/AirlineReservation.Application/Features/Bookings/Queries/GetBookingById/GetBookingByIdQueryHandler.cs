@@ -1,4 +1,4 @@
-using AirlineReservation.Application.Common.Exceptions;
+using AirlineReservation.Application.Common.Helpers;
 using AirlineReservation.Application.Common.Models;
 using AirlineReservation.Application.Contracts.Persistence;
 using AirlineReservation.Application.DTOs.Booking;
@@ -24,21 +24,12 @@ public class GetBookingByIdQueryHandler : IRequestHandler<GetBookingByIdQuery, A
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var booking = await _unitOfWork.Bookings.GetByIdWithDetailsAsync(
+        // Owner or admin only; someone else's booking is reported as not found
+        var booking = BookingAccessGuard.EnsureCanAccess(
+            await _unitOfWork.Bookings.GetByIdWithDetailsAsync(request.BookingId, trackChanges: false, cancellationToken),
             request.BookingId,
-            trackChanges: false,
-            cancellationToken);
-
-        if (booking == null)
-        {
-            throw new NotFoundException($"Booking with ID {request.BookingId} was not found.");
-        }
-
-        // Ownership verification: non-admin users can only view their own bookings
-        if (!request.IsAdmin && request.UserId.HasValue && booking.UserId != request.UserId.Value)
-        {
-            throw new ForbiddenException("You do not have permission to view this booking.");
-        }
+            request.UserId,
+            request.IsAdmin);
 
         var dto = booking.ToDetailsDto();
         return ApiResponse<BookingDetailsDto>.SuccessResult(dto, "Booking details retrieved successfully.");

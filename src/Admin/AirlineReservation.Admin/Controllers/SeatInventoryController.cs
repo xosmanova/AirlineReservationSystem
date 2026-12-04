@@ -24,29 +24,14 @@ public class SeatInventoryController : Controller
     [HttpGet]
     public async Task<IActionResult> Index(string? search, int page = 1)
     {
-        var flightsResponse = await _apiClient.GetAsync<List<FlightItemViewModel>>("/api/v1/flights/all");
+        // Same server-side paged list as the flights page (search covers number, airline and cities)
+        var (pageData, flightsResponse) = await AdminFlightListLoader.LoadAsync(_apiClient, page, PageSize, search);
         this.ShowApiError(flightsResponse, "Uçuşları yükləmək mümkün olmadı.");
-        var allFlights = flightsResponse?.Data ?? [];
 
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            var term = search.Trim();
-            allFlights = allFlights.Where(f =>
-                f.FlightNumber.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                f.DepartureCity.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                f.ArrivalCity.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                f.AirlineName.Contains(term, StringComparison.OrdinalIgnoreCase)
-            ).ToList();
-        }
-
-        var totalItems = allFlights.Count;
-        var totalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)PageSize));
-        var currentPage = Math.Clamp(page, 1, totalPages);
-
-        var pagedFlights = FlightSortingHelper.SortUpcomingFirst(allFlights)
-            .Skip((currentPage - 1) * PageSize)
-            .Take(PageSize)
-            .ToList();
+        var totalItems = pageData.TotalCount;
+        var totalPages = Math.Max(1, pageData.TotalPages);
+        var currentPage = Math.Clamp(pageData.Page, 1, totalPages);
+        var pagedFlights = pageData.Items;
 
         var routeParams = new Dictionary<string, string>();
         if (!string.IsNullOrWhiteSpace(search))

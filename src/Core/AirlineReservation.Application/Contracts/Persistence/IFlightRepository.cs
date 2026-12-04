@@ -1,4 +1,5 @@
 using AirlineReservation.Application.DTOs.Flight;
+using AirlineReservation.Application.DTOs.Tracking;
 using AirlineReservation.Domain.Entities;
 using AirlineReservation.Domain.Enums;
 
@@ -75,4 +76,27 @@ public interface IFlightRepository : IGenericRepository<Flight>
     /// </summary>
     Task<int> TryChangeStatusAtomicAsync(int flightId, FlightStatus expectedStatus, FlightStatus newStatus, DateTime updatedAtUtc, CancellationToken cancellationToken = default)
         => throw new NotSupportedException($"{nameof(TryChangeStatusAtomicAsync)} is not implemented by this repository.");
+
+    /// <summary>
+    /// Flights for the public tracking selector: not cancelled, departing no later than
+    /// <paramref name="departsBeforeUtc"/> and arriving no earlier than <paramref name="arrivesAfterUtc"/>,
+    /// plus <paramref name="includeFlightId"/> when given (a flight opened by link). At most <paramref name="maxCount"/>.
+    /// </summary>
+    Task<IReadOnlyList<TrackableFlightDto>> GetTrackableFlightsAsync(
+        DateTime departsBeforeUtc,
+        DateTime arrivesAfterUtc,
+        int? includeFlightId,
+        int maxCount,
+        CancellationToken cancellationToken = default)
+        => throw new NotSupportedException($"{nameof(GetTrackableFlightsAsync)} is not implemented by this repository.");
+
+    /// <summary>
+    /// One page of the admin flight list, filtered and sorted in the database:
+    /// upcoming flights soonest first, then past flights most recent first.
+    /// </summary>
+    Task<(IReadOnlyList<Flight> Items, int TotalCount)> GetAdminFlightsPageAsync(
+        AdminFlightFilter filter,
+        DateTime nowUtc,
+        CancellationToken cancellationToken = default)
+        => throw new NotSupportedException($"{nameof(GetAdminFlightsPageAsync)} is not implemented by this repository.");
 }

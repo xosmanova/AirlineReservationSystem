@@ -1,3 +1,4 @@
+using AirlineReservation.Application.Common.Helpers;
 using AirlineReservation.Application.DTOs.Booking;
 using AirlineReservation.Domain.Entities;
 
@@ -73,6 +74,71 @@ public static class BookingMappingExtensions
                     Status = booking.Payment.Status.ToString()
                 }
                 : null
+        };
+    }
+
+    /// <summary>
+    /// Anonymous PNR view. Starts from the full mapping but copies only the allowed fields:
+    /// no UserId, DateOfBirth or TransactionReference; passport number, contact e-mail and phone are masked.
+    /// </summary>
+    public static PublicBookingDetailsDto ToPublicDetailsDto(this Booking booking)
+    {
+        var full = booking.ToDetailsDto();
+
+        return new PublicBookingDetailsDto
+        {
+            Id = full.Id,
+            PnrCode = full.PnrCode,
+            TotalAmount = full.TotalAmount,
+            Status = full.Status,
+            ContactEmail = ContactMaskHelper.MaskEmail(full.ContactEmail),
+            ContactPhone = ContactMaskHelper.MaskPhone(full.ContactPhone),
+            CreatedAtUtc = full.CreatedAtUtc,
+            RefundAmount = full.RefundAmount,
+            CancelledAtUtc = full.CancelledAtUtc,
+
+            FlightId = full.FlightId,
+            FlightNumber = full.FlightNumber,
+            AirlineName = full.AirlineName,
+            DepartureAirportCode = full.DepartureAirportCode,
+            DepartureAirportName = full.DepartureAirportName,
+            DepartureCity = full.DepartureCity,
+            DepartureTimeZone = full.DepartureTimeZone,
+            ArrivalAirportCode = full.ArrivalAirportCode,
+            ArrivalAirportName = full.ArrivalAirportName,
+            ArrivalCity = full.ArrivalCity,
+            ArrivalTimeZone = full.ArrivalTimeZone,
+            DepartureTimeUtc = full.DepartureTimeUtc,
+            ArrivalTimeUtc = full.ArrivalTimeUtc,
+            FlightStatus = full.FlightStatus,
+            Stops = full.Stops,
+
+            Tickets = full.Tickets.Select(t => new PublicBookingTicketDto
+            {
+                TicketId = t.TicketId,
+                TicketNumber = t.TicketNumber,
+                SeatId = t.SeatId,
+                SeatNumber = t.SeatNumber,
+                SeatClass = t.SeatClass,
+                Price = t.Price,
+                IsCancelled = t.IsCancelled,
+                PassengerFirstName = t.PassengerFirstName,
+                PassengerLastName = t.PassengerLastName,
+                PassportNumber = PassportNumberHelper.Mask(t.PassportNumber),
+                PassengerGender = t.PassengerGender,
+                BaggageOption = t.BaggageOption,
+                MealOption = t.MealOption
+            }).ToList(),
+
+            Payment = full.Payment is null
+                ? null
+                : new PublicBookingPaymentDto
+                {
+                    Amount = full.Payment.Amount,
+                    PaymentDate = full.Payment.PaymentDate,
+                    PaymentMethod = full.Payment.PaymentMethod,
+                    Status = full.Payment.Status
+                }
         };
     }
 

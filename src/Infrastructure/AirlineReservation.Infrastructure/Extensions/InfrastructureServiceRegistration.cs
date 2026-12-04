@@ -36,8 +36,17 @@ public static class InfrastructureServiceRegistration
             options.Password.RequiredUniqueChars = 1;
 
             options.User.RequireUniqueEmail = true;
+
+            // Account lockout: counts failed passwords per account, so an attack spread over
+            // many IPs (which the per-IP login rate limit cannot see) is still stopped
+            options.Lockout.AllowedForNewUsers = true;
+            options.Lockout.MaxFailedAccessAttempts =
+                configuration.GetValue("Identity:Lockout:MaxFailedAccessAttempts", 5);
+            options.Lockout.DefaultLockoutTimeSpan =
+                TimeSpan.FromMinutes(configuration.GetValue("Identity:Lockout:LockoutMinutes", 15));
         })
         .AddRoles<AppRole>()
+        .AddSignInManager()
         .AddEntityFrameworkStores<AppDbContext>()
         .AddDefaultTokenProviders();
 

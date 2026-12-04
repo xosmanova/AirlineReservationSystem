@@ -1,5 +1,6 @@
 using AirlineReservation.Application.Common.Exceptions;
 using AirlineReservation.Application.Common.Interfaces;
+using AirlineReservation.Application.Common.Helpers;
 using AirlineReservation.Application.Common.Models;
 using AirlineReservation.Application.Contracts.Persistence;
 using AirlineReservation.Application.DTOs.Booking;
@@ -40,17 +41,12 @@ public class CancelBookingCommandHandler : IRequestHandler<CancelBookingCommand,
         CancelBookingCommand request,
         CancellationToken cancellationToken)
     {
-        var booking = await _unitOfWork.Bookings.GetByIdWithDetailsAsync(request.BookingId, trackChanges: true, cancellationToken);
-        if (booking == null)
-        {
-            throw new NotFoundException($"Booking with ID {request.BookingId} was not found.");
-        }
-
-        // Ownership verification: non-admin users can only cancel their own bookings
-        if (!request.IsAdmin && booking.UserId != request.UserId)
-        {
-            throw new ForbiddenException("You do not have permission to cancel this booking.");
-        }
+        // Owner or admin only; someone else's booking is reported as not found
+        var booking = BookingAccessGuard.EnsureCanAccess(
+            await _unitOfWork.Bookings.GetByIdWithDetailsAsync(request.BookingId, trackChanges: true, cancellationToken),
+            request.BookingId,
+            request.UserId,
+            request.IsAdmin);
 
         if (booking.Status == BookingStatus.Cancelled)
         {

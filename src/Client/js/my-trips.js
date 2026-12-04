@@ -645,7 +645,7 @@ class MyTripsApp {
           <div class="meta-item">
             <span class="meta-label">${this.escapeHtml(i18n.t('trips.transactionLabel'))}</span>
             <span class="meta-value" style="font-family: var(--font-mono, monospace); font-size: var(--text-xs);">
-              ${this.escapeHtml(trip.payment?.transactionReference || `TXN-${trip.pnrCode}`)}
+              ${this.escapeHtml(trip.payment?.transactionReference || '—')}
             </span>
           </div>
           <div class="meta-item">

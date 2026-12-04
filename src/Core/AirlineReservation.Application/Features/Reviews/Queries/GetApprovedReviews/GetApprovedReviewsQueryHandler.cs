@@ -7,6 +7,9 @@ namespace AirlineReservation.Application.Features.Reviews.Queries.GetApprovedRev
 
 public class GetApprovedReviewsQueryHandler : IRequestHandler<GetApprovedReviewsQuery, ApiResponse<IReadOnlyList<ReviewDto>>>
 {
+    public const int MinLimit = 1;
+    public const int MaxLimit = 50;
+
     private readonly IUnitOfWork _unitOfWork;
 
     public GetApprovedReviewsQueryHandler(IUnitOfWork unitOfWork)
@@ -16,7 +19,10 @@ public class GetApprovedReviewsQueryHandler : IRequestHandler<GetApprovedReviews
 
     public async Task<ApiResponse<IReadOnlyList<ReviewDto>>> Handle(GetApprovedReviewsQuery request, CancellationToken cancellationToken)
     {
-        var reviews = await _unitOfWork.Reviews.GetApprovedReviewsAsync(request.Limit, cancellationToken);
+        // Public endpoint: clamp instead of rejecting, so ?limit=100000 cannot dump every review
+        // and a negative value cannot reach SQL (TOP with a negative count is a 500)
+        var limit = Math.Clamp(request.Limit, MinLimit, MaxLimit);
+        var reviews = await _unitOfWork.Reviews.GetApprovedReviewsAsync(limit, cancellationToken);
 
         var dtos = reviews.Select(r => new ReviewDto
         {

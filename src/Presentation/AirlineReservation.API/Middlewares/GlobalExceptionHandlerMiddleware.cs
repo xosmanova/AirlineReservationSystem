@@ -74,6 +74,10 @@ public class GlobalExceptionHandlerMiddleware
                 (int)HttpStatusCode.BadGateway,
                 ApiResponse.FailureResult(badGatewayEx.Message, statusCode: (int)HttpStatusCode.BadGateway)
             ),
+            AccountLockedException lockedEx => (
+                (int)HttpStatusCode.TooManyRequests,
+                ApiResponse.FailureResult(lockedEx.Message, statusCode: (int)HttpStatusCode.TooManyRequests)
+            ),
             KeyNotFoundException keyEx => (
                 (int)HttpStatusCode.NotFound,
                 ApiResponse.FailureResult(keyEx.Message, statusCode: (int)HttpStatusCode.NotFound)

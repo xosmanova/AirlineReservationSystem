@@ -10,5 +10,5 @@ namespace AirlineReservation.Application.Features.Bookings.Queries.GetBookingByI
 /// </summary>
 public record GetBookingByIdQuery(
     int BookingId,
-    Guid? UserId = null,
+    Guid UserId,
     bool IsAdmin = false) : IRequest<ApiResponse<BookingDetailsDto>>;

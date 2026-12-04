@@ -173,7 +173,7 @@ public class GetBookingByIdQueryHandlerTests
     }
 
     [Fact]
-    public async Task Handle_NonOwnerNonAdmin_ThrowsForbiddenException()
+    public async Task Handle_NonOwnerNonAdmin_ThrowsNotFound_SoTheBookingIdIsNotRevealed()
     {
         // Arrange
         var booking = CreateSampleBooking(42, "AZ78KD");
@@ -183,7 +183,7 @@ public class GetBookingByIdQueryHandlerTests
         var query = new GetBookingByIdQuery(BookingId: 42, UserId: OtherUserId, IsAdmin: false);
 
         // Act & Assert
-        await Assert.ThrowsAsync<ForbiddenException>(() => handler.Handle(query, CancellationToken.None));
+        await Assert.ThrowsAsync<NotFoundException>(() => handler.Handle(query, CancellationToken.None));
     }
 
     [Fact]
@@ -203,7 +203,7 @@ public class GetBookingByIdQueryHandlerTests
     public void Validator_Fails_When_BookingId_Zero_Or_Negative()
     {
         var validator = new GetBookingByIdQueryValidator();
-        var result = validator.Validate(new GetBookingByIdQuery(0));
+        var result = validator.Validate(new GetBookingByIdQuery(0, OwnerUserId));
 
         Assert.False(result.IsValid);
         Assert.Contains(result.Errors, e => e.PropertyName == nameof(GetBookingByIdQuery.BookingId));

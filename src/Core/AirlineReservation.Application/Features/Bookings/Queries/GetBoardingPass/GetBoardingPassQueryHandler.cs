@@ -1,5 +1,6 @@
 using AirlineReservation.Application.Common.Exceptions;
 using AirlineReservation.Application.Common.Interfaces;
+using AirlineReservation.Application.Common.Helpers;
 using AirlineReservation.Application.Common.Models;
 using AirlineReservation.Application.Contracts.Persistence;
 using AirlineReservation.Application.DTOs.Booking;
@@ -24,21 +25,12 @@ public class GetBoardingPassQueryHandler : IRequestHandler<GetBoardingPassQuery,
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var booking = await _unitOfWork.Bookings.GetByIdWithDetailsAsync(
+        // Owner or admin only; someone else's booking is reported as not found
+        var booking = BookingAccessGuard.EnsureCanAccess(
+            await _unitOfWork.Bookings.GetByIdWithDetailsAsync(request.BookingId, trackChanges: false, cancellationToken),
             request.BookingId,
-            trackChanges: false,
-            cancellationToken);
-
-        if (booking == null)
-        {
-            throw new NotFoundException($"Booking with ID {request.BookingId} was not found.");
-        }
-
-        // Ownership verification: non-admin users can only view their own bookings
-        if (!request.IsAdmin && request.UserId.HasValue && booking.UserId != request.UserId.Value)
-        {
-            throw new ForbiddenException("You do not have permission to download the boarding pass for this booking.");
-        }
+            request.UserId,
+            request.IsAdmin);
 
         // Status verification: boarding passes can only be generated for Confirmed bookings
         if (booking.Status != BookingStatus.Confirmed)

@@ -197,7 +197,7 @@ public class BoardingPassIntegrationTests : IClassFixture<CustomWebApplicationFa
     }
 
     [Fact]
-    public async Task GetBoardingPass_OtherUser_ReturnsForbidden()
+    public async Task GetBoardingPass_OtherUser_ReturnsNotFound()
     {
         var (_, tokenA) = await CreateUserAndTokenAsync("user_a_bp@airline.test");
         var (_, tokenB) = await CreateUserAndTokenAsync("user_b_bp@airline.test");
@@ -210,7 +210,7 @@ public class BoardingPassIntegrationTests : IClassFixture<CustomWebApplicationFa
         clientB.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokenB);
 
         var response = await clientB.GetAsync($"/api/v1/bookings/{checkout.BookingId}/boarding-pass");
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
     [Fact]

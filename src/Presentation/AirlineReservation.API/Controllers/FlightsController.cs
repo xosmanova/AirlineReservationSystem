@@ -1,4 +1,6 @@
-﻿using System.IdentityModel.Tokens.Jwt;
+﻿using AirlineReservation.API.Extensions;
+using Microsoft.AspNetCore.RateLimiting;
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using AirlineReservation.Application.Common.Exceptions;
 using AirlineReservation.Application.Common.Generators;
@@ -10,6 +12,7 @@ using AirlineReservation.Application.Features.Flights.Commands.BulkCreateFlights
 using AirlineReservation.Application.Features.Flights.Commands.CancelFlight;
 using AirlineReservation.Application.Features.Flights.Commands.UpdateFlight;
 using AirlineReservation.Application.Features.Flights.Commands.UpdateFlightStatus;
+using AirlineReservation.Application.Features.Flights.Queries.GetAdminFlights;
 using AirlineReservation.Application.Features.Flights.Queries.GetAllFlights;
 using AirlineReservation.Application.Features.Flights.Queries.GetFlightRoutes;
 using AirlineReservation.Application.Features.Flights.Queries.GetFlightById;
@@ -25,6 +28,7 @@ using AirlineReservation.Application.Features.Seats.Queries.GetFlightSeatBlocks;
 using AirlineReservation.Application.Features.Seats.Queries.GetFlightSeatInventory;
 using AirlineReservation.Application.Features.Seats.Queries.GetFlightSeatStatus;
 using AirlineReservation.Application.Features.Seats.Queries.GetMySeatHolds;
+using AirlineReservation.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -36,13 +40,49 @@ namespace AirlineReservation.API.Controllers;
 public class FlightsController : BaseApiController
 {
     /// <summary>
-    /// Retrieves all scheduled flights for administration and catalog display.
+    /// Retrieves every flight with full details (admin only). The admin panel uses the paged
+    /// GET /flights/admin; the public tracking selector uses GET /tracking/flights.
     /// </summary>
     [HttpGet("all")]
+    [Authorize(Roles = "Admin")]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<FlightDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetAll()
     {
         var result = await Mediator.Send(new GetAllFlightsQuery());
+        return StatusCode(result.StatusCode, result);
+    }
+
+    /// <summary>
+    /// Paged admin flight list, filtered and sorted in the database: upcoming flights soonest first,
+    /// then past flights most recent first.
+    /// </summary>
+    /// <param name="search">Matches flight number, airline name, departure or arrival city.</param>
+    /// <param name="origin">Departure airport IATA code.</param>
+    /// <param name="destination">Arrival airport IATA code.</param>
+    /// <param name="status">Flight status.</param>
+    /// <param name="page">1-based page number.</param>
+    /// <param name="pageSize">Items per page (1-100, default 10).</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    [HttpGet("admin")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(ApiResponse<PagedResult<FlightDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> GetAdminList(
+        [FromQuery] string? search,
+        [FromQuery] string? origin,
+        [FromQuery] string? destination,
+        [FromQuery] FlightStatus? status,
+        CancellationToken cancellationToken,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 10)
+    {
+        var result = await Mediator.Send(
+            new GetAdminFlightsQuery(search, origin, destination, status, page, pageSize),
+            cancellationToken);
         return StatusCode(result.StatusCode, result);
     }
 
@@ -275,6 +315,7 @@ public class FlightsController : BaseApiController
     /// <returns>Standardized ApiResponse containing held seat items and server-computed remaining seconds.</returns>
     [HttpPost("{id:int}/holds")]
     [Authorize(Roles = "Customer")]
+    [EnableRateLimiting(RateLimitingExtensions.SeatHoldPolicy)]
     [ProducesResponseType(typeof(ApiResponse<SeatHoldResultDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]

@@ -1,3 +1,5 @@
+using AirlineReservation.API.Extensions;
+using Microsoft.AspNetCore.RateLimiting;
 using AirlineReservation.Application.Common.Models;
 using AirlineReservation.Application.DTOs.Ai;
 using AirlineReservation.Application.Features.Ai.Commands.AskAiAssistant;
@@ -20,6 +22,7 @@ public class AiController : BaseApiController
     /// <returns>Standardized ApiResponse containing SkyAssistant response, suggested questions, and actionable deep-links.</returns>
     [HttpPost("chat")]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingExtensions.AiChatPolicy)]
     [ProducesResponseType(typeof(ApiResponse<AiChatResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Chat([FromBody] AiChatRequestDto request, CancellationToken cancellationToken)

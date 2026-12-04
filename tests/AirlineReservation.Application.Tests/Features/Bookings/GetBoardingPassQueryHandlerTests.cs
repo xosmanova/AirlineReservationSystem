@@ -198,7 +198,7 @@ public class GetBoardingPassQueryHandlerTests
     }
 
     [Fact]
-    public async Task Handle_Throws_ForbiddenException_When_User_Is_Not_Owner_And_Not_Admin()
+    public async Task Handle_Throws_NotFound_When_User_Is_Not_Owner_And_Not_Admin()
     {
         // Arrange
         var booking = CreateSampleBooking(42, "AZ78KD", BookingStatus.Confirmed);
@@ -209,7 +209,7 @@ public class GetBoardingPassQueryHandlerTests
         var query = new GetBoardingPassQuery(42, null, OtherUserId, IsAdmin: false);
 
         // Act & Assert
-        await Assert.ThrowsAsync<ForbiddenException>(() => handler.Handle(query, CancellationToken.None));
+        await Assert.ThrowsAsync<NotFoundException>(() => handler.Handle(query, CancellationToken.None));
     }
 
     [Fact]

@@ -40,6 +40,9 @@ export const API_CONFIG = {
     // AI Concierge
     AI_CHAT: `${API_BASE_URL}/api/v1/ai/chat`,
 
+    // Live tracking selector (public, trackable-now flights only)
+    TRACKABLE_FLIGHTS: `${API_BASE_URL}/api/v1/tracking/flights`,
+
     // Reviews & Testimonials
     REVIEWS_APPROVED: `${API_BASE_URL}/api/v1/reviews/approved`,
     CREATE_REVIEW: `${API_BASE_URL}/api/v1/reviews`,

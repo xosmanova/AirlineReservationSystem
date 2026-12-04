@@ -67,6 +67,12 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 // Contact-form tests share one host; the 429 test uses its own host with the real limit.
                 ["RateLimiting:Contact:PermitLimit"] = "100",
                 ["RateLimiting:Contact:WindowSeconds"] = "60",
+                // Many tests register users, hold seats or ask the assistant from one host and IP;
+                // RateLimitingIntegrationTests checks each limit on its own host with a small value.
+                ["RateLimiting:Register:PermitLimit"] = "10000",
+                ["RateLimiting:SeatHold:PermitLimit"] = "10000",
+                ["RateLimiting:AiChat:PermitLimit"] = "10000",
+                ["RateLimiting:Review:PermitLimit"] = "10000",
                 ["Hold:CleanupEnabled"] = "false"
             });
         });
