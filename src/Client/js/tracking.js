@@ -9,6 +9,7 @@ import { http } from './api/http.js';
 import { API_CONFIG } from './api/config.js';
 import { speechService } from './utils/speechSynthesis.js';
 import { toast } from './components/toast.js';
+import { i18n } from './utils/i18n.js';
 
 const POLL_INTERVAL = 5000; // 5 seconds polling interval as per PLAN.md
 let map = null;
@@ -25,6 +26,8 @@ let selectedFlightId = null;
 // Initialize Page
 document.addEventListener('DOMContentLoaded', async () => {
   initNavbar('#navbar-container');
+  // Applies data-i18n texts and the tab title for the saved language on first load
+  i18n.init();
 
   const urlParams = new URLSearchParams(window.location.search);
   const flightIdParam = urlParams.get('flightId');
