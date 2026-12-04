@@ -16,6 +16,9 @@ import {
   getTimeZoneNoteInline
 } from './utils/timezone.js';
 import {
+  BAGGAGE_OPTIONS,
+  MEAL_OPTIONS,
+  getAncillaryOptionText,
   renderBaggageSelectOptions,
   renderMealSelectOptions
 } from './utils/ticketOptions.js';
@@ -101,7 +104,10 @@ class CheckoutApp {
   async init() {
     initNavbar('#navbar-container');
     i18n.init();
-    window.addEventListener('languagechange', () => i18n.applyTranslations());
+    // setLanguage has already applied data-i18n; the texts built in JS are refreshed here,
+    // without re-rendering the forms so nothing the user typed is lost
+    window.addEventListener('languagechange', () => this.refreshLanguageTexts());
+    if (this.headerRouteEl) this.headerRouteEl.textContent = i18n.t('common.loading');
 
     // 1. Guard authentication and Customer role
     if (!requireAuth()) {
@@ -111,23 +117,23 @@ class CheckoutApp {
     if (auth.isAdmin()) {
       if (this.btnPayEl) {
         this.btnPayEl.disabled = true;
-        this.btnPayEl.textContent = 'Admin hesabı ilə bilet alına bilməz';
+        this.btnPayEl.textContent = i18n.t('common.adminCannotBook');
       }
       this.showFatalError(
         auth.ADMIN_BOOKING_RESTRICTION_MSG,
         API_CONFIG.ADMIN_URL,
-        'Admin Portal-a keçid →'
+        'auth.adminPortalLink'
       );
       if (this.btnErrorActionEl) {
         this.btnErrorActionEl.target = '_blank';
         this.btnErrorActionEl.rel = 'noopener noreferrer';
       }
-      toast.warning(auth.ADMIN_BOOKING_RESTRICTION_MSG, 'Admin Məhdudiyyəti');
+      toast.warning(auth.ADMIN_BOOKING_RESTRICTION_MSG, i18n.t('common.adminRestrictionTitle'));
       return;
     }
 
     if (!this.flightId || isNaN(this.flightId)) {
-      this.showFatalError('Uçuş nömrəsi tapılmadı.', 'flights.html', 'Uçuş axtarışına qayıt');
+      this.showFatalError(i18n.t('checkout.flightNotFound'), 'flights.html', 'checkout.btnBackSearch');
       return;
     }
 
@@ -239,9 +245,9 @@ class CheckoutApp {
       // Validate that user has active holds
       if (!this.myHolds || !this.myHolds.heldSeats || this.myHolds.heldSeats.length === 0 || this.myHolds.remainingSeconds <= 0) {
         this.showFatalError(
-          'Aktiv yer rezervasiyanız tapılmadı və ya 10 dəqiqəlik vaxt bitdi. Zəhmət olmasa təyyarə sxemindən yerləri yenidən seçin.',
+          i18n.t('checkout.noActiveHold'),
           `seatmap.html?flightId=${this.flightId}&passengers=${this.passengersCount}`,
-          'Oturacaq seçiminə qayıt'
+          'checkout.backToSeatSelection'
         );
         return;
       }
@@ -262,9 +268,9 @@ class CheckoutApp {
     } catch (err) {
       console.error('Failed to load checkout data:', err);
       this.showFatalError(
-        err.message || 'Məlumatlar yüklənərkən xəta baş verdi.',
+        err.message || i18n.t('checkout.loadError'),
         `seatmap.html?flightId=${this.flightId}&passengers=${this.passengersCount}`,
-        'Oturacaq seçiminə qayıt'
+        'checkout.backToSeatSelection'
       );
     }
   }
@@ -338,9 +344,9 @@ class CheckoutApp {
   renderHeaderSummary() {
     if (!this.flight) return;
 
-    const origCity = this.flight.departureAirport?.city || 'Bakı';
+    const origCity = this.flight.departureAirport?.city || i18n.t('flights.origin');
     const origCode = this.flight.departureAirport?.iataCode || 'GYD';
-    const destCity = this.flight.arrivalAirport?.city || 'Təyinat';
+    const destCity = this.flight.arrivalAirport?.city || i18n.t('flights.destination');
     const destCode = this.flight.arrivalAirport?.iataCode || '---';
 
     if (this.headerRouteEl) {
@@ -361,8 +367,8 @@ class CheckoutApp {
 
   renderOrderSummary() {
     if (this.summaryRouteEl && this.flight) {
-      const orig = this.flight.departureAirport?.city || 'Bakı';
-      const dest = this.flight.arrivalAirport?.city || 'Təyinat';
+      const orig = this.flight.departureAirport?.city || i18n.t('flights.origin');
+      const dest = this.flight.arrivalAirport?.city || i18n.t('flights.destination');
       this.summaryRouteEl.textContent = `${orig} ➔ ${dest}`;
     }
 
@@ -382,9 +388,9 @@ class CheckoutApp {
       this.heldSeatsList.forEach((seat) => {
         const row = document.createElement('div');
         row.className = 'summary-seat-row';
-        const classAz = seat.seatClass === 'Business' ? 'Biznes' : 'Ekonom';
+        const seatLabel = i18n.tf('checkout.seatRow', { seat: seat.seatNumber, cls: this.classLabel(seat.seatClass) });
         row.innerHTML = `
-          <span class="summary-seat-label">Oturacaq ${seat.seatNumber} (${classAz})</span>
+          <span class="summary-seat-label">${this.escapeHtml(seatLabel)}</span>
           <span class="summary-seat-price">${seat.price.toFixed(2)} ₼</span>
         `;
         this.summarySeatsListEl.appendChild(row);
@@ -396,7 +402,7 @@ class CheckoutApp {
     }
 
     if (this.btnPayEl) {
-      this.btnPayEl.textContent = `Ödənişi Tamamla (${this.expectedTotalAmount.toFixed(2)} ₼)`;
+      this.btnPayEl.textContent = this.payButtonText();
     }
   }
 
@@ -411,29 +417,29 @@ class CheckoutApp {
       card.className = 'passenger-card';
       card.dataset.seatId = seat.seatId;
 
-      const classAz = seat.seatClass === 'Business' ? 'Biznes' : 'Ekonom';
       const defaultFirstName = index === 0 ? (currentUser?.firstName || '') : '';
       const defaultLastName = index === 0 ? (currentUser?.lastName || '') : '';
 
       card.innerHTML = `
         <div class="passenger-card-header">
           <div class="passenger-card-title">
-            <span>Sərnişin ${index + 1}</span>
+            <span class="p-title" data-index="${index + 1}">${this.escapeHtml(i18n.tf('checkout.passengerTitle', { n: index + 1 }))}</span>
           </div>
-          <span class="passenger-seat-badge">
-            💺 Yer: ${seat.seatNumber} (${classAz})
+          <span class="passenger-seat-badge" data-seat="${this.escapeHtml(seat.seatNumber)}" data-seat-class="${this.escapeHtml(seat.seatClass)}">
+            ${this.escapeHtml(this.seatBadgeText(seat.seatNumber, seat.seatClass))}
           </span>
         </div>
 
         <div class="form-grid-2 mb-4">
           <div class="form-group mb-0">
-            <label for="p_first_name_${seat.seatId}" class="form-label">Ad *</label>
+            <label for="p_first_name_${seat.seatId}" class="form-label" data-i18n="checkout.firstNameLabel">${this.escapeHtml(i18n.t('checkout.firstNameLabel'))}</label>
             <input
               type="text"
               id="p_first_name_${seat.seatId}"
               name="firstName"
               class="form-input"
-              placeholder="Məsələn: Əli"
+              placeholder="${this.escapeHtml(i18n.t('checkout.firstNamePlaceholder'))}"
+              data-i18n-placeholder="checkout.firstNamePlaceholder"
               value="${this.escapeHtml(defaultFirstName)}"
               required
             />
@@ -441,13 +447,14 @@ class CheckoutApp {
           </div>
 
           <div class="form-group mb-0">
-            <label for="p_last_name_${seat.seatId}" class="form-label">Soyad *</label>
+            <label for="p_last_name_${seat.seatId}" class="form-label" data-i18n="checkout.lastNameLabel">${this.escapeHtml(i18n.t('checkout.lastNameLabel'))}</label>
             <input
               type="text"
               id="p_last_name_${seat.seatId}"
               name="lastName"
               class="form-input"
-              placeholder="Məsələn: Məmmədov"
+              placeholder="${this.escapeHtml(i18n.t('checkout.lastNamePlaceholder'))}"
+              data-i18n-placeholder="checkout.lastNamePlaceholder"
               value="${this.escapeHtml(defaultLastName)}"
               required
             />
@@ -457,13 +464,14 @@ class CheckoutApp {
 
         <div class="form-grid-2">
           <div class="form-group mb-0">
-            <label for="p_passport_${seat.seatId}" class="form-label">Şəxsiyyət vəsiqəsi / Pasport nömrəsi *</label>
+            <label for="p_passport_${seat.seatId}" class="form-label" data-i18n="checkout.passportLabel">${this.escapeHtml(i18n.t('checkout.passportLabel'))}</label>
             <input
               type="text"
               id="p_passport_${seat.seatId}"
               name="passportNumber"
               class="form-input p-passport-input"
-              placeholder="Məsələn: AZE12345678 və ya AA1234567"
+              placeholder="${this.escapeHtml(i18n.t('checkout.passportPlaceholder'))}"
+              data-i18n-placeholder="checkout.passportPlaceholder"
               maxlength="30"
               required
             />
@@ -471,7 +479,7 @@ class CheckoutApp {
           </div>
 
           <div class="form-group mb-0">
-            <label for="p_dob_${seat.seatId}" class="form-label">Doğum tarixi *</label>
+            <label for="p_dob_${seat.seatId}" class="form-label" data-i18n="checkout.dobLabel">${this.escapeHtml(i18n.t('checkout.dobLabel'))}</label>
             <input
               type="date"
               id="p_dob_${seat.seatId}"
@@ -485,23 +493,23 @@ class CheckoutApp {
 
         <div class="form-grid-3 mt-4" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-4); margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px dashed var(--color-border);">
           <div class="form-group mb-0">
-            <label for="p_gender_${seat.seatId}" class="form-label">Cinsiyyət / Tip</label>
+            <label for="p_gender_${seat.seatId}" class="form-label" data-i18n="checkout.genderLabel">${this.escapeHtml(i18n.t('checkout.genderLabel'))}</label>
             <select id="p_gender_${seat.seatId}" class="form-input p-gender-select">
-              <option value="Male">👨 Kişi (Male)</option>
-              <option value="Female">👩 Qadın (Female)</option>
-              <option value="Child">🧒 Uşaq (Child)</option>
+              <option value="Male" data-i18n="checkout.genderMale">${this.escapeHtml(i18n.t('checkout.genderMale'))}</option>
+              <option value="Female" data-i18n="checkout.genderFemale">${this.escapeHtml(i18n.t('checkout.genderFemale'))}</option>
+              <option value="Child" data-i18n="checkout.genderChild">${this.escapeHtml(i18n.t('checkout.genderChild'))}</option>
             </select>
           </div>
 
           <div class="form-group mb-0">
-            <label for="p_baggage_${seat.seatId}" class="form-label">Baqaj Çəkisi</label>
+            <label for="p_baggage_${seat.seatId}" class="form-label" data-i18n="checkout.baggageLabel">${this.escapeHtml(i18n.t('checkout.baggageLabel'))}</label>
             <select id="p_baggage_${seat.seatId}" class="form-input p-ancillary-select" data-seat-id="${seat.seatId}" data-type="baggage">
               ${renderBaggageSelectOptions()}
             </select>
           </div>
 
           <div class="form-group mb-0">
-            <label for="p_meal_${seat.seatId}" class="form-label">Bort Yeməyi</label>
+            <label for="p_meal_${seat.seatId}" class="form-label" data-i18n="checkout.mealLabel">${this.escapeHtml(i18n.t('checkout.mealLabel'))}</label>
             <select id="p_meal_${seat.seatId}" class="form-input p-ancillary-select" data-seat-id="${seat.seatId}" data-type="meal">
               ${renderMealSelectOptions()}
             </select>
@@ -539,19 +547,21 @@ class CheckoutApp {
       this.discountPercentage = 10; // percent
       if (this.promoStatusMsgEl) {
         this.promoStatusMsgEl.style.display = 'block';
-        this.promoStatusMsgEl.style.color = '#10b981';
-        this.promoStatusMsgEl.textContent = '✓ 10% Black Friday bayram endirimi tətbiq edildi!';
+        this.promoStatusMsgEl.style.color = 'var(--color-success-text)';
+        this.promoStatusMsgEl.setAttribute('data-i18n', 'checkout.promoApplied');
+        this.promoStatusMsgEl.textContent = i18n.t('checkout.promoApplied');
       }
-      toast.success('Black Friday 10% bayram endirimi tətbiq edildi!');
+      toast.success(i18n.t('checkout.promoAppliedToast'));
     } else {
       this.appliedPromoCode = null;
       this.discountPercentage = 0;
       if (this.promoStatusMsgEl) {
         this.promoStatusMsgEl.style.display = 'block';
         this.promoStatusMsgEl.style.color = '#ef4444';
-        this.promoStatusMsgEl.textContent = '✕ Etibarsız promo kod. BLACKFRIDAY kodunu yoxlayın.';
+        this.promoStatusMsgEl.setAttribute('data-i18n', 'checkout.promoInvalid');
+        this.promoStatusMsgEl.textContent = i18n.t('checkout.promoInvalid');
       }
-      toast.error('Etibarsız promo kod.');
+      toast.error(i18n.t('checkout.promoInvalidToast'));
     }
 
     this.recalculateTotalWithAncillaries();
@@ -609,7 +619,7 @@ class CheckoutApp {
       if (this.discountPercentage > 0) {
         this.summaryTotalAmountEl.innerHTML = `
           <span style="text-decoration: line-through; opacity: 0.6; font-size: 0.8em; margin-right: 6px;">${subTotal.toFixed(2)} ₼</span>
-          <span style="color: #10b981; font-weight: 700;">${this.expectedTotalAmount.toFixed(2)} ₼</span>
+          <span style="color: var(--color-success-text); font-weight: 700;">${this.expectedTotalAmount.toFixed(2)} ₼</span>
         `;
       } else {
         this.summaryTotalAmountEl.textContent = `${this.expectedTotalAmount.toFixed(2)} ₼`;
@@ -617,7 +627,7 @@ class CheckoutApp {
     }
 
     if (this.btnPayEl) {
-      this.btnPayEl.textContent = `Ödənişi Tamamla (${this.expectedTotalAmount.toFixed(2)} ₼)`;
+      this.btnPayEl.textContent = this.payButtonText();
     }
   }
 
@@ -654,11 +664,11 @@ class CheckoutApp {
 
       if (diffSeconds <= 0) {
         this.clearHoldTimer();
-        toast.warning('Rezervasiya müddəti (10 dəqiqə) bitdi. Zəhmət olmasa yerləri yenidən seçin.');
+        toast.warning(i18n.t('seatmap.holdExpired'));
         this.showFatalError(
-          'Rezervasiya müddəti bitdi. Oturacaqlar azad edildi. Zəhmət olmasa xəritədən yenidən yer seçin.',
+          i18n.t('checkout.holdExpiredFatal'),
           `seatmap.html?flightId=${this.flightId}&passengers=${this.passengersCount}`,
-          'Oturacaq seçiminə qayıt'
+          'checkout.backToSeatSelection'
         );
       }
     };
@@ -722,7 +732,7 @@ class CheckoutApp {
       const dobError = document.getElementById(`p_dob_error_${seat.seatId}`);
 
       // First Name
-      const fnRes = validateName(fnInput?.value || '', 'Ad');
+      const fnRes = validateName(fnInput?.value || '', i18n.t('validation.labelFirstName'));
       if (!fnRes.isValid) {
         isValid = false;
         this.setFieldError(fnInput, fnError, fnRes.error);
@@ -731,7 +741,7 @@ class CheckoutApp {
       }
 
       // Last Name
-      const lnRes = validateName(lnInput?.value || '', 'Soyad');
+      const lnRes = validateName(lnInput?.value || '', i18n.t('validation.labelLastName'));
       if (!lnRes.isValid) {
         isValid = false;
         this.setFieldError(lnInput, lnError, lnRes.error);
@@ -792,7 +802,7 @@ class CheckoutApp {
     let isValid = true;
 
     // Cardholder Name
-    const holderRes = validateName(this.cardHolderEl?.value || '', 'Kart sahibinin adı');
+    const holderRes = validateName(this.cardHolderEl?.value || '', i18n.t('validation.labelCardHolder'));
     if (!holderRes.isValid) {
       isValid = false;
       this.setFieldError(this.cardHolderEl, this.cardHolderErrorEl, holderRes.error);
@@ -834,7 +844,7 @@ class CheckoutApp {
     if (this.isSubmitting) return;
 
     if (auth.isAdmin()) {
-      toast.warning(auth.ADMIN_BOOKING_RESTRICTION_MSG, 'Admin Məhdudiyyəti');
+      toast.warning(auth.ADMIN_BOOKING_RESTRICTION_MSG, i18n.t('common.adminRestrictionTitle'));
       return;
     }
 
@@ -847,13 +857,13 @@ class CheckoutApp {
       if (this.hasDuplicatePassport) {
         toast.warning(i18n.t('checkout.duplicatePassportError'));
       } else {
-        toast.warning('Zəhmət olmasa formadakı bütün qırmızı xətaları düzəldin.');
+        toast.warning(i18n.t('checkout.fixErrors'));
       }
       return;
     }
 
     this.isSubmitting = true;
-    this.setButtonBusy(this.btnPayEl, true, 'Ödəniş icra olunur...');
+    this.setButtonBusy(this.btnPayEl, true, i18n.t('checkout.processing'));
 
     try {
       const passengers = this.heldSeatsList.map((seat) => {
@@ -898,7 +908,7 @@ class CheckoutApp {
 
       const result = await http.post(API_CONFIG.ENDPOINTS.CHECKOUT, payload);
 
-      toast.success(`Ödəniş uğurla tamamlandı! Rezervasiya nömrəniz: ${result.pnrCode}`);
+      toast.success(i18n.tf('checkout.paySuccess', { pnr: result.pnrCode }));
       this.clearHoldTimer();
 
       // Store latest booking details in sessionStorage for confirmation page display
@@ -931,48 +941,48 @@ class CheckoutApp {
         // Keep everything the user typed; only the seat prices and the total are refreshed
         const newTotal = await this.refreshSeatPrices();
         if (newTotal === null) {
-          this.showPaymentError('Uçuşun bilet qiyməti dəyişdi, lakin yeni qiymət yüklənmədi. Zəhmət olmasa səhifəni yeniləyin.', 'Qiymət Dəyişikliyi');
+          this.showPaymentError(i18n.t('checkout.priceChangedNoReload'), i18n.t('checkout.priceChangedTitle'));
         } else {
-          toast.error(`Bilet qiyməti dəyişdi. Yeni məbləğ: ${newTotal.toFixed(2)} ₼`);
+          toast.error(i18n.tf('checkout.priceChangedToast', { total: newTotal.toFixed(2) }));
           this.showPaymentError(
-            `Uçuşun bilet qiyməti dəyişdi. Yeni məbləğ: ${newTotal.toFixed(2)} ₼. Məlumatlarınız saxlanılıb, məbləği yoxlayıb ödənişi yenidən təsdiqləyin.`,
-            'Qiymət Dəyişikliyi'
+            i18n.tf('checkout.priceChangedDetail', { total: newTotal.toFixed(2) }),
+            i18n.t('checkout.priceChangedTitle')
           );
         }
       } else if (status === 409) {
-        toast.error(err.message || 'Rezervasiyanın vaxtı bitib və ya qiymət dəyişib.');
+        toast.error(err.message || i18n.t('checkout.conflictDefault'));
         if (err.message && (err.message.toLowerCase().includes('hold') || err.message.toLowerCase().includes('expired'))) {
           this.showFatalError(
-            'Oturacaq rezervasiyasının 10 dəqiqəlik vaxtı bitdi. Zəhmət olmasa xəritədən yenidən yer seçin.',
+            i18n.t('checkout.holdExpiredConflict'),
             `seatmap.html?flightId=${this.flightId}&passengers=${this.passengersCount}`,
-            'Oturacaq seçiminə qayıt'
+            'checkout.backToSeatSelection'
           );
         } else {
-          this.showPaymentError(err.message || 'Münaqişə baş verdi. Zəhmət olmasa təkrar cəhd edin.', i18n.t('checkout.conflictTitle'));
+          this.showPaymentError(err.message || i18n.t('checkout.conflictRetry'), i18n.t('checkout.conflictTitle'));
         }
       } else if (status === 400) {
         const detailedError = Array.isArray(err.errors) && err.errors.length > 0
           ? err.errors.join(' ')
-          : (err.message || 'Daxil edilən məlumatlarda xəta var.');
+          : (err.message || i18n.t('checkout.invalidData'));
         toast.error(detailedError);
         this.showPaymentError(detailedError, i18n.t('checkout.validationTitle'));
       } else if (status === 502) {
-        toast.error('Ödəniş şlüzü ilə əlaqə kəsildi (502 Bad Gateway). Zəhmət olmasa bir az sonra yenidən cəhd edin. Yerləriniz rezervdə qalır.');
-        this.showPaymentError('Ödəniş şlüzü ilə əlaqə kəsildi (502 Bad Gateway). Yerləriniz rezervdə saxlanılır, bir az sonra yenidən cəhd edin.', 'Şlüz Xətası (502)');
+        toast.error(i18n.t('checkout.gatewayToast'));
+        this.showPaymentError(i18n.t('checkout.gatewayDetail'), i18n.t('checkout.gatewayTitle'));
       } else {
-        toast.error(err.message || 'Ödəniş bank tərəfindən rədd edildi.');
+        toast.error(err.message || i18n.t('checkout.declinedToast'));
         this.showPaymentError(
-          err.message || 'Ödəniş bank tərəfindən rədd edildi. Zəhmət olmasa kart məlumatlarınızı yoxlayın və ya başqa kartla cəhd edin. Yerləriniz rezervdə saxlanılır.',
-          'Ödəniş Rədd Edildi'
+          err.message || i18n.t('checkout.declinedDetail'),
+          i18n.t('checkout.declinedTitle')
         );
       }
     } finally {
       this.isSubmitting = false;
-      this.setButtonBusy(this.btnPayEl, false, `Ödənişi Tamamla (${this.expectedTotalAmount.toFixed(2)} ₼)`);
+      this.setButtonBusy(this.btnPayEl, false, this.payButtonText());
     }
   }
 
-  showPaymentError(message, title = 'Ödəniş rədd edildi') {
+  showPaymentError(message, title = i18n.t('checkout.declinedTitle')) {
     if (this.paymentErrorBannerEl) {
       if (this.paymentErrorTitleEl) this.paymentErrorTitleEl.textContent = title;
       if (this.paymentErrorMessageEl) this.paymentErrorMessageEl.textContent = message;
@@ -1028,7 +1038,12 @@ class CheckoutApp {
     }
   }
 
-  showFatalError(message, actionUrl, actionText) {
+  /**
+   * @param {string} message Already translated text
+   * @param {string} actionUrl
+   * @param {string} actionKey i18n key of the button text, kept on the button so a language switch updates it
+   */
+  showFatalError(message, actionUrl, actionKey) {
     if (this.loadingEl) this.loadingEl.style.display = 'none';
     if (this.mainContentEl) this.mainContentEl.style.display = 'none';
     if (this.holdTimerBannerEl) this.holdTimerBannerEl.style.display = 'none';
@@ -1039,8 +1054,56 @@ class CheckoutApp {
       if (this.errorTextEl) this.errorTextEl.textContent = message;
       if (this.btnErrorActionEl) {
         this.btnErrorActionEl.href = actionUrl;
-        this.btnErrorActionEl.textContent = actionText;
+        this.btnErrorActionEl.setAttribute('data-i18n', actionKey);
+        this.btnErrorActionEl.textContent = i18n.t(actionKey);
       }
+    }
+  }
+
+  classLabel(seatClass) {
+    return i18n.t(seatClass === 'Business' ? 'seatmap.classBusiness' : 'seatmap.classEconomy');
+  }
+
+  seatBadgeText(seatNumber, seatClass) {
+    return i18n.tf('checkout.seatBadge', { seat: seatNumber, cls: this.classLabel(seatClass) });
+  }
+
+  payButtonText() {
+    return `${i18n.t('checkout.btnPay')} (${this.expectedTotalAmount.toFixed(2)} ₼)`;
+  }
+
+  /**
+   * Texts built in JS (titles with numbers, prices, option labels) in the new language.
+   * Labels, placeholders and gender options carry data-i18n and are already updated.
+   */
+  refreshLanguageTexts() {
+    if (!this.flight) {
+      if (this.headerRouteEl) this.headerRouteEl.textContent = i18n.t('common.loading');
+      return;
+    }
+
+    this.renderHeaderSummary();
+    this.renderOrderSummary();
+    this.recalculateTotalWithAncillaries();
+
+    if (this.passengersContainerEl) {
+      this.passengersContainerEl.querySelectorAll('.p-title').forEach((el) => {
+        el.textContent = i18n.tf('checkout.passengerTitle', { n: el.dataset.index });
+      });
+      this.passengersContainerEl.querySelectorAll('.passenger-seat-badge').forEach((el) => {
+        el.textContent = this.seatBadgeText(el.dataset.seat, el.dataset.seatClass);
+      });
+      this.passengersContainerEl.querySelectorAll('.p-ancillary-select').forEach((select) => {
+        const options = select.dataset.type === 'meal' ? MEAL_OPTIONS : BAGGAGE_OPTIONS;
+        Array.from(select.options).forEach((opt) => {
+          const option = options.find((o) => o.code === opt.value);
+          if (option) opt.textContent = getAncillaryOptionText(option);
+        });
+      });
+    }
+
+    if (auth.isAuthenticated() && auth.isAdmin() && this.btnPayEl) {
+      this.btnPayEl.textContent = i18n.t('common.adminCannotBook');
     }
   }
 

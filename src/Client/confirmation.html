@@ -4,13 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Bilet Təsdiqi | SkyReserve</title>
+  <meta data-i18n-page-title="confirm.pageTitle">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="css/tokens.css?v=0.2">
-  <link rel="stylesheet" href="css/base.css?v=0.2">
-  <link rel="stylesheet" href="css/components.css?v=0.2">
-  <link rel="stylesheet" href="css/navbar.css?v=0.3">
-  <link rel="stylesheet" href="css/toast.css?v=0.2">
-  <link rel="stylesheet" href="css/confirmation.css?v=0.2">
+  <link rel="stylesheet" href="css/tokens.css?v=0.4">
+  <link rel="stylesheet" href="css/base.css?v=0.3">
+  <link rel="stylesheet" href="css/components.css?v=0.4">
+  <link rel="stylesheet" href="css/navbar.css?v=0.9">
+  <link rel="stylesheet" href="css/toast.css?v=0.5">
+  <link rel="stylesheet" href="css/confirmation.css?v=0.4">
   <script>
     (function() {
       try {
@@ -31,19 +32,19 @@
   <!-- Breadcrumb / Progress Steps -->
   <section class="checkout-header-bar confirmation-progress-bar">
     <div class="container confirmation-header-container">
-      <div class="confirmation-steps-wrapper" role="navigation" aria-label="Rezervasiya addımları">
-        <span class="step-done">✓ 1. Axtarış</span>
+      <div class="confirmation-steps-wrapper" role="navigation" aria-label="Rezervasiya addımları" data-i18n-aria="confirm.stepsAria">
+        <span class="step-done" data-i18n="confirm.stepSearch">✓ 1. Axtarış</span>
         <span class="step-arrow">→</span>
-        <span class="step-done">✓ 2. Reys</span>
+        <span class="step-done" data-i18n="confirm.stepFlight">✓ 2. Reys</span>
         <span class="step-arrow">→</span>
-        <span class="step-done">✓ 3. Yer seçimi</span>
+        <span class="step-done" data-i18n="confirm.stepSeat">✓ 3. Yer seçimi</span>
         <span class="step-arrow">→</span>
-        <span class="step-done">✓ 4. Ödəniş</span>
+        <span class="step-done" data-i18n="confirm.stepPayment">✓ 4. Ödəniş</span>
         <span class="step-arrow">→</span>
-        <span class="step-current">5. Təsdiq & Bilet</span>
+        <span class="step-current" data-i18n="confirm.stepDone">5. Təsdiq & Bilet</span>
       </div>
       <div class="confirmation-home-link">
-        <a href="index.html" class="btn-ghost-home">Ana Səhifə</a>
+        <a href="index.html" class="btn-ghost-home" data-i18n="confirm.homeLink">Ana Səhifə</a>
       </div>
     </div>
   </section>
@@ -53,18 +54,18 @@
     <!-- Loading State -->
     <div id="loading-indicator" style="text-align: center; padding: var(--space-12) 0;">
       <div class="spinner" style="margin: 0 auto var(--space-4);"></div>
-      <p style="color: var(--color-text-muted);">Bilet məlumatları yüklənir...</p>
+      <p style="color: var(--color-text-muted);" data-i18n="confirm.loadingText">Bilet məlumatları yüklənir...</p>
     </div>
 
     <!-- Anonymous Last Name Lookup Fallback (if PNR visited directly without auth/session) -->
     <div id="pnr-lookup-fallback" class="lookup-prompt-card hidden">
-      <h2 style="margin-bottom: var(--space-2); color: var(--color-navy); font-size: var(--text-xl);">Rezervasiyanın Təsdiqi</h2>
-      <p style="font-size: var(--text-sm); color: var(--color-text-muted); margin-bottom: var(--space-4);">
+      <h2 style="margin-bottom: var(--space-2); color: var(--color-heading); font-size: var(--text-xl);" data-i18n="confirm.lookupTitle">Rezervasiyanın Təsdiqi</h2>
+      <p style="font-size: var(--text-sm); color: var(--color-text-muted); margin-bottom: var(--space-4);" data-i18n="confirm.lookupDesc">
         Bu PNR koduna aid bilet məlumatlarını görmək üçün sərnişinin soyadını daxil edin.
       </p>
       <form id="pnr-lookup-form" style="display: flex; gap: var(--space-2); justify-content: center;">
-        <input type="text" id="lookup-last-name" class="form-input" placeholder="Sərnişinin Soyadı" required style="max-width: 240px;" />
-        <button type="submit" class="btn btn-primary" id="btn-lookup-submit">Bax</button>
+        <input type="text" id="lookup-last-name" class="form-input" placeholder="Sərnişinin Soyadı" data-i18n-placeholder="confirm.lookupPlaceholder" required style="max-width: 240px;" />
+        <button type="submit" class="btn btn-primary" id="btn-lookup-submit" data-i18n="confirm.lookupSubmit">Bax</button>
       </form>
       <div id="lookup-error" class="form-error-msg hidden" style="margin-top: var(--space-2); color: var(--color-danger); font-size: var(--text-xs);"></div>
     </div>
@@ -81,33 +82,33 @@
       </section>
 
       <!-- 2. PNR Highlight Card -->
-      <section class="pnr-card" aria-label="Rezervasiya Kodu">
+      <section class="pnr-card" aria-label="Rezervasiya Kodu" data-i18n-aria="confirm.pnrCardAria">
         <div class="pnr-meta">
-          <span class="pnr-label">Rezervasiya nömrəsi (PNR)</span>
+          <span class="pnr-label" data-i18n="confirm.pnrLabel">Rezervasiya nömrəsi (PNR)</span>
           <div class="pnr-code-wrapper">
             <span class="pnr-code-text" id="pnr-code-display">------</span>
-            <button type="button" class="btn-copy-pnr" id="btn-copy-pnr" title="PNR kodunu kopyala">
+            <button type="button" class="btn-copy-pnr" id="btn-copy-pnr" title="PNR kodunu kopyala" data-i18n-title="confirm.copyTitle">
               <span id="copy-icon">📋</span>
-              <span id="copy-text">Kopyala</span>
+              <span id="copy-text" data-i18n="confirm.copyText">Kopyala</span>
             </button>
-            <button type="button" class="btn-copy-pnr btn-speak-pnr" id="btn-speak-pnr" title="PNR kodunu hərf-hərf səslə dinlə" aria-label="PNR kodunu hərf-hərf səslə dinlə">
+            <button type="button" class="btn-copy-pnr btn-speak-pnr" id="btn-speak-pnr" title="PNR kodunu hərf-hərf səslə dinlə" aria-label="PNR kodunu hərf-hərf səslə dinlə" data-i18n-title="confirm.speakTitle" data-i18n-aria="confirm.speakTitle">
               <span id="speak-icon">🔊</span>
-              <span id="speak-text">Dinlə</span>
+              <span id="speak-text" data-i18n="confirm.speakText">Dinlə</span>
             </button>
           </div>
         </div>
 
         <div class="pnr-status-group">
-          <span class="pnr-status-badge" id="pnr-status-badge">Təsdiqləndi</span>
+          <span class="pnr-status-badge" id="pnr-status-badge">---</span>
           <span class="pnr-date" id="pnr-created-date">---</span>
         </div>
       </section>
 
       <!-- 3. Boarding Pass / Itinerary Card -->
-      <section class="ticket-card" aria-label="Uçuş Detalları">
+      <section class="ticket-card" aria-label="Uçuş Detalları" data-i18n-aria="confirm.flightAria">
         <div class="ticket-header">
           <div class="airline-badge-info">
-            <span class="airline-name" id="itinerary-airline">Aviaşirkət</span>
+            <span class="airline-name" id="itinerary-airline">---</span>
             <span class="flight-number-tag" id="itinerary-flight-number">---</span>
           </div>
           <div class="aircraft-model" id="itinerary-aircraft">---</div>
@@ -125,11 +126,11 @@
 
           <!-- Middle Flight Visualizer -->
           <div class="route-middle">
-            <div class="flight-duration-label" id="itinerary-duration">-- saat -- dəq</div>
+            <div class="flight-duration-label" id="itinerary-duration">--</div>
             <div class="flight-line">
               <span class="flight-plane-icon">✈</span>
             </div>
-            <div class="flight-type-badge">Birbaşa uçuş</div>
+            <div class="flight-type-badge" data-i18n="confirm.directFlight">Birbaşa uçuş</div>
           </div>
 
           <!-- Arrival Endpoint -->
@@ -144,22 +145,22 @@
       </section>
 
       <!-- 4. Passengers & Assigned Seats -->
-      <section class="card" style="margin-bottom: var(--space-6);" aria-label="Sərnişinlər və Yerlər">
+      <section class="card" style="margin-bottom: var(--space-6);" aria-label="Sərnişinlər və Yerlər" data-i18n-aria="confirm.passengersAria">
         <h2 class="card-section-title">
-          <span>👥</span> Sərnişinlər və Oturacaqlar
+          <span>👥</span> <span data-i18n="confirm.passengersTitle">Sərnişinlər və Oturacaqlar</span>
         </h2>
         <div class="passengers-table-wrapper">
           <table class="passengers-table">
             <thead>
               <tr>
                 <th>#</th>
-                <th>Sərnişin (Ad, Soyad)</th>
-                <th>Sənəd (Pasport / Ş.V.)</th>
-                <th>Oturacaq</th>
-                <th>Sinif</th>
-                <th>Bilet Nömrəsi</th>
-                <th style="text-align: right;">Qiymət</th>
-                <th style="text-align: center;" id="passengers-boarding-pass-header">Boarding Pass</th>
+                <th data-i18n="confirm.colPassenger">Sərnişin (Ad, Soyad)</th>
+                <th data-i18n="confirm.colDocument">Sənəd (Pasport / Ş.V.)</th>
+                <th data-i18n="confirm.colSeat">Oturacaq</th>
+                <th data-i18n="confirm.colClass">Sinif</th>
+                <th data-i18n="confirm.colTicket">Bilet Nömrəsi</th>
+                <th style="text-align: right;" data-i18n="confirm.colPrice">Qiymət</th>
+                <th style="text-align: center;" id="passengers-boarding-pass-header" data-i18n="confirm.colBoardingPass">Boarding Pass</th>
               </tr>
             </thead>
             <tbody id="passengers-table-body">
@@ -170,26 +171,26 @@
       </section>
 
       <!-- 5. Payment & Contact Summary Grid -->
-      <section class="summary-grid" aria-label="Ödəniş və Əlaqə Xülasəsi">
+      <section class="summary-grid" aria-label="Ödəniş və Əlaqə Xülasəsi" data-i18n-aria="confirm.summaryAria">
         <!-- Order & Payment Details -->
         <div class="summary-card">
           <h2 class="card-section-title">
-            <span>💳</span> Ödəniş Xülasəsi
+            <span>💳</span> <span data-i18n="confirm.paymentTitle">Ödəniş Xülasəsi</span>
           </h2>
           <div class="summary-row">
-            <span>Ödəniş statusu:</span>
-            <span class="badge badge-success" id="payment-status-display">Ödənildi</span>
+            <span data-i18n="confirm.paymentStatusLabel">Ödəniş statusu:</span>
+            <span class="badge badge-success" id="payment-status-display">---</span>
           </div>
           <div class="summary-row">
-            <span>Ödəniş üsulu:</span>
-            <span id="payment-method-display">Bank Kartı</span>
+            <span data-i18n="confirm.paymentMethodLabel">Ödəniş üsulu:</span>
+            <span id="payment-method-display">---</span>
           </div>
           <div class="summary-row">
-            <span>Tranzaksiya kodu:</span>
+            <span data-i18n="confirm.transactionLabel">Tranzaksiya kodu:</span>
             <span id="payment-ref-display" style="font-family: var(--font-mono, monospace); font-size: var(--text-xs);">---</span>
           </div>
           <div class="summary-row total">
-            <span>Yekun Məbləğ:</span>
+            <span data-i18n="confirm.totalLabel">Yekun Məbləğ:</span>
             <span class="total-amount" id="payment-total-display">0.00 AZN</span>
           </div>
         </div>
@@ -197,36 +198,32 @@
         <!-- Contact Information -->
         <div class="summary-card">
           <h2 class="card-section-title">
-            <span>📞</span> Əlaqə Məlumatları
+            <span>📞</span> <span data-i18n="confirm.contactTitle">Əlaqə Məlumatları</span>
           </h2>
           <div class="summary-row">
-            <span>E-poçt:</span>
+            <span data-i18n="confirm.emailLabel">E-poçt:</span>
             <strong id="contact-email-display">---</strong>
           </div>
           <div class="summary-row">
-            <span>Əlaqə nömrəsi:</span>
+            <span data-i18n="confirm.phoneLabel">Əlaqə nömrəsi:</span>
             <strong id="contact-phone-display">---</strong>
           </div>
           <div class="summary-row" style="align-items: flex-start; gap: var(--space-3);">
             <span style="flex-shrink: 0;" data-i18n="confirm.ticketAccessLabel">Elektron bilet:</span>
             <span style="color: var(--color-text); font-weight: var(--font-weight-medium); text-align: right;" data-i18n="confirm.ticketAccessNotice">Biletinizi bu səhifədən və ya 'Səfərlərim' bölməsindən yükləyə bilərsiniz.</span>
           </div>
-          <div class="summary-row">
-            <span>Qeydiyyat (Check-in):</span>
-            <span>Uçuşa 24 saat qalmış aktivləşir</span>
-          </div>
         </div>
       </section>
 
       <!-- 6. Travel Reminders Banner -->
-      <section class="travel-notice" aria-label="Vacib Qeydlər">
+      <section class="travel-notice" aria-label="Vacib Qeydlər" data-i18n-aria="confirm.notesAria">
         <span class="travel-notice-icon">ℹ️</span>
         <div>
-          <strong>Səyahət öncəsi vacib məlumatlar:</strong>
+          <strong data-i18n="confirm.notesTitle">Səyahət öncəsi vacib məlumatlar:</strong>
           <ul>
-            <li>Hava limanında qeydiyyat uçuşa 3 saat qalmış başlayır və 45 dəqiqə qalmış bağlanır.</li>
-            <li>Qeydiyyat və təyyarəyə minik zamanı qeyd etdiyiniz şəxsiyyəti təsdiq edən sənədin əslini təqdim etməyiniz mütləqdir.</li>
-            <li>Bu səhifəni çap edə və ya elektron bilet kimi mobil telefonunuzda saxlaya bilərsiniz.</li>
+            <li data-i18n="confirm.note1">Hava limanında qeydiyyat uçuşa 3 saat qalmış başlayır və 45 dəqiqə qalmış bağlanır.</li>
+            <li data-i18n="confirm.note2">Qeydiyyat və təyyarəyə minik zamanı qeyd etdiyiniz şəxsiyyəti təsdiq edən sənədin əslini təqdim etməyiniz mütləqdir.</li>
+            <li data-i18n="confirm.note3">Bu səhifəni çap edə və ya elektron bilet kimi mobil telefonunuzda saxlaya bilərsiniz.</li>
           </ul>
         </div>
       </section>
@@ -234,15 +231,15 @@
       <!-- 7. Action Buttons Bar -->
       <section class="action-buttons-bar">
         <button type="button" class="btn btn-primary btn-lg" id="btn-print-ticket">
-          <span>🖨️</span> Bileti Çap et / PDF saxla
+          <span>🖨️</span> <span data-i18n="confirm.btnPrint">Bileti Çap et / PDF saxla</span>
         </button>
         <button type="button" class="btn btn-outline btn-lg" id="btn-download-boarding-pass">
-          <span>🎫</span> Boarding Pass (PDF) Yüklə
+          <span>🎫</span> <span data-i18n="confirm.btnBoardingPass">Boarding Pass (PDF) Yüklə</span>
         </button>
         <a href="my-trips.html" class="btn btn-secondary btn-lg">
-          <span>✈️</span> Səfərlərim (My Trips)
+          <span>✈️</span> <span data-i18n="confirm.btnMyTrips">Səfərlərim</span>
         </a>
-        <a href="index.html" class="btn btn-ghost btn-lg">
+        <a href="index.html" class="btn btn-ghost btn-lg" data-i18n="confirm.btnHome">
           Ana Səhifəyə Qayıt
         </a>
       </section>
@@ -253,6 +250,6 @@
   <div id="toast-container"></div>
 
   <!-- JavaScript Modules -->
-  <script type="module" src="js/confirmation.js"></script>
+  <script type="module" src="js/confirmation.js?v=0.3"></script>
 </body>
 </html>

@@ -99,7 +99,7 @@ button:disabled, input:disabled {
 h1, h2, h3, h4, h5, h6 {
   font-weight: var(--font-weight-bold);
   line-height: var(--line-height-tight);
-  color: var(--color-navy);
+  color: var(--color-heading);
 }
 
 h1 { font-size: var(--text-3xl); }

@@ -2,7 +2,10 @@
  * SkyReserve - Client Validation Utilities
  * Enforces field validations matching ASP.NET Core FluentValidation rules.
  * Supports Unicode personal names (including Azerbaijani Latin characters: Ə, Ğ, Ş, etc.).
+ * Messages come from i18n, so they follow the current language.
  */
+
+import { i18n } from './i18n.js';
 
 // Matches Unicode letters, spaces, hyphens, and apostrophes (equivalent to \p{L})
 const UNICODE_NAME_REGEX = /^[\p{L}\s\-']+$/u;
@@ -37,11 +40,11 @@ export function normalizePassport(passport) {
 export function validatePassport(passport) {
   const normalized = normalizePassport(passport);
   if (!normalized) {
-    return { isValid: false, error: 'Şəxsiyyət vəsiqəsi / Pasport nömrəsi mütləqdir.' };
+    return { isValid: false, error: i18n.t('validation.passportRequired') };
   }
 
   if (!PASSPORT_REGEX.test(normalized)) {
-    return { isValid: false, error: 'Pasport / Vəsiqə nömrəsi 6-12 hərf və ya rəqəmdən ibarət olmalıdır (məs: AZE12345678).' };
+    return { isValid: false, error: i18n.t('validation.passportFormat') };
   }
 
   return { isValid: true, error: null };
@@ -54,24 +57,24 @@ export function validatePassport(passport) {
  */
 export function validateDateOfBirth(dobStr) {
   if (!dobStr || !dobStr.trim()) {
-    return { isValid: false, error: 'Doğum tarixi mütləqdir.' };
+    return { isValid: false, error: i18n.t('validation.dobRequired') };
   }
 
   const dob = new Date(dobStr + 'T00:00:00');
   if (isNaN(dob.getTime())) {
-    return { isValid: false, error: 'Düzgün doğum tarixi daxil edin.' };
+    return { isValid: false, error: i18n.t('validation.dobInvalid') };
   }
 
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
   if (dob > today) {
-    return { isValid: false, error: 'Doğum tarixi gələcəkdə ola bilməz.' };
+    return { isValid: false, error: i18n.t('validation.dobFuture') };
   }
 
   const minDate = new Date(today.getFullYear() - 120, today.getMonth(), today.getDate());
   if (dob < minDate) {
-    return { isValid: false, error: 'Sərnişin 120 yaşdan böyük ola bilməz.' };
+    return { isValid: false, error: i18n.t('validation.dobTooOld') };
   }
 
   return { isValid: true, error: null };
@@ -84,12 +87,12 @@ export function validateDateOfBirth(dobStr) {
  */
 export function validatePhone(phone) {
   if (!phone || !phone.trim()) {
-    return { isValid: false, error: 'Əlaqə nömrəsi mütləqdir.' };
+    return { isValid: false, error: i18n.t('validation.phoneRequired') };
   }
 
   const trimmed = phone.trim();
   if (trimmed.length > 20 || !PHONE_REGEX.test(trimmed)) {
-    return { isValid: false, error: 'Düzgün telefon nömrəsi daxil edin (məsələn: +994501234567).' };
+    return { isValid: false, error: i18n.t('validation.phoneFormat') };
   }
 
   return { isValid: true, error: null };
@@ -102,12 +105,12 @@ export function validatePhone(phone) {
  */
 export function validateCardNumber(cardNumber) {
   if (!cardNumber || !cardNumber.trim()) {
-    return { isValid: false, error: 'Kart nömrəsi mütləqdir.' };
+    return { isValid: false, error: i18n.t('validation.cardRequired') };
   }
 
   const digits = cardNumber.replace(/\D/g, '');
   if (digits.length < 13 || digits.length > 19) {
-    return { isValid: false, error: 'Kart nömrəsi 13-19 rəqəmdən ibarət olmalıdır.' };
+    return { isValid: false, error: i18n.t('validation.cardLength') };
   }
 
   // Luhn Algorithm Checksum
@@ -124,7 +127,7 @@ export function validateCardNumber(cardNumber) {
   }
 
   if (sum % 10 !== 0) {
-    return { isValid: false, error: 'Kart nömrəsi etibarsızdır (Luhn yoxlanışı uğursuz oldu).' };
+    return { isValid: false, error: i18n.t('validation.cardLuhn') };
   }
 
   return { isValid: true, error: null };
@@ -137,13 +140,13 @@ export function validateCardNumber(cardNumber) {
  */
 export function validateCardExpiry(expiryStr) {
   if (!expiryStr || !expiryStr.trim()) {
-    return { isValid: false, error: 'Bitmə tarixi mütləqdir (MM/YY).' };
+    return { isValid: false, error: i18n.t('validation.expiryRequired') };
   }
 
   const trimmed = expiryStr.trim();
   const match = EXPIRY_REGEX.exec(trimmed);
   if (!match) {
-    return { isValid: false, error: 'Bitmə tarixi MM/YY formatında olmalıdır (məs: 12/28).' };
+    return { isValid: false, error: i18n.t('validation.expiryFormat') };
   }
 
   const month = parseInt(match[1], 10);
@@ -155,7 +158,7 @@ export function validateCardExpiry(expiryStr) {
   const currentMonth = now.getMonth() + 1; // 1-12
 
   if (fullYear < currentYear || (fullYear === currentYear && month < currentMonth)) {
-    return { isValid: false, error: 'Kartın istifadə müddəti bitib.' };
+    return { isValid: false, error: i18n.t('validation.expiryPast') };
   }
 
   return { isValid: true, error: null, month, year: fullYear };
@@ -168,12 +171,12 @@ export function validateCardExpiry(expiryStr) {
  */
 export function validateCvv(cvv) {
   if (!cvv || !cvv.trim()) {
-    return { isValid: false, error: 'CVV kodu mütləqdir.' };
+    return { isValid: false, error: i18n.t('validation.cvvRequired') };
   }
 
   const trimmed = cvv.trim();
   if (!/^[0-9]{3,4}$/.test(trimmed)) {
-    return { isValid: false, error: 'CVV 3 və ya 4 rəqəmli olmalıdır.' };
+    return { isValid: false, error: i18n.t('validation.cvvFormat') };
   }
 
   return { isValid: true, error: null };
@@ -186,16 +189,16 @@ export function validateCvv(cvv) {
  */
 export function validateEmail(email) {
   if (!email || !email.trim()) {
-    return { isValid: false, error: 'E-poçt ünvanı mütləqdir.' };
+    return { isValid: false, error: i18n.t('validation.emailRequired') };
   }
 
   const trimmed = email.trim();
   if (trimmed.length > 256) {
-    return { isValid: false, error: 'E-poçt ünvanı 256 simvoldan çox ola bilməz.' };
+    return { isValid: false, error: i18n.t('validation.emailTooLong') };
   }
 
   if (!EMAIL_REGEX.test(trimmed)) {
-    return { isValid: false, error: 'Düzgün e-poçt ünvanı daxil edin (məsələn: ad@domain.com).' };
+    return { isValid: false, error: i18n.t('validation.emailFormat') };
   }
 
   return { isValid: true, error: null };
@@ -215,26 +218,26 @@ export function validatePassword(password) {
   if (!password) {
     return {
       isValid: false,
-      errors: ['Şifrə mütləqdir.'],
-      error: 'Şifrə mütləqdir.'
+      errors: [i18n.t('validation.passwordRequired')],
+      error: i18n.t('validation.passwordRequired')
     };
   }
 
   const errors = [];
   if (password.length < 8) {
-    errors.push('Şifrə ən azı 8 simvoldan ibarət olmalıdır.');
+    errors.push(i18n.t('validation.passwordLength'));
   }
   if (!/[A-Z]/.test(password)) {
-    errors.push('Ən azı 1 böyük hərf olmalıdır (A-Z).');
+    errors.push(i18n.t('validation.passwordUpper'));
   }
   if (!/[a-z]/.test(password)) {
-    errors.push('Ən azı 1 kiçik hərf olmalıdır (a-z).');
+    errors.push(i18n.t('validation.passwordLower'));
   }
   if (!/[0-9]/.test(password)) {
-    errors.push('Ən azı 1 rəqəm olmalıdır (0-9).');
+    errors.push(i18n.t('validation.passwordNumber'));
   }
   if (!/[^a-zA-Z0-9]/.test(password)) {
-    errors.push('Ən azı 1 xüsusi simvol olmalıdır (!@#$%^&* və s.).');
+    errors.push(i18n.t('validation.passwordSpecial'));
   }
 
   return {
@@ -251,18 +254,18 @@ export function validatePassword(password) {
  * @param {string} fieldLabel
  * @returns {{ isValid: boolean, error: string | null }}
  */
-export function validateName(name, fieldLabel = 'Ad') {
+export function validateName(name, fieldLabel = i18n.t('validation.labelName')) {
   if (!name || !name.trim()) {
-    return { isValid: false, error: `${fieldLabel} mütləqdir.` };
+    return { isValid: false, error: i18n.tf('validation.nameRequired', { field: fieldLabel }) };
   }
 
   const trimmed = name.trim();
   if (trimmed.length > 50) {
-    return { isValid: false, error: `${fieldLabel} 50 simvoldan çox ola bilməz.` };
+    return { isValid: false, error: i18n.tf('validation.nameTooLong', { field: fieldLabel }) };
   }
 
   if (!UNICODE_NAME_REGEX.test(trimmed)) {
-    return { isValid: false, error: `${fieldLabel} yalnız hərflər, boşluq, defis və ya apostrofdan ibarət ola bilər.` };
+    return { isValid: false, error: i18n.tf('validation.nameChars', { field: fieldLabel }) };
   }
 
   return { isValid: true, error: null };
@@ -276,11 +279,11 @@ export function validateName(name, fieldLabel = 'Ad') {
  */
 export function validateConfirmPassword(password, confirmPassword) {
   if (!confirmPassword) {
-    return { isValid: false, error: 'Şifrənin təkrarı mütləqdir.' };
+    return { isValid: false, error: i18n.t('validation.confirmRequired') };
   }
 
   if (password !== confirmPassword) {
-    return { isValid: false, error: 'Şifrələr uyğun gəlmir.' };
+    return { isValid: false, error: i18n.t('validation.confirmMismatch') };
   }
 
   return { isValid: true, error: null };

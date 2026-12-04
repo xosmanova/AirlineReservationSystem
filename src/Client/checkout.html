@@ -4,13 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sifarişin Rəsmiləşdirilməsi | SkyReserve</title>
+  <meta data-i18n-page-title="checkout.pageTitle">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="css/tokens.css?v=0.2">
-  <link rel="stylesheet" href="css/base.css?v=0.2">
-  <link rel="stylesheet" href="css/components.css?v=0.2">
-  <link rel="stylesheet" href="css/navbar.css?v=0.3">
-  <link rel="stylesheet" href="css/toast.css?v=0.2">
-  <link rel="stylesheet" href="css/checkout.css?v=0.2">
+  <link rel="stylesheet" href="css/tokens.css?v=0.4">
+  <link rel="stylesheet" href="css/base.css?v=0.3">
+  <link rel="stylesheet" href="css/components.css?v=0.4">
+  <link rel="stylesheet" href="css/navbar.css?v=0.9">
+  <link rel="stylesheet" href="css/toast.css?v=0.5">
+  <link rel="stylesheet" href="css/checkout.css?v=0.3">
   <script>
     (function() {
       try {
@@ -24,7 +25,7 @@
     })();
   </script>
 </head>
-<body>
+<body data-booking-step>
   <!-- Header / Navigation -->
   <div id="navbar-container"></div>
 
@@ -33,7 +34,7 @@
     <div class="container">
       <div class="checkout-header-content">
         <div style="display: flex; align-items: center; gap: var(--space-3); font-weight: var(--font-weight-bold); font-size: var(--text-lg); flex-wrap: wrap;">
-          <a href="seatmap.html" class="btn btn-ghost btn-sm" id="btn-back-seatmap" style="color: #ffffff; padding: 0 var(--space-2);" title="Oturacaq seçiminə qayıt" data-i18n="checkout.backToSeatmap">
+          <a href="seatmap.html" class="btn btn-ghost btn-sm" id="btn-back-seatmap" style="color: #ffffff; padding: 0 var(--space-2);" title="Oturacaq seçiminə qayıt" data-i18n="checkout.backToSeatmap" data-i18n-title="checkout.backToSeatSelection">
             ← Oturacaq seçimi
           </a>
           <span id="header-route">Yüklənir...</span>
@@ -101,7 +102,7 @@
             <div class="form-grid-2">
               <div class="form-group mb-0">
                 <label for="contact-email" class="form-label" data-i18n="checkout.contactEmailLabel">E-poçt ünvanı *</label>
-                <input type="email" id="contact-email" class="form-input" placeholder="nümunə@domain.com" required />
+                <input type="email" id="contact-email" class="form-input" placeholder="nümunə@domain.com" data-i18n-placeholder="checkout.emailPlaceholder" required />
                 <div class="form-error" id="contact-email-error"></div>
               </div>
 
@@ -163,14 +164,14 @@
       </form>
 
       <!-- Right Column: Sticky Order Summary Sidebar -->
-      <aside class="checkout-sidebar" aria-label="Sifarişin xülasəsi">
+      <aside class="checkout-sidebar" aria-label="Sifarişin xülasəsi" data-i18n-aria="checkout.summaryAria">
         <div class="order-summary-card">
           <h3 class="order-summary-title" data-i18n="checkout.summaryTitle">Sifariş Xülasəsi</h3>
 
           <!-- Flight Info -->
           <div class="summary-flight-info">
-            <div class="summary-flight-route" id="summary-route">Bakı ➔ İstanbul</div>
-            <div class="summary-flight-meta" id="summary-meta">J2203 • Azerbaijan Airlines</div>
+            <div class="summary-flight-route" id="summary-route">---</div>
+            <div class="summary-flight-meta" id="summary-meta">---</div>
             <div class="summary-flight-meta" id="summary-datetime-display">---</div>
           </div>
 
@@ -203,6 +204,7 @@
             type="button"
             class="btn btn-primary btn-block btn-lg"
             id="btn-pay"
+            data-fab-avoid
             data-i18n="checkout.btnPay"
           >
             Ödənişi Tamamla
@@ -221,7 +223,7 @@
   <!-- Footer -->
   <footer class="site-footer" style="border-top: 1px solid var(--color-border); background-color: var(--color-bg-subtle); padding: var(--space-8) 0; text-align: center; color: var(--color-text-muted); font-size: var(--text-sm); margin-top: var(--space-12);">
     <div class="container">
-      <p>&copy; 2026 SkyReserve. Final Project - Code Academy.</p>
+      <p>&copy; 2026 SkyReserve</p>
     </div>
   </footer>
 
@@ -229,6 +231,6 @@
   <div id="toast-container" aria-live="polite"></div>
 
   <!-- Scripts -->
-  <script type="module" src="js/checkout.js"></script>
+  <script type="module" src="js/checkout.js?v=0.4"></script>
 </body>
 </html>

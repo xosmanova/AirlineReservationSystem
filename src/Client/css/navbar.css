@@ -44,7 +44,7 @@
 .navbar-nav {
   display: none; /* hidden on mobile, shown on desktop */
   align-items: center;
-  gap: var(--space-6);
+  gap: var(--space-4);
   list-style: none;
 }
 
@@ -62,6 +62,10 @@
 .nav-link.active {
   color: #ffffff;
   text-decoration: none;
+}
+
+.nav-link.active {
+  font-weight: var(--font-weight-bold);
 }
 
 .nav-link.active::after {
@@ -169,6 +173,15 @@
   display: block;
 }
 
+/* In the drawer the active link uses the accent colour instead of the underline */
+.navbar-drawer .nav-link.active {
+  color: var(--color-accent) !important;
+}
+
+.navbar-drawer .nav-link.active::after {
+  display: none;
+}
+
 .navbar-drawer .drawer-auth {
   display: flex;
   flex-direction: column;
@@ -176,8 +189,10 @@
   margin-top: var(--space-4);
 }
 
-/* Desktop Breakpoint */
-@media (min-width: 768px) {
+/* Desktop Breakpoint: below 1024px the links, language, theme, voice and account
+   controls do not fit on one row (with a signed-in user the logout button was cut off at 768px),
+   so tablets use the hamburger menu as well */
+@media (min-width: 1024px) {
   .navbar-toggle {
     display: none;
   }
@@ -192,6 +207,26 @@
 
   .navbar-drawer {
     display: none !important;
+  }
+}
+
+/* Tablet / small laptop: links and all controls share one row, so the toggle
+   labels are dropped (icon + title tooltip stay) and the user name is capped */
+@media (min-width: 1024px) and (max-width: 1100px) {
+  .btn-nav-theme .theme-label,
+  .btn-voice-assistant-toggle .voice-assistant-label {
+    display: none;
+  }
+
+  .navbar-auth {
+    gap: var(--space-2);
+  }
+
+  .user-pill .user-name {
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 

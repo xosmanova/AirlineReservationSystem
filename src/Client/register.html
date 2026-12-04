@@ -6,11 +6,11 @@
   <title>Qeydiyyatdan keç | SkyReserve</title>
   <meta data-i18n-page-title="auth.registerPageTitle">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="css/tokens.css?v=0.2">
-  <link rel="stylesheet" href="css/base.css?v=0.2">
-  <link rel="stylesheet" href="css/components.css?v=0.2">
-  <link rel="stylesheet" href="css/navbar.css?v=0.3">
-  <link rel="stylesheet" href="css/toast.css?v=0.2">
+  <link rel="stylesheet" href="css/tokens.css?v=0.4">
+  <link rel="stylesheet" href="css/base.css?v=0.3">
+  <link rel="stylesheet" href="css/components.css?v=0.4">
+  <link rel="stylesheet" href="css/navbar.css?v=0.9">
+  <link rel="stylesheet" href="css/toast.css?v=0.5">
   <script>
     (function() {
       try {
@@ -242,7 +242,10 @@
       btn.addEventListener('click', () => {
         const isPassword = input.type === 'password';
         input.type = isPassword ? 'text' : 'password';
-        btn.setAttribute('aria-label', isPassword ? 'Şifrəni gizlət' : 'Şifrəni göstər');
+        // data-i18n-aria is switched too, so a language change keeps the right action
+        const ariaKey = isPassword ? 'auth.hidePasswordAria' : 'auth.showPasswordAria';
+        btn.setAttribute('data-i18n-aria', ariaKey);
+        btn.setAttribute('aria-label', i18n.t(ariaKey));
         btn.textContent = isPassword ? '🔒' : '👁';
       });
     };
@@ -293,7 +296,7 @@
       let hasError = false;
 
       // Validate First Name
-      const firstNameVal = validateName(firstNameInput.value, 'Ad');
+      const firstNameVal = validateName(firstNameInput.value, i18n.t('validation.labelFirstName'));
       if (!firstNameVal.isValid) {
         firstNameInput.classList.add('is-invalid');
         firstNameError.textContent = firstNameVal.error;
@@ -302,7 +305,7 @@
       }
 
       // Validate Last Name
-      const lastNameVal = validateName(lastNameInput.value, 'Soyad');
+      const lastNameVal = validateName(lastNameInput.value, i18n.t('validation.labelLastName'));
       if (!lastNameVal.isValid) {
         lastNameInput.classList.add('is-invalid');
         lastNameError.textContent = lastNameVal.error;
@@ -350,7 +353,7 @@
           password: passwordInput.value
         });
 
-        toast.success('Qeydiyyat uğurla tamamlandı! Xoş gəlmisiniz.', 'Uğurlu');
+        toast.success(i18n.t('auth.registerSuccess'), i18n.t('auth.successTitle'));
 
         setTimeout(() => {
           // Only same-origin relative paths; anything else goes to index.html
@@ -362,16 +365,16 @@
 
         if (err.statusCode === 409) {
           emailInput.classList.add('is-invalid');
-          emailError.textContent = 'Bu e-poçt ünvanı ilə artıq qeydiyyatdan keçilib.';
+          emailError.textContent = i18n.t('auth.emailTaken');
           emailError.classList.add('is-visible');
-          toast.error('Bu e-poçt ünvanı ilə artıq qeydiyyatdan keçilib.', 'Qeydiyyat xətası');
+          toast.error(i18n.t('auth.emailTaken'), i18n.t('auth.registerErrorTitle'));
         } else if (err.errors && typeof err.errors === 'object') {
           // Display validation errors returned from backend
           const firstKey = Object.keys(err.errors)[0];
           const firstMsg = Array.isArray(err.errors[firstKey]) ? err.errors[firstKey][0] : err.errors[firstKey];
-          toast.error(firstMsg || err.message, 'Validasiya xətası');
+          toast.error(firstMsg || err.message, i18n.t('auth.validationErrorTitle'));
         } else {
-          toast.error(err.message || 'Qeydiyyat zamanı xəta baş verdi.');
+          toast.error(err.message || i18n.t('auth.registerError'));
         }
       }
     });

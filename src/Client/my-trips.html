@@ -4,14 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Səfərlərim | SkyReserve</title>
+  <meta data-i18n-page-title="trips.pageTitle">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="css/tokens.css?v=0.2">
-  <link rel="stylesheet" href="css/base.css?v=0.2">
-  <link rel="stylesheet" href="css/components.css?v=0.2">
-  <link rel="stylesheet" href="css/navbar.css?v=0.3">
-  <link rel="stylesheet" href="css/modal.css?v=0.2">
-  <link rel="stylesheet" href="css/toast.css?v=0.2">
-  <link rel="stylesheet" href="css/my-trips.css?v=0.2">
+  <link rel="stylesheet" href="css/tokens.css?v=0.4">
+  <link rel="stylesheet" href="css/base.css?v=0.3">
+  <link rel="stylesheet" href="css/components.css?v=0.4">
+  <link rel="stylesheet" href="css/navbar.css?v=0.9">
+  <link rel="stylesheet" href="css/modal.css?v=0.3">
+  <link rel="stylesheet" href="css/toast.css?v=0.5">
+  <link rel="stylesheet" href="css/my-trips.css?v=0.5">
   <script>
     (function() {
       try {
@@ -30,41 +31,6 @@
       width: 100%;
       box-sizing: border-box;
       overflow-x: hidden;
-    }
-    .alert.alert-info {
-      background-color: var(--color-bg-card);
-      border: 1px solid var(--color-border);
-      border-left: 4px solid var(--color-primary);
-      border-radius: var(--radius-lg);
-      padding: var(--space-4) var(--space-5);
-      display: flex;
-      align-items: flex-start;
-      gap: var(--space-3);
-      box-shadow: var(--shadow-xs);
-      margin-bottom: var(--space-6);
-    }
-    .alert.alert-info .alert-icon {
-      font-size: var(--text-xl);
-      line-height: 1;
-      color: var(--color-primary);
-      flex-shrink: 0;
-      margin-top: 2px;
-    }
-    .alert.alert-info .alert-title {
-      font-weight: var(--font-weight-bold);
-      color: var(--color-navy);
-      font-size: var(--text-base);
-      margin-bottom: var(--space-1);
-    }
-    .alert.alert-info .alert-message {
-      font-size: var(--text-sm);
-      color: var(--color-text-muted);
-      line-height: var(--leading-relaxed);
-    }
-    .alert.alert-info .alert-message a {
-      color: var(--color-primary);
-      font-weight: var(--font-weight-bold);
-      text-decoration: underline;
     }
     @media (max-width: 640px) {
       .anonymous-lookup-bar {
@@ -118,7 +84,7 @@
     </section>
 
     <!-- Anonymous / Quick PNR Lookup Bar -->
-    <section class="anonymous-lookup-bar" aria-label="PNR ilə Sürətli Axtarış">
+    <section class="anonymous-lookup-bar" aria-label="PNR ilə Sürətli Axtarış" data-i18n-aria="trips.lookupAria">
       <div class="lookup-bar-info">
         <span class="lookup-bar-icon">🔍</span>
         <div>
@@ -165,7 +131,7 @@
     </div>
 
     <!-- Trips Tabs Navigation -->
-    <nav class="trips-tabs" aria-label="Səfər kateqoriyaları">
+    <nav class="trips-tabs" aria-label="Səfər kateqoriyaları" data-i18n-aria="trips.tabsAria">
       <button type="button" class="tab-btn active" data-status="upcoming" id="tab-upcoming">
         <span data-i18n="trips.tabUpcoming">Gələcək Uçuşlar</span>
         <span class="tab-badge" id="count-upcoming">0</span>
@@ -211,6 +177,6 @@
   <div id="toast-container" aria-live="polite"></div>
 
   <!-- JavaScript Modules -->
-  <script type="module" src="js/my-trips.js?v=0.2"></script>
+  <script type="module" src="js/my-trips.js?v=0.4"></script>
 </body>
 </html>

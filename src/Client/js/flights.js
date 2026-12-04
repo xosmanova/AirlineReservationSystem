@@ -16,16 +16,30 @@ import {
   getTimeZoneNote
 } from './utils/timezone.js';
 
+// Quick picks shown when the page is opened without a route (same routes as the home page cards)
+const POPULAR_ROUTES = [
+  { toId: 2, toCode: 'IST', labelKey: 'chips.bakuIstanbul' },
+  { toId: 4, toCode: 'DXB', labelKey: 'chips.bakuDubai' },
+  { toId: 6, toCode: 'LHR', labelKey: 'chips.bakuLondon' },
+  { toId: 7, toCode: 'FRA', labelKey: 'chips.bakuFrankfurt' }
+];
+
 class FlightResultsApp {
   constructor() {
     this.searchParams = new URLSearchParams(window.location.search);
+    const departureAirportId = parseInt(this.searchParams.get('departureAirportId'), 10);
+    const arrivalAirportId = parseInt(this.searchParams.get('arrivalAirportId'), 10);
+    // Without both airports there is nothing to search: show route picks instead of a made-up route
+    this.hasRoute = departureAirportId > 0 && arrivalAirportId > 0;
+    this.routePricesPromise = null;
+
     this.state = {
-      departureAirportId: parseInt(this.searchParams.get('departureAirportId') || '1', 10),
-      arrivalAirportId: parseInt(this.searchParams.get('arrivalAirportId') || '2', 10),
+      departureAirportId: this.hasRoute ? departureAirportId : null,
+      arrivalAirportId: this.hasRoute ? arrivalAirportId : null,
       departureDate: this.searchParams.get('departureDate') || this.getDefaultDate(),
       returnDate: this.searchParams.get('returnDate') || '',
       tripType: this.searchParams.get('tripType') || 'oneway',
-      passengersCount: parseInt(this.searchParams.get('passengersCount') || '1', 10),
+      passengersCount: Math.max(1, Math.min(9, parseInt(this.searchParams.get('passengersCount'), 10) || 1)),
       airlineId: null,
       maxStops: null,
       minPrice: null,
@@ -87,7 +101,9 @@ class FlightResultsApp {
   handleLanguageChange() {
     this.renderSummaryHeader();
     this.updateMobileFilterButton();
-    if (this.lastResults) {
+    if (!this.hasRoute) {
+      this.renderNoRoute();
+    } else if (this.lastResults) {
       this.renderResults(this.lastResults.outbound, this.lastResults.inbound, { announce: false });
     } else if (this.lastErrorMessage !== null) {
       this.renderError(this.lastErrorMessage);
@@ -304,6 +320,11 @@ class FlightResultsApp {
   }
 
   async fetchFlights() {
+    if (!this.hasRoute) {
+      this.renderNoRoute();
+      return;
+    }
+
     this.renderSkeletons();
 
     try {
@@ -348,6 +369,11 @@ class FlightResultsApp {
     }
   }
 
+  // "10 / 34" when the list is cut short, otherwise just the count
+  formatShownCount(shown, total) {
+    return total > shown ? i18n.tf('flights.countOfTotal', { shown, total }) : String(shown);
+  }
+
   renderResults(pagedResult, returnPagedResult, { announce = true } = {}) {
     if (!this.resultsContainer) return;
     this.lastResults = { outbound: pagedResult, inbound: returnPagedResult };
@@ -362,7 +388,10 @@ class FlightResultsApp {
     if (totalCount > 0) {
       if (this.resultsCountEl) {
         this.resultsCountEl.textContent = isRound
-          ? i18n.tf('flights.countRound', { out: totalCount, ret: returnItems.length })
+          ? i18n.tf('flights.countRound', {
+              out: this.formatShownCount(items.length, totalCount),
+              ret: this.formatShownCount(returnItems.length, returnPagedResult?.totalCount || 0)
+            })
           : this.formatFlightCount(totalCount);
       }
 
@@ -388,6 +417,12 @@ class FlightResultsApp {
       const dest = this.airports.find(a => a.id === this.state.arrivalAirportId);
       const originName = origin?.city || this.searchParams.get('originCode') || '—';
       const destName = dest?.city || this.searchParams.get('destCode') || '—';
+
+      // Round-trip results are not paginated and each direction is booked on its own
+      const roundTripNote = document.createElement('p');
+      roundTripNote.style.cssText = 'margin:0 0 14px; font-size:13px; color:var(--color-text-muted);';
+      roundTripNote.textContent = i18n.t('flights.roundTripNote');
+      this.resultsContainer.appendChild(roundTripNote);
 
       const outBanner = document.createElement('div');
       outBanner.style.cssText = 'display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; padding:12px 18px; background:linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border:1px solid #bae6fd; border-radius:12px;';
@@ -671,6 +706,72 @@ class FlightResultsApp {
     });
   }
 
+  renderNoRoute() {
+    this.lastResults = null;
+    this.lastErrorMessage = null;
+    if (this.resultsCountEl) this.resultsCountEl.textContent = '';
+    if (this.paginationContainer) this.paginationContainer.innerHTML = '';
+
+    const buttons = POPULAR_ROUTES.map(r => `
+      <button type="button" class="btn btn-outline btn-sm" data-route-to="${r.toCode}">
+        ✈️ ${escapeHtml(i18n.t(r.labelKey))}
+      </button>
+    `).join('');
+
+    this.resultsContainer.innerHTML = `
+      <div class="results-state-card">
+        <span class="state-icon" aria-hidden="true">🗺️</span>
+        <h3 class="state-title">${escapeHtml(i18n.t('flights.noRouteTitle'))}</h3>
+        <p class="state-description">${escapeHtml(i18n.t('flights.noRouteDesc'))}</p>
+        <p class="state-description" style="margin-bottom: var(--space-3); font-weight: 600;">${escapeHtml(i18n.t('flights.popularRoutes'))}</p>
+        <div style="display: flex; gap: var(--space-3); justify-content: center; flex-wrap: wrap;">
+          ${buttons}
+        </div>
+      </div>
+    `;
+
+    this.resultsContainer.querySelectorAll('[data-route-to]').forEach(btn => {
+      btn.addEventListener('click', () => this.openPopularRoute(btn.getAttribute('data-route-to')));
+    });
+
+    // Loaded once in the background so a click can open the cheapest day right away
+    if (!this.routePricesPromise) this.routePricesPromise = this.loadRoutePrices();
+  }
+
+  async loadRoutePrices() {
+    try {
+      const params = new URLSearchParams({ from: 'GYD', to: POPULAR_ROUTES.map(r => r.toCode).join(',') });
+      const res = await http.get(`${API_CONFIG.ENDPOINTS.ROUTE_PRICES}?${params.toString()}`);
+      return Array.isArray(res) ? res : [];
+    } catch (err) {
+      console.warn('Popular route prices could not be loaded:', err);
+      return [];
+    }
+  }
+
+  async openPopularRoute(destCode) {
+    const route = POPULAR_ROUTES.find(r => r.toCode === destCode);
+    if (!route) return;
+
+    this.resultsContainer.querySelectorAll('[data-route-to]').forEach(btn => { btn.disabled = true; });
+
+    // Open the day of the cheapest flight; without price data fall back to tomorrow
+    const prices = await (this.routePricesPromise || this.loadRoutePrices());
+    const cheapest = prices.find(p => p.arrivalAirportIata === destCode);
+
+    const params = new URLSearchParams({
+      departureAirportId: '1',
+      originCode: 'GYD',
+      arrivalAirportId: String(route.toId),
+      destCode,
+      departureDate: cheapest?.departureDateLocal || getTomorrowBakuDate(),
+      passengersCount: String(this.state.passengersCount),
+      tripType: 'oneway'
+    });
+
+    window.location.href = `flights.html?${params.toString()}`;
+  }
+
   shiftDate(days) {
     const cur = new Date(this.state.departureDate + 'T00:00:00');
     cur.setDate(cur.getDate() + days);
@@ -766,6 +867,16 @@ class FlightResultsApp {
     const d = String(now.getDate()).padStart(2, '0');
     return `${y}-${m}-${d}`;
   }
+}
+
+// Tomorrow as YYYY-MM-DD in Asia/Baku (flight dates are local to Baku)
+function getTomorrowBakuDate() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Baku',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(new Date(Date.now() + 86400000));
 }
 
 function escapeHtml(str) {

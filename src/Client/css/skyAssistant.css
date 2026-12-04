@@ -4,9 +4,12 @@
  * Conforms to taste-skill guidelines with smooth micro-interactions.
  */
 
+/* --fab-lift is set by skyAssistant.js while the button would cover an element
+   marked with data-fab-avoid (a main action button), so the button and the panel move up above it. */
 .sky-assistant-fab {
+  --fab-offset: 24px;
   position: fixed;
-  bottom: 24px;
+  bottom: calc(var(--fab-offset) + var(--fab-lift, 0px));
   right: 24px;
   z-index: 1080;
   display: flex;
@@ -19,7 +22,7 @@
   border-radius: 9999px;
   box-shadow: 0 8px 24px rgba(0, 82, 204, 0.35);
   cursor: pointer;
-  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s ease;
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s ease, bottom 0.2s ease;
   font-family: inherit;
   font-size: 14px;
   font-weight: 600;
@@ -42,7 +45,7 @@
 
 .sky-assistant-panel {
   position: fixed;
-  bottom: 84px;
+  bottom: calc(84px + var(--fab-lift, 0px));
   right: 24px;
   width: 380px;
   max-width: calc(100vw - 32px);
@@ -364,6 +367,32 @@
 @keyframes typing {
   0%, 80%, 100% { transform: scale(0); opacity: 0.4; }
   40% { transform: scale(1); opacity: 1; }
+}
+
+/* Mobile: a round icon-only button takes less room next to the page's own buttons */
+@media (max-width: 640px) {
+  .sky-assistant-fab {
+    --fab-offset: 16px;
+    right: 16px;
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+  }
+
+  .sky-assistant-fab .fab-text {
+    display: none;
+  }
+}
+
+/* Seat selection and payment (<body data-booking-step>): on phones and small tablets
+   the assistant is not shown at all, so nothing covers the booking form or its buttons */
+@media (max-width: 768px) {
+  body[data-booking-step] .sky-assistant-fab,
+  body[data-booking-step] .sky-assistant-panel {
+    display: none;
+  }
 }
 
 @media (max-width: 480px) {

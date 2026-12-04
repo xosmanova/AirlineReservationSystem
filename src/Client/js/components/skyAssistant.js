@@ -29,16 +29,21 @@ export class SkyAssistantComponent {
 
     this.render();
     this.bindEvents();
+    this.keepClearOfMainActions();
     this.setupInitialGreeting();
+    // Messages already in the log stay as they are; the fixed labels follow the language
+    window.addEventListener('languagechange', () => this.applyLanguage());
   }
 
   render() {
-    const isEn = i18n.getLanguage() === 'en';
     const fabLabel = i18n.t('assistant.fabLabel');
     const title = i18n.t('assistant.title');
     const subtitle = i18n.t('assistant.subtitle');
     const panelAria = i18n.t('assistant.panelAria');
-    const placeholder = isEn ? 'Ask a question...' : 'Sualınızı yazın...';
+    const placeholder = i18n.t('assistant.placeholder');
+    const closeLabel = i18n.t('common.close');
+    const micLabel = i18n.t('assistant.micLabel');
+    const sendLabel = i18n.t('common.send');
 
     this.root.innerHTML = `
       <!-- Floating Action Button -->
@@ -56,11 +61,11 @@ export class SkyAssistantComponent {
               <h2 class="sky-assistant-title">${title}</h2>
               <div class="sky-assistant-subtitle">
                 <span class="sky-status-dot" aria-hidden="true"></span>
-                <span>${subtitle}</span>
+                <span class="sky-assistant-subtitle-text">${subtitle}</span>
               </div>
             </div>
           </div>
-          <button type="button" class="sky-assistant-close-btn" id="sky-assistant-close" aria-label="Bağla" title="Bağla">✕</button>
+          <button type="button" class="sky-assistant-close-btn" id="sky-assistant-close" aria-label="${closeLabel}" title="${closeLabel}">✕</button>
         </header>
 
         <div class="sky-assistant-body" id="sky-assistant-messages" role="log" aria-live="polite"></div>
@@ -68,11 +73,11 @@ export class SkyAssistantComponent {
         <div class="sky-assistant-chips" id="sky-assistant-chips"></div>
 
         <form class="sky-assistant-footer" id="sky-assistant-form">
-          <button type="button" class="sky-assistant-mic-btn" id="sky-assistant-mic" title="Səslə deyin / Speak with voice" aria-label="Səslə sual ver">
+          <button type="button" class="sky-assistant-mic-btn" id="sky-assistant-mic" title="${micLabel}" aria-label="${micLabel}">
             🎙️
           </button>
           <input type="text" class="sky-assistant-input" id="sky-assistant-input" placeholder="${placeholder}" autocomplete="off" maxlength="300" />
-          <button type="submit" class="sky-assistant-send-btn" id="sky-assistant-send" title="Göndər" aria-label="Göndər">
+          <button type="submit" class="sky-assistant-send-btn" id="sky-assistant-send" title="${sendLabel}" aria-label="${sendLabel}">
             ➤
           </button>
         </form>
@@ -88,29 +93,55 @@ export class SkyAssistantComponent {
   }
 
   setupInitialGreeting() {
-    const isEn = i18n.getLanguage() === 'en';
-    const welcome = isEn
-      ? "Hello! I am SkyAssistant. I'm here to help you with baggage rules, ticket cancellations & refund tiers, live flight tracking, and booking policies."
-      : "Salam! Mən SkyAssistant. Uçuşlar, baqaj qaydaları, biletin ləğvi və geri qaytarılması, canlı izləmə və digər suallarınız üçün kömək etməyə hazıram.";
-
-    const defaultChips = isEn
-      ? [
-          "Baggage policies",
-          "Refund percentages",
-          "Live flight radar",
-          "10-minute hold lock"
-        ]
-      : [
-          "Baqaj qaydaları",
-          "Bilet ləğvi faizləri",
-          "Canlı uçuş izləmə",
-          "10 dəqiqəlik hold"
-        ];
+    const welcome = i18n.t('assistant.welcome');
+    const defaultChips = [
+      i18n.t('assistant.chipBaggage'),
+      i18n.t('assistant.chipRefund'),
+      i18n.t('assistant.chipTracking'),
+      i18n.t('assistant.chipHold')
+    ];
 
     this.addAssistantMessage({
       answer: welcome,
       suggestedQuestions: defaultChips
     });
+  }
+
+  /**
+   * Moves the button up while it would cover an element marked with data-fab-avoid
+   * (the hero search bar, the pay and seat-hold buttons). The overlap is measured against
+   * the button's normal place, so it goes back down as soon as the element scrolls away.
+   */
+  keepClearOfMainActions() {
+    const fab = this.root.querySelector('#sky-assistant-fab');
+    const GAP = 12;
+    let frame = 0;
+
+    const update = () => {
+      frame = 0;
+      const rect = fab.getBoundingClientRect();
+      const offset = parseFloat(getComputedStyle(fab).getPropertyValue('--fab-offset')) || 0;
+      const bottom = window.innerHeight - offset;
+      const top = bottom - rect.height;
+
+      let lift = 0;
+      document.querySelectorAll('[data-fab-avoid]').forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) return; // hidden
+        const overlaps = r.left < rect.right && r.right > rect.left && r.top < bottom && r.bottom > top;
+        if (overlaps) lift = Math.max(lift, bottom - r.top + GAP);
+      });
+      this.root.style.setProperty('--fab-lift', `${Math.round(lift)}px`);
+    };
+
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    // Buttons appear and the layout changes after the page loads its data
+    new ResizeObserver(schedule).observe(document.body);
+    schedule();
   }
 
   bindEvents() {
@@ -130,6 +161,33 @@ export class SkyAssistantComponent {
 
     // Voice recognition
     this.micBtn.addEventListener('click', () => this.toggleVoiceRecognition());
+  }
+
+  applyLanguage() {
+    const fabLabel = i18n.t('assistant.fabLabel');
+    const fab = this.root.querySelector('#sky-assistant-fab');
+    if (fab) {
+      fab.setAttribute('aria-label', fabLabel);
+      fab.title = fabLabel;
+      const fabText = fab.querySelector('.fab-text');
+      if (fabText) fabText.textContent = fabLabel;
+    }
+
+    this.panel.setAttribute('aria-label', i18n.t('assistant.panelAria'));
+    const titleEl = this.root.querySelector('.sky-assistant-title');
+    if (titleEl) titleEl.textContent = i18n.t('assistant.title');
+    const subtitleEl = this.root.querySelector('.sky-assistant-subtitle-text');
+    if (subtitleEl) subtitleEl.textContent = i18n.t('assistant.subtitle');
+
+    const setLabel = (el, text) => {
+      if (!el) return;
+      el.title = text;
+      el.setAttribute('aria-label', text);
+    };
+    setLabel(this.root.querySelector('#sky-assistant-close'), i18n.t('common.close'));
+    setLabel(this.micBtn, i18n.t('assistant.micLabel'));
+    setLabel(this.root.querySelector('#sky-assistant-send'), i18n.t('common.send'));
+    this.input.placeholder = i18n.t('assistant.placeholder');
   }
 
   toggle() {
@@ -177,17 +235,13 @@ export class SkyAssistantComponent {
         this.addAssistantMessage(chatData);
       } else {
         this.addAssistantMessage({
-          answer: lang === 'en'
-            ? "I am currently unable to process your request. Please try again shortly."
-            : "Hazırda sualınızı emal etmək mümkün olmadı. Zəhmət olmasa bir az sonra yenidən cəhd edin."
+          answer: i18n.t('assistant.processError')
         });
       }
     } catch (err) {
       this.hideTypingIndicator();
       this.addAssistantMessage({
-        answer: lang === 'en'
-          ? "Connection error. Please check your network and try again."
-          : "Şəbəkə bağlantısı xətası baş verdi. Zəhmət olmasa yenidən cəhd edin."
+        answer: i18n.t('assistant.networkError')
       });
     }
   }
@@ -223,8 +277,8 @@ export class SkyAssistantComponent {
         ${escapeHtml(data.answer)}
         ${actionHtml}
       </div>
-      <button type="button" class="sky-msg-voice-btn" title="Cavabı dinlə / Listen">
-        🔊 <span style="font-size: 11px;">Dinlə</span>
+      <button type="button" class="sky-msg-voice-btn" title="${escapeHtml(i18n.t('assistant.listenTitle'))}">
+        🔊 <span style="font-size: 11px;">${escapeHtml(i18n.t('common.listen'))}</span>
       </button>
     `;
 
@@ -267,7 +321,7 @@ export class SkyAssistantComponent {
     this.typingEl.className = 'sky-msg is-assistant';
     this.typingEl.innerHTML = `
       <div class="sky-msg-bubble">
-        <div class="sky-typing-indicator" aria-label="Yazılır...">
+        <div class="sky-typing-indicator" aria-label="${escapeHtml(i18n.t('assistant.typing'))}">
           <span class="sky-typing-dot"></span>
           <span class="sky-typing-dot"></span>
           <span class="sky-typing-dot"></span>
@@ -293,12 +347,7 @@ export class SkyAssistantComponent {
     const lang = i18n.getLanguage() || 'az';
 
     if (!SpeechRecognitionService.isSupported()) {
-      toast.warning(
-        lang === 'en'
-          ? 'Web Speech API is not supported in this browser. Google Chrome or Microsoft Edge is recommended.'
-          : 'Brauzeriniz Web Speech API dəstəkləmir. Google Chrome və ya Microsoft Edge tövsiyə olunur.',
-        lang === 'en' ? 'Voice Support' : 'Səs Dəstəyi'
-      );
+      toast.warning(i18n.t('voice.notSupported'), i18n.t('voice.notSupportedTitle'));
       return;
     }
 
@@ -332,7 +381,7 @@ export class SkyAssistantComponent {
         this.isListening = false;
         this.micBtn.classList.remove('is-listening');
         if (errMsg) {
-          toast.error(errMsg, lang === 'en' ? 'Voice Recognition Error' : 'Səs tanıma xətası');
+          toast.error(errMsg, i18n.t('voice.errorTitle'));
         }
       },
       onEnd: () => {

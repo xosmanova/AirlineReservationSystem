@@ -8,6 +8,7 @@ import { http } from '../api/http.js';
 import { speechService } from '../utils/speechSynthesis.js';
 import { toast } from './toast.js';
 import { i18n } from '../utils/i18n.js';
+import { markActiveLinks } from '../utils/activeLinks.js';
 
 export class NavbarComponent {
   constructor(containerSelector = '#navbar-container') {
@@ -45,14 +46,14 @@ export class NavbarComponent {
     `;
 
     const themeToggleHtml = `
-      <button type="button" class="btn-nav-theme" id="btn-nav-theme" title="${i18n.t(isDark ? 'nav.themeLight' : 'nav.themeDark')}" aria-label="Ağ/Qara tema seçimi">
+      <button type="button" class="btn-nav-theme" id="btn-nav-theme" title="${i18n.t(isDark ? 'nav.themeLight' : 'nav.themeDark')}" aria-label="${i18n.t(isDark ? 'nav.themeLight' : 'nav.themeDark')}">
         <span class="theme-icon" aria-hidden="true">${isDark ? '☀️' : '🌙'}</span>
         <span class="theme-label">${i18n.t(isDark ? 'nav.themeLightBtn' : 'nav.themeDarkBtn')}</span>
       </button>
     `;
 
     const voiceToggleHtml = `
-      <button type="button" class="btn-voice-assistant-toggle ${isVoiceActive ? 'is-active' : ''}" title="${isVoiceActive ? i18n.t('nav.voiceTitleActive') : i18n.t('nav.voiceTitleMuted')}" aria-pressed="${isVoiceActive}">
+      <button type="button" class="btn-voice-assistant-toggle ${isVoiceActive ? 'is-active' : ''}" title="${isVoiceActive ? i18n.t('nav.voiceTitleActive') : i18n.t('nav.voiceTitleMuted')}" aria-label="${isVoiceActive ? i18n.t('nav.voiceTitleActive') : i18n.t('nav.voiceTitleMuted')}" aria-pressed="${isVoiceActive}">
         <span class="voice-assistant-icon" aria-hidden="true">${isVoiceActive ? '🔊' : '🔇'}</span>
         <span class="voice-assistant-label">${isVoiceActive ? i18n.t('nav.voiceActive') : i18n.t('nav.voiceMuted')}</span>
       </button>
@@ -96,7 +97,7 @@ export class NavbarComponent {
               <span>SkyReserve</span>
             </a>
 
-            <nav class="navbar-nav d-none d-md-flex" style="display: flex; gap: var(--space-4); align-items: center;">
+            <nav class="navbar-nav">
               <a href="flights.html" class="nav-link">${i18n.t('nav.flights')}</a>
               <a href="tracking.html" class="nav-link">${i18n.t('nav.tracking')}</a>
               <a href="my-trips.html" class="nav-link">${i18n.t('nav.myTrips')}</a>
@@ -110,7 +111,7 @@ export class NavbarComponent {
             ${authHtml}
           </div>
 
-          <button class="navbar-toggle" aria-expanded="false" aria-label="Menyunu aç" id="navbar-toggle">
+          <button class="navbar-toggle" aria-expanded="false" aria-label="${i18n.t('nav.menuOpen')}" id="navbar-toggle">
             <span></span>
             <span></span>
             <span></span>
@@ -137,6 +138,8 @@ export class NavbarComponent {
     `;
 
     this.bindEvents();
+    // The navbar is rebuilt on login, logout and language change, so the active link is marked after every render
+    markActiveLinks();
   }
 
   bindEvents() {
@@ -188,10 +191,13 @@ export class NavbarComponent {
         this.updateVoiceToggleUI(newState);
 
         if (newState) {
-          toast.success('Səsli köməkçi aktiv edildi', 'Səs');
-          speechService.speak('Səsli köməkçi aktiv edildi.', { force: true });
+          toast.success(i18n.t('nav.voiceEnabled'), i18n.t('nav.voiceToastTitle'));
+          speechService.speak(i18n.t('nav.voiceEnabled'), {
+            force: true,
+            lang: i18n.getLanguage() === 'en' ? 'en-US' : 'az-AZ'
+          });
         } else {
-          toast.info('Səsli köməkçi söndürüldü', 'Səs');
+          toast.info(i18n.t('nav.voiceDisabled'), i18n.t('nav.voiceToastTitle'));
           speechService.stop();
         }
       });
@@ -202,7 +208,9 @@ export class NavbarComponent {
     const isDark = theme === 'dark';
     const themeButtons = this.container.querySelectorAll('.btn-nav-theme');
     themeButtons.forEach(btn => {
+      // The label is hidden on tablet widths, so the button also needs an aria-label
       btn.setAttribute('title', i18n.t(isDark ? 'nav.themeLight' : 'nav.themeDark'));
+      btn.setAttribute('aria-label', i18n.t(isDark ? 'nav.themeLight' : 'nav.themeDark'));
       const icon = btn.querySelector('.theme-icon');
       if (icon) icon.textContent = isDark ? '☀️' : '🌙';
       const label = btn.querySelector('.theme-label');
@@ -215,13 +223,15 @@ export class NavbarComponent {
     voiceButtons.forEach(btn => {
       btn.classList.toggle('is-active', isActive);
       btn.setAttribute('aria-pressed', String(isActive));
-      btn.setAttribute('title', isActive ? 'Səsli köməkçi aktivdir (Səssiz etmək üçün klikləyin)' : 'Səsli köməkçi səssizdir (Aktiv etmək üçün klikləyin)');
+      const voiceTitle = i18n.t(isActive ? 'nav.voiceTitleActive' : 'nav.voiceTitleMuted');
+      btn.setAttribute('title', voiceTitle);
+      btn.setAttribute('aria-label', voiceTitle);
 
       const icon = btn.querySelector('.voice-assistant-icon');
       if (icon) icon.textContent = isActive ? '🔊' : '🔇';
 
       const label = btn.querySelector('.voice-assistant-label');
-      if (label) label.textContent = isActive ? 'Səs: Açıq' : 'Səs: Söndürülüb';
+      if (label) label.textContent = i18n.t(isActive ? 'nav.voiceActive' : 'nav.voiceMuted');
     });
   }
 
@@ -293,10 +303,10 @@ function ensureSkyAssistantLoaded() {
     if (!document.querySelector('link[href*="skyAssistant.css"]')) {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = 'css/skyAssistant.css?v=0.1';
+      link.href = 'css/skyAssistant.css?v=0.3';
       document.head.appendChild(link);
     }
-    import('./skyAssistant.js?v=0.2').then(module => {
+    import('./skyAssistant.js?v=0.4').then(module => {
       module.initSkyAssistant();
     }).catch(err => {
       console.warn('SkyAssistant initialization deferred:', err);

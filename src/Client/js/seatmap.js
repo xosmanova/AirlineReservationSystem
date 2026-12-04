@@ -79,9 +79,14 @@ class SeatMapApp {
     i18n.init();
 
     window.addEventListener('languagechange', () => {
+      this.renderFlightSummary();
       this.renderCabinGrid();
       this.updateSelectionSummary();
     });
+
+    // The route stays "Loading..." in the chosen language until the flight arrives
+    if (this.summaryRouteEl) this.summaryRouteEl.textContent = i18n.t('common.loading');
+    this.updateSelectionSummary();
     window.addEventListener('auth:login', () => this.applyAdminRestrictionGuard());
     window.addEventListener('auth:logout', () => this.applyAdminRestrictionGuard());
 
@@ -91,7 +96,7 @@ class SeatMapApp {
     }
 
     if (!this.flightId || isNaN(this.flightId)) {
-      this.showError('Uçuş nömrəsi tapılmadı və ya etibarsızdır. Zəhmət olmasa uçuş axtarışına qayıdın.');
+      this.showError(i18n.t('seatmap.invalidFlight'));
       return;
     }
 
@@ -245,7 +250,7 @@ class SeatMapApp {
       const seatNumber = btn.dataset.seatNumber;
       const seatClass = btn.dataset.seatClass;
       const price = parseFloat(btn.dataset.price || '0');
-      const classAz = seatClass === 'Business' ? 'Biznes' : 'Ekonom';
+      const classAz = this.classLabel(seatClass);
 
       const nonAvailableItem = nonAvailableMap.get(seatId);
 
@@ -262,14 +267,14 @@ class SeatMapApp {
           btn.dataset.status = 'Held';
           btn.className = 'seat-btn seat-selected';
           btn.setAttribute('aria-pressed', 'true');
-          btn.setAttribute('aria-label', `Oturacaq ${seatNumber}, ${classAz} sinif, ${price.toFixed(2)} AZN, Sizin tərəfinizdən seçilmiş`);
+          btn.setAttribute('aria-label', this.seatAria(seatNumber, classAz, price, i18n.t('seatmap.statusMine')));
           if (this.isHoldActive) {
             btn.disabled = true;
           }
         } else if (statusStr === 'Occupied') {
           if (this.selectedSeats.has(seatId)) {
             this.removeSeatSelection(seatId);
-            toast.warning(`Oturacaq ${seatNumber} artıq satılıb və seçiminizdən çıxarıldı.`);
+            toast.warning(i18n.tf('seatmap.seatSoldRemoved', { seat: seatNumber }));
           }
           const occupant = this.getOccupantInfo(nonAvailableItem.occupantType);
           if (occupant.type) {
@@ -284,7 +289,7 @@ class SeatMapApp {
           btn.className = 'seat-btn seat-occupied';
           btn.disabled = true;
           btn.setAttribute('aria-pressed', 'false');
-          btn.setAttribute('aria-label', `Oturacaq ${seatNumber}, ${classAz} sinif, ${occupant.type ? `Məşğul yer (${occLabel})` : 'Məşğul yer'}`);
+          btn.setAttribute('aria-label', this.seatAria(seatNumber, classAz, null, this.occupiedStatus(occupant)));
           btn.innerHTML = `
             ${occIcon ? `<span class="seat-occupant-icon" aria-hidden="true">${occIcon}</span>` : ''}
             <span class="seat-tooltip" role="tooltip">${escapeHtml(seatNumber)} • ${escapeHtml(occLabel)} • ${classAz}</span>
@@ -292,26 +297,26 @@ class SeatMapApp {
         } else if (statusStr === 'Held') {
           if (this.selectedSeats.has(seatId)) {
             this.removeSeatSelection(seatId);
-            toast.warning(`Oturacaq ${seatNumber} başqa sərnişin tərəfindən tutuldu və seçiminizdən çıxarıldı.`);
+            toast.warning(i18n.tf('seatmap.seatHeldRemoved', { seat: seatNumber }));
           }
           this.setSeatNumberContent(btn, seatNumber, classAz, price);
           btn.dataset.status = 'Held';
           btn.className = 'seat-btn seat-held';
           btn.disabled = true;
           btn.setAttribute('aria-pressed', 'false');
-          btn.setAttribute('aria-label', `Oturacaq ${seatNumber}, ${classAz} sinif, ${price.toFixed(2)} AZN, Başqası tərəfindən tutulan`);
+          btn.setAttribute('aria-label', this.seatAria(seatNumber, classAz, price, i18n.t('seatmap.statusHeld')));
         } else {
           // Blocked (e.g. by an admin): not selectable
           if (this.selectedSeats.has(seatId)) {
             this.removeSeatSelection(seatId);
-            toast.warning(`Oturacaq ${seatNumber} bloklandı və seçiminizdən çıxarıldı.`);
+            toast.warning(i18n.tf('seatmap.seatBlockedRemoved', { seat: seatNumber }));
           }
           this.setSeatNumberContent(btn, seatNumber, classAz, price);
           btn.dataset.status = 'Blocked';
           btn.className = 'seat-btn seat-blocked';
           btn.disabled = true;
           btn.setAttribute('aria-pressed', 'false');
-          btn.setAttribute('aria-label', `Oturacaq ${seatNumber}, ${classAz} sinif, Bloklanmış yer`);
+          btn.setAttribute('aria-label', this.seatAria(seatNumber, classAz, null, i18n.t('seatmap.statusBlocked')));
         }
       } else {
         // Seat is Available (the status feed lists only non-available seats)
@@ -322,7 +327,7 @@ class SeatMapApp {
           btn.className = 'seat-btn seat-available';
           btn.disabled = this.isHoldActive;
           btn.setAttribute('aria-pressed', 'false');
-          btn.setAttribute('aria-label', `Oturacaq ${seatNumber}, ${classAz} sinif, ${price.toFixed(2)} AZN, Boş yer`);
+          btn.setAttribute('aria-label', this.seatAria(seatNumber, classAz, price, i18n.t('seatmap.statusAvailable')));
         }
       }
     });
@@ -349,6 +354,22 @@ class SeatMapApp {
    * Shows the seat number and price tooltip (any non-occupied state) and drops occupant data.
    * Skips the DOM write when the seat already shows its number, so polling does not churn the grid.
    */
+  classLabel(seatClass) {
+    return i18n.t(seatClass === 'Business' ? 'seatmap.classBusiness' : 'seatmap.classEconomy');
+  }
+
+  occupiedStatus(occupant) {
+    return occupant.type
+      ? i18n.tf('seatmap.statusOccupiedBy', { who: occupant.label })
+      : i18n.t('seatmap.statusOccupied');
+  }
+
+  // Screen reader label; occupied seats are announced without a price
+  seatAria(seatNumber, classLabel, price, status) {
+    const details = price === null ? status : `${price.toFixed(2)} AZN, ${status}`;
+    return i18n.tf('seatmap.seatAria', { seat: seatNumber, cls: classLabel, details });
+  }
+
   setSeatNumberContent(btn, seatNumber, classAz, price) {
     delete btn.dataset.occupantType;
     if (btn.querySelector('.seat-number-label')) return;
@@ -385,16 +406,16 @@ class SeatMapApp {
       this.startPolling();
     } catch (err) {
       console.error('Failed to load seat map data:', err);
-      this.showError(err.message || 'Oturacaq xəritəsi yüklənərkən xəta baş verdi.');
+      this.showError(err.message || i18n.t('seatmap.loadError'));
     }
   }
 
   renderFlightSummary() {
     if (!this.flight) return;
 
-    const origCity = this.flight.departureAirport?.city || 'Bakı';
+    const origCity = this.flight.departureAirport?.city || i18n.t('flights.origin');
     const origCode = this.flight.departureAirport?.iataCode || 'GYD';
-    const destCity = this.flight.arrivalAirport?.city || 'Təyinat';
+    const destCity = this.flight.arrivalAirport?.city || i18n.t('flights.destination');
     const destCode = this.flight.arrivalAirport?.iataCode || '---';
 
     if (this.summaryRouteEl) {
@@ -417,7 +438,8 @@ class SeatMapApp {
     }
 
     if (this.summaryPassengersEl) {
-      this.summaryPassengersEl.textContent = `${this.passengersCount} sərnişin`;
+      const word = i18n.t(this.passengersCount === 1 ? 'search.passengerSingle' : 'search.passengerPlural');
+      this.summaryPassengersEl.textContent = `${this.passengersCount} ${word}`;
     }
   }
 
@@ -759,8 +781,8 @@ class SeatMapApp {
     }
 
     // Accessible Label & Content
-    const classAz = seat.seatClass === 'Business' ? 'Biznes' : 'Ekonom';
-    let statusAz = 'Boş yer';
+    const classAz = this.classLabel(seat.seatClass);
+    let statusAz = i18n.t('seatmap.statusAvailable');
     let occupantIcon = '';
     let occupantLabel = '';
 
@@ -771,19 +793,16 @@ class SeatMapApp {
       }
       occupantIcon = occupant.icon;
       occupantLabel = occupant.label;
-      statusAz = occupant.type ? `Məşğul yer (${occupantLabel})` : 'Məşğul yer';
+      statusAz = this.occupiedStatus(occupant);
     } else if (isHeld) {
-      statusAz = 'Başqası tərəfindən tutulan';
+      statusAz = i18n.t('seatmap.statusHeld');
     } else if (isHeldByMe) {
-      statusAz = 'Sizin tərəfinizdən seçilmiş';
+      statusAz = i18n.t('seatmap.statusMine');
     } else if (!isAvailable) {
-      statusAz = 'Bloklanmış yer';
+      statusAz = i18n.t('seatmap.statusBlocked');
     }
 
-    btn.setAttribute(
-      'aria-label',
-      `Oturacaq ${seat.seatNumber}, ${classAz} sinif, ${isOccupied ? statusAz : `${seat.price.toFixed(2)} AZN, ${statusAz}`}`
-    );
+    btn.setAttribute('aria-label', this.seatAria(seat.seatNumber, classAz, isOccupied ? null : seat.price, statusAz));
     btn.setAttribute('aria-pressed', isHeldByMe ? 'true' : 'false');
 
     // Inner label & Tooltip
@@ -819,7 +838,7 @@ class SeatMapApp {
     } else {
       if (this.selectedSeats.size >= this.passengersCount) {
         toast.warning(
-          `Siz maksimum ${this.passengersCount} sərnişin üçün yer seçə bilərsiniz. Yeni yer seçmək üçün əvvəlki seçimlərdən birini ləğv edin.`
+          i18n.tf('seatmap.maxSeats', { count: this.passengersCount })
         );
         return;
       }
@@ -853,7 +872,7 @@ class SeatMapApp {
 
     // Counter badge
     if (this.selectionCounterEl) {
-      this.selectionCounterEl.textContent = `${selectedCount} / ${this.passengersCount} yer seçilib`;
+      this.selectionCounterEl.textContent = i18n.tf('seatmap.counter', { selected: selectedCount, total: this.passengersCount });
     }
 
     // Render pills in sidebar
@@ -861,7 +880,7 @@ class SeatMapApp {
       if (selectedCount === 0) {
         this.selectedSeatsContainerEl.innerHTML = `
           <div class="no-seats-selected" id="no-seats-placeholder">
-            Zəhmət olmasa təyyarə sxemindən yer seçin
+            ${escapeHtml(i18n.t('seatmap.placeholderSelect'))}
           </div>
         `;
       } else {
@@ -870,7 +889,7 @@ class SeatMapApp {
           const pill = document.createElement('div');
           pill.className = 'selected-seat-pill';
           const isBiz = seat.seatClass === 'Business';
-          const classAz = isBiz ? 'Biznes' : 'Ekonom';
+          const classAz = escapeHtml(this.classLabel(seat.seatClass));
 
           pill.innerHTML = `
             <div style="display: flex; align-items: center; gap: var(--space-2);">
@@ -885,8 +904,8 @@ class SeatMapApp {
                 type="button"
                 class="selected-seat-remove"
                 data-seat-id="${seat.id}"
-                aria-label="Oturacaq ${escapeHtml(seat.seatNumber)} seçimini ləğv et"
-                title="Seçimi ləğv et"
+                aria-label="${escapeHtml(i18n.tf('seatmap.removeSeatAria', { seat: seat.seatNumber }))}"
+                title="${escapeHtml(i18n.t('seatmap.removeSeatTitle'))}"
               >✕</button>
             </div>
           `;
@@ -918,14 +937,14 @@ class SeatMapApp {
     if (this.btnContinueEl) {
       if (auth.isAuthenticated() && auth.isAdmin()) {
         this.btnContinueEl.disabled = true;
-        this.btnContinueEl.textContent = 'Admin hesabı ilə bilet alına bilməz';
+        this.btnContinueEl.textContent = i18n.t('common.adminCannotBook');
       } else if (selectedCount === this.passengersCount) {
         this.btnContinueEl.disabled = false;
-        this.btnContinueEl.textContent = `Davam et və Yeri Kilidlə (${totalPrice.toFixed(2)} ₼)`;
+        this.btnContinueEl.textContent = `${i18n.t('seatmap.btnContinue')} (${totalPrice.toFixed(2)} ₼)`;
       } else {
         this.btnContinueEl.disabled = true;
         const remaining = this.passengersCount - selectedCount;
-        this.btnContinueEl.textContent = `Davam et və Yeri Kilidlə (Daha ${remaining} yer seçin)`;
+        this.btnContinueEl.textContent = `${i18n.t('seatmap.btnContinue')} (${i18n.tf('seatmap.btnContinueSelectMore', { count: remaining })})`;
       }
     }
 
@@ -939,7 +958,7 @@ class SeatMapApp {
       auth.renderAdminRestrictionNotice(this.adminNoticeEl);
       if (this.btnContinueEl) {
         this.btnContinueEl.disabled = true;
-        this.btnContinueEl.textContent = 'Admin hesabı ilə bilet alına bilməz';
+        this.btnContinueEl.textContent = i18n.t('common.adminCannotBook');
       }
       if (this.btnCheckoutEl) {
         this.btnCheckoutEl.disabled = true;
@@ -985,28 +1004,28 @@ class SeatMapApp {
   async handleContinueToHold() {
     // 1. Guard authentication and role
     if (!auth.isAuthenticated()) {
-      toast.info('Yerləri rezerv etmək üçün zəhmət olmasa sistemə daxil olun.');
+      toast.info(i18n.t('seatmap.loginToHold'));
       auth.requireAuth();
       return;
     }
 
     if (auth.isAdmin()) {
-      toast.warning(auth.ADMIN_BOOKING_RESTRICTION_MSG, 'Admin Məhdudiyyəti');
+      toast.warning(auth.ADMIN_BOOKING_RESTRICTION_MSG, i18n.t('common.adminRestrictionTitle'));
       return;
     }
 
     // 2. Validate selected seats
     if (this.selectedSeats.size !== this.passengersCount) {
-      toast.warning(`Zəhmət olmasa ${this.passengersCount} sərnişin üçün yer seçin.`);
+      toast.warning(i18n.tf('seatmap.selectForAll', { count: this.passengersCount }));
       return;
     }
 
     const seatIds = Array.from(this.selectedSeats.keys());
-    this.setButtonBusy(this.btnContinueEl, true, 'Yerlər kilidlənir...');
+    this.setButtonBusy(this.btnContinueEl, true, i18n.t('seatmap.locking'));
 
     try {
       const result = await http.post(API_CONFIG.ENDPOINTS.SEAT_HOLDS(this.flightId), { seatIds });
-      toast.success('Yerləriniz 10 dəqiqə müddətinə uğurla rezerv olundu!');
+      toast.success(i18n.t('seatmap.holdSuccess'));
 
       this.startHoldCountdown(result.remainingSeconds || 600, result.expiresAtUtc);
       this.setHoldActiveState(true);
@@ -1015,13 +1034,13 @@ class SeatMapApp {
 
       // HttpError exposes the HTTP status as statusCode (see api/http.js)
       if (err.statusCode === 409) {
-        toast.error('Bu yer(lər) artıq başqa sərnişin tərəfindən tutulub. Zəhmət olmasa başqa yer seçin.');
+        toast.error(i18n.t('seatmap.holdConflict'));
         // Drop the stale selection (it may contain the taken seats), then refresh the map
         // so the taken seats show as held/occupied and the user picks again
         this.selectedSeats.clear();
         await this.loadFlightAndSeatMap();
       } else {
-        toast.error(err.message || 'Yerləri rezerv etmək mümkün olmadı.');
+        toast.error(err.message || i18n.t('seatmap.holdError'));
       }
     } finally {
       this.setButtonBusy(this.btnContinueEl, false);
@@ -1030,20 +1049,20 @@ class SeatMapApp {
   }
 
   async handleReleaseHolds() {
-    this.setButtonBusy(this.btnReleaseHoldEl, true, 'Ləğv edilir...');
+    this.setButtonBusy(this.btnReleaseHoldEl, true, i18n.t('seatmap.releasing'));
 
     try {
       await http.del(API_CONFIG.ENDPOINTS.SEAT_HOLDS(this.flightId));
       this.clearHoldTimer();
       this.setHoldActiveState(false);
       this.selectedSeats.clear();
-      toast.info('Yer rezervasiyası ləğv edildi. Yeni yer seçə bilərsiniz.');
+      toast.info(i18n.t('seatmap.released'));
       await this.loadFlightAndSeatMap();
     } catch (err) {
       console.error('Failed to release seat holds:', err);
-      toast.error('Rezervasiyanı ləğv etmək mümkün olmadı: ' + (err.message || ''));
+      toast.error(i18n.tf('seatmap.releaseError', { error: err.message || '' }));
     } finally {
-      this.setButtonBusy(this.btnReleaseHoldEl, false, 'Seçimi dəyiş');
+      this.setButtonBusy(this.btnReleaseHoldEl, false, i18n.t('seatmap.btnReleaseHold'));
       this.updateSelectionSummary();
     }
   }
@@ -1052,7 +1071,7 @@ class SeatMapApp {
     if (!auth.requireAuth()) return;
 
     if (auth.isAdmin()) {
-      toast.warning(auth.ADMIN_BOOKING_RESTRICTION_MSG, 'Admin Məhdudiyyəti');
+      toast.warning(auth.ADMIN_BOOKING_RESTRICTION_MSG, i18n.t('common.adminRestrictionTitle'));
       return;
     }
 
@@ -1081,7 +1100,7 @@ class SeatMapApp {
 
       if (diffSeconds <= 0) {
         this.clearHoldTimer();
-        toast.warning('Rezervasiya müddəti (10 dəqiqə) bitdi. Zəhmət olmasa yerləri yenidən seçin.');
+        toast.warning(i18n.t('seatmap.holdExpired'));
         this.setHoldActiveState(false);
         this.selectedSeats.clear();
         this.loadFlightAndSeatMap();
@@ -1201,8 +1220,8 @@ class SeatMapApp {
     if (this.mobileScrollHintEl) {
       this.mobileScrollHintEl.style.display = 'none';
     }
-    if (this.summaryRouteEl && this.summaryRouteEl.textContent === 'Yüklənir...') {
-      this.summaryRouteEl.textContent = 'Məlumat tapılmadı';
+    if (this.summaryRouteEl && !this.flight) {
+      this.summaryRouteEl.textContent = i18n.t('seatmap.noData');
     }
     if (this.errorEl) {
       this.errorEl.classList.remove('hidden');
