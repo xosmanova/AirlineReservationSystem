@@ -1,0 +1,54 @@
+@model AirlineReservation.Admin.Models.Contact.ContactMessageItemViewModel
+@{
+    ViewData["Title"] = "Mesaj";
+    var returnUnreadOnly = ViewData["ReturnUnreadOnly"] as bool? ?? false;
+    var returnPage = ViewData["ReturnPage"] as int? ?? 1;
+    // Escape each side of "@" separately: the local part may contain "?" or "&", which would break the link.
+    var mailto = "mailto:" + string.Join("@", Model.Email.Split('@').Select(Uri.EscapeDataString))
+                 + "?subject=" + Uri.EscapeDataString($"SkyReserve: {Model.SubjectDisplay}");
+}
+
+<div class="page-header d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h2 class="page-title m-0">Mesaj</h2>
+        <p class="text-secondary small m-0">Açıldığı üçün oxundu kimi qeyd edildi.</p>
+    </div>
+    <a asp-action="Index" asp-route-unreadOnly="@returnUnreadOnly" asp-route-page="@returnPage" class="btn btn-outline-secondary btn-sm">
+        ← Mesajlara qayıt
+    </a>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-4">
+        <dl class="row mb-4">
+            <dt class="col-sm-3 text-secondary fw-semibold">Göndərən</dt>
+            <dd class="col-sm-9">@Model.Name</dd>
+
+            <dt class="col-sm-3 text-secondary fw-semibold">E-poçt</dt>
+            <dd class="col-sm-9 text-break">
+                <a href="@mailto">@Model.Email</a>
+            </dd>
+
+            <dt class="col-sm-3 text-secondary fw-semibold">Mövzu</dt>
+            <dd class="col-sm-9"><span class="badge bg-info-subtle text-info-emphasis">@Model.SubjectDisplay</span></dd>
+
+            <dt class="col-sm-3 text-secondary fw-semibold">Göndərilib</dt>
+            <dd class="col-sm-9">@Model.CreatedAtBaku.ToString("dd.MM.yyyy HH:mm") (Bakı vaxtı)</dd>
+
+            <dt class="col-sm-3 text-secondary fw-semibold">Oxunub</dt>
+            <dd class="col-sm-9">@(Model.ReadAtBaku?.ToString("dd.MM.yyyy HH:mm") ?? "—") (Bakı vaxtı)</dd>
+        </dl>
+
+        <h3 class="h6 fw-bold text-secondary">Mesaj mətni</h3>
+        @* Razor HTML-encodes the text; pre-wrap keeps the sender's line breaks. *@
+        <div class="border rounded-3 p-3 bg-body-tertiary" style="white-space: pre-wrap; overflow-wrap: anywhere;">@Model.Message</div>
+
+        <div class="d-flex gap-2 mt-4">
+            <a href="@mailto" class="btn btn-primary">✉️ E-poçtla cavab ver</a>
+            <form asp-action="Delete" asp-route-id="@Model.Id" asp-route-unreadOnly="@returnUnreadOnly" asp-route-page="@returnPage"
+                  method="post" class="d-inline" onsubmit="return confirm('Bu mesajı silmək istədiyinizdən əminsiniz?');">
+                <button type="submit" class="btn btn-outline-danger">Sil</button>
+            </form>
+        </div>
+    </div>
+</div>

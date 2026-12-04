@@ -2,6 +2,7 @@ using AirlineReservation.Admin.Models.Aircrafts;
 using AirlineReservation.Admin.Models.Airlines;
 using AirlineReservation.Admin.Models.Airports;
 using AirlineReservation.Admin.Models.Bookings;
+using AirlineReservation.Admin.Models.Contact;
 using AirlineReservation.Admin.Models.Dashboard;
 using AirlineReservation.Admin.Models.Flights;
 using AirlineReservation.Admin.Models.Reviews;
@@ -12,6 +13,7 @@ using AirlineReservation.Application.DTOs.Aircraft;
 using AirlineReservation.Application.DTOs.Airline;
 using AirlineReservation.Application.DTOs.Airport;
 using AirlineReservation.Application.DTOs.Booking;
+using AirlineReservation.Application.DTOs.Contact;
 using AirlineReservation.Application.DTOs.Dashboard;
 using AirlineReservation.Application.DTOs.Flight;
 using AirlineReservation.Application.DTOs.Review;
@@ -89,6 +91,15 @@ public class ApiViewModelContractTests
 
     [Fact]
     public Task SeatInventory_Catering() => AssertContract<FlightCateringReportDto, FlightCateringReportViewModel>();
+
+    [Fact]
+    public Task Contact_Item() => AssertContract<ContactMessageDto, ContactMessageItemViewModel>();
+
+    [Fact]
+    public Task Contact_PagedList() => AssertContract<PagedResult<ContactMessageDto>, PagedContactMessagesViewModel>();
+
+    [Fact]
+    public Task Contact_UnreadCount() => AssertContract<ContactUnreadCountDto, ContactUnreadCountViewModel>();
 
     [Fact]
     public Task Auth_Login() => AssertContract<ApiAuthResponseDto, AdminAuthResponseDto>();

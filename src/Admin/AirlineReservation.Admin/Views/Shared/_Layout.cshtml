@@ -48,6 +48,14 @@
                 <span class="sidebar-link-icon">⭐</span>
                 <span>Müştəri Rəyləri</span>
             </a>
+            <a asp-controller="ContactMessages" asp-action="Index" class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "ContactMessages" ? "active" : "")">
+                <span class="sidebar-link-icon">✉️</span>
+                <span>Mesajlar</span>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    @await Component.InvokeAsync("UnreadContactCount")
+                }
+            </a>
 
             <div class="sidebar-section-title">Referans Məlumatlar</div>
             <a asp-controller="Airlines" asp-action="Index" class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Airlines" ? "active" : "")">
