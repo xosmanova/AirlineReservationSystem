@@ -3,12 +3,14 @@
  * Focus trap, backdrop dismiss, Escape key handling, body scroll locking.
  */
 
+import { i18n } from '../utils/i18n.js';
+
 export class Modal {
   constructor(options = {}) {
     this.title = options.title || '';
     this.body = options.body || '';
-    this.confirmText = options.confirmText || 'Təsdiq et';
-    this.cancelText = options.cancelText || 'İmtina';
+    this.confirmText = options.confirmText || i18n.t('common.confirm');
+    this.cancelText = options.cancelText || i18n.t('common.cancel');
     this.showCancel = options.showCancel !== false;
     this.onConfirm = options.onConfirm || null;
     this.onCancel = options.onCancel || null;
@@ -28,7 +30,7 @@ export class Modal {
       <div class="modal-dialog">
         <div class="modal-header">
           <h3 class="modal-title">${escapeHtml(this.title)}</h3>
-          <button type="button" class="modal-close" aria-label="Bağla">✕</button>
+          <button type="button" class="modal-close" aria-label="${escapeHtml(i18n.t('common.close'))}">✕</button>
         </div>
         <div class="modal-body">
           ${typeof this.body === 'string' ? this.body : ''}

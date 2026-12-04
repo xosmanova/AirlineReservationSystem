@@ -6,6 +6,9 @@
 
 const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 
+// i18n.js imports this module too; the cycle is safe because neither uses the other at load time
+import { i18n } from './i18n.js';
+
 export const SPEECH_LANGUAGES = {
   AZERBAIJANI: 'az-AZ',
   ENGLISH: 'en-US'
@@ -135,7 +138,7 @@ export class SpeechRecognitionService {
    */
   start(runtimeOptions = {}) {
     if (!SpeechRecognitionAPI) {
-      const err = 'Brauzeriniz Web Speech API dəstəkləmir (Google Chrome və ya Microsoft Edge tövsiyə olunur).';
+      const err = i18n.t('voice.notSupported');
       if (runtimeOptions.onError) runtimeOptions.onError(err, 'not-supported');
       else if (this.onError) this.onError(err, 'not-supported');
       return;
@@ -192,27 +195,27 @@ export class SpeechRecognitionService {
   }
 
   /**
-   * Maps browser SpeechRecognition error codes to clear Azerbaijani user messages.
+   * Maps browser SpeechRecognition error codes to user messages in the current language.
    * @param {string} code
    * @returns {string}
    */
   mapErrorMessage(code) {
     switch (code) {
       case 'no-speech':
-        return 'Heç bir səs eşidilmədi. Zəhmət olmasa mikrofona daha yaxın danışın.';
+        return i18n.t('voice.errNoSpeech');
       case 'not-allowed':
       case 'service-not-allowed':
-        return 'Mikrofon icazəsi verilmədi. Zəhmət olmasa brauzer tənzimləmələrindən mikrofona icazə verin.';
+        return i18n.t('voice.errNotAllowed');
       case 'audio-capture':
-        return 'Mikrofon tapılmadı və ya audio siqnal qəbul edilə bilmədi.';
+        return i18n.t('voice.errAudioCapture');
       case 'network':
-        return 'Bulud səs xidmətinə (Google/Edge Speech) qoşulmaq mümkün olmadı. Zəhmət olmasa internet bağlantınızı və mikrofon icazənizi yoxlayın.';
+        return i18n.t('voice.errNetwork');
       case 'aborted':
-        return 'Səs qəbulu dayandırıldı.';
+        return i18n.t('voice.errAborted');
       case 'language-not-supported':
-        return 'Seçilmiş dil brauzerinizdə dəstəklənmir.';
+        return i18n.t('voice.errLanguage');
       default:
-        return 'Səs qəbul edilərkən xəta baş verdi. Zəhmət olmasa təkrar cəhd edin.';
+        return i18n.t('voice.errGeneric');
     }
   }
 }

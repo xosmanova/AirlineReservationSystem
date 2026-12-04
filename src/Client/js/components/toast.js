@@ -3,6 +3,8 @@
  * Programmatic toast dispatch with auto-dismiss and accessibility support.
  */
 
+import { i18n } from '../utils/i18n.js';
+
 // More than this and the stack grows down over the page content
 const MAX_VISIBLE_TOASTS = 3;
 
@@ -37,10 +39,10 @@ class ToastService {
     };
 
     const titles = {
-      success: title || 'Uğurlu',
-      error: title || 'Xəta',
-      warning: title || 'Diqqət',
-      info: title || 'Məlumat'
+      success: title || i18n.t('toast.success'),
+      error: title || i18n.t('toast.error'),
+      warning: title || i18n.t('toast.warning'),
+      info: title || i18n.t('toast.info')
     };
 
     toast.innerHTML = `
@@ -49,7 +51,7 @@ class ToastService {
         <div class="toast-title">${escapeHtml(titles[type])}</div>
         <div class="toast-message">${escapeHtml(message)}</div>
       </div>
-      <button type="button" class="toast-close" aria-label="Bağla">✕</button>
+      <button type="button" class="toast-close" aria-label="${escapeHtml(i18n.t('common.close'))}">✕</button>
     `;
 
     const closeBtn = toast.querySelector('.toast-close');
@@ -77,19 +79,19 @@ class ToastService {
     return toast;
   }
 
-  success(message, title = 'Uğurlu', durationMs = 4000) {
+  success(message, title = null, durationMs = 4000) {
     return this.show(message, 'success', title, durationMs);
   }
 
-  error(message, title = 'Xəta', durationMs = 5000) {
+  error(message, title = null, durationMs = 5000) {
     return this.show(message, 'error', title, durationMs);
   }
 
-  warning(message, title = 'Xəbərdarlıq', durationMs = 4500) {
+  warning(message, title = null, durationMs = 4500) {
     return this.show(message, 'warning', title, durationMs);
   }
 
-  info(message, title = 'Məlumat', durationMs = 4000) {
+  info(message, title = null, durationMs = 4000) {
     return this.show(message, 'info', title, durationMs);
   }
 }

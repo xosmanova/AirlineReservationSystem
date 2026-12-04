@@ -4,6 +4,8 @@
  * 401 Unauthorized handling with redirect to login, and robust error formatting.
  */
 
+import { i18n } from '../utils/i18n.js';
+
 export class HttpError extends Error {
   constructor(message, statusCode, errors = null, rawData = null) {
     super(message);
@@ -70,7 +72,7 @@ class HttpClient {
       response = await fetch(url, config);
     } catch (networkError) {
       throw new HttpError(
-        'Serverlə əlaqə qurmaq mümkün olmadı. Zəhmət olmasa internet bağlantınızı və ya serveri yoxlayın.',
+        i18n.t('http.networkError'),
         0,
         null,
         networkError
@@ -89,7 +91,7 @@ class HttpClient {
         window.location.href = `login.html?returnUrl=${returnUrl}`;
       }
 
-      throw new HttpError('İstifadəçi sessiyası bitib. Zəhmət olmasa yenidən daxil olun.', 401);
+      throw new HttpError(i18n.t('http.sessionExpired'), 401);
     }
 
     // Parse response body
@@ -107,7 +109,7 @@ class HttpClient {
 
     // Handle non-OK HTTP statuses (400, 403, 404, 409, 500, 502)
     if (!response.ok) {
-      let errorMessage = 'Gözlənilməz xəta baş verdi.';
+      let errorMessage = i18n.t('http.unexpectedError');
       let errors = null;
 
       if (responseData && typeof responseData === 'object') {
@@ -179,11 +181,11 @@ class HttpClient {
         const returnUrl = encodeURIComponent(window.location.pathname + window.location.search);
         window.location.href = `login.html?returnUrl=${returnUrl}`;
       }
-      throw new HttpError('İstifadəçi sessiyası bitib. Zəhmət olmasa yenidən daxil olun.', 401);
+      throw new HttpError(i18n.t('http.sessionExpired'), 401);
     }
 
     if (!response.ok) {
-      let errorMessage = 'Fayl yüklənərkən xəta baş verdi.';
+      let errorMessage = i18n.t('http.downloadError');
       try {
         const errJson = await response.json();
         errorMessage = errJson.message || errorMessage;

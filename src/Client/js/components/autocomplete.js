@@ -5,6 +5,7 @@
 
 import { http } from '../api/http.js';
 import { API_CONFIG } from '../api/config.js';
+import { i18n } from '../utils/i18n.js';
 
 export class AirportAutocomplete {
   /**
@@ -16,7 +17,7 @@ export class AirportAutocomplete {
     this.input = inputEl;
     this.hiddenId = hiddenIdEl;
     this.options = {
-      placeholder: 'Şəhər və ya aeroport axtarın...',
+      placeholder: i18n.t('autocomplete.placeholder'),
       onSelect: null,
       ...options
     };
@@ -143,7 +144,7 @@ export class AirportAutocomplete {
   }
 
   showLoading() {
-    this.dropdown.innerHTML = '<div class="autocomplete-message">Axtarılır...</div>';
+    this.dropdown.innerHTML = `<div class="autocomplete-message">${escapeHtml(i18n.t('autocomplete.searching'))}</div>`;
     this.openDropdown();
   }
 
@@ -152,7 +153,7 @@ export class AirportAutocomplete {
     this.focusedIndex = -1;
 
     if (this.items.length === 0) {
-      this.dropdown.innerHTML = '<div class="autocomplete-message">Aeroport tapılmadı</div>';
+      this.dropdown.innerHTML = `<div class="autocomplete-message">${escapeHtml(i18n.t('autocomplete.noResults'))}</div>`;
       this.openDropdown();
       return;
     }
@@ -170,7 +171,7 @@ export class AirportAutocomplete {
 
       if (isExcluded) {
         li.setAttribute('aria-disabled', 'true');
-        li.title = 'Çıxış və təyinat aeroportu eyni ola bilməz';
+        li.title = i18n.t('autocomplete.sameAirport');
         li.style.opacity = '0.45';
         li.style.cursor = 'not-allowed';
       }
@@ -179,7 +180,7 @@ export class AirportAutocomplete {
         <div class="autocomplete-item-main">
           <span class="airport-code-badge">${escapeHtml(airport.iataCode)}</span>
           <div class="airport-text">
-            <span class="airport-city">${escapeHtml(airport.city)} ${isExcluded ? '<small style="color: #ef4444; font-size: 11px; margin-left: 6px;">(Eyni şəhər seçilə bilməz)</small>' : ''}</span>
+            <span class="airport-city">${escapeHtml(airport.city)} ${isExcluded ? `<small style="color: #ef4444; font-size: 11px; margin-left: 6px;">${escapeHtml(i18n.t('autocomplete.sameCity'))}</small>` : ''}</span>
             <span class="airport-name">${escapeHtml(airport.name)}</span>
           </div>
         </div>

@@ -110,7 +110,7 @@ export class NavbarComponent {
             ${authHtml}
           </div>
 
-          <button class="navbar-toggle" aria-expanded="false" aria-label="Menyunu aç" id="navbar-toggle">
+          <button class="navbar-toggle" aria-expanded="false" aria-label="${i18n.t('nav.menuOpen')}" id="navbar-toggle">
             <span></span>
             <span></span>
             <span></span>
@@ -188,10 +188,13 @@ export class NavbarComponent {
         this.updateVoiceToggleUI(newState);
 
         if (newState) {
-          toast.success('Səsli köməkçi aktiv edildi', 'Səs');
-          speechService.speak('Səsli köməkçi aktiv edildi.', { force: true });
+          toast.success(i18n.t('nav.voiceEnabled'), i18n.t('nav.voiceToastTitle'));
+          speechService.speak(i18n.t('nav.voiceEnabled'), {
+            force: true,
+            lang: i18n.getLanguage() === 'en' ? 'en-US' : 'az-AZ'
+          });
         } else {
-          toast.info('Səsli köməkçi söndürüldü', 'Səs');
+          toast.info(i18n.t('nav.voiceDisabled'), i18n.t('nav.voiceToastTitle'));
           speechService.stop();
         }
       });
@@ -300,7 +303,7 @@ function ensureSkyAssistantLoaded() {
       link.href = 'css/skyAssistant.css?v=0.1';
       document.head.appendChild(link);
     }
-    import('./skyAssistant.js?v=0.2').then(module => {
+    import('./skyAssistant.js?v=0.3').then(module => {
       module.initSkyAssistant();
     }).catch(err => {
       console.warn('SkyAssistant initialization deferred:', err);
