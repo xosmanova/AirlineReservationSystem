@@ -150,12 +150,12 @@ export const translations = {
     'validation.labelCardHolder': 'Kart sahibinin adı',
 
     // Trust & Security Strip
-    'trust.secureTitle': 'Təhlükəsiz test ödənişi',
-    'trust.secureDesc': 'Real pul çıxılmır, kart nömrəsi və CVV saxlanmır',
-    'trust.holdTitle': '10 Dəqiqəlik Zəmanətli Hold',
-    'trust.holdDesc': 'Eyni oturacağa yarışların 100% qarşısının alınması',
-    'trust.aiTitle': 'Səsli Rezervasiya',
-    'trust.aiDesc': 'Azərbaycan və İngilis dillərində səsli axtarış',
+    'trust.secureTitle': 'Təhlükəsiz ödəniş',
+    'trust.secureDesc': 'Kart məlumatlarınız saxlanılmır',
+    'trust.holdTitle': 'Oturacağınız 10 dəqiqə sizindir',
+    'trust.holdDesc': 'Ödənişi bitirənə qədər başqası seçə bilməz',
+    'trust.aiTitle': 'Səslə axtarış',
+    'trust.aiDesc': 'Azərbaycan və ingilis dilində danışın',
 
     // Reviews
     'reviews.empty': 'Hələ rəy yoxdur. İlk rəyi siz yaza bilərsiniz.',
@@ -1074,12 +1074,12 @@ export const translations = {
     'validation.labelCardHolder': 'Cardholder name',
 
     // Trust & Security Strip
-    'trust.secureTitle': 'Safe Test Payments',
-    'trust.secureDesc': 'No real charges; card number and CVV are never stored',
-    'trust.holdTitle': '10-Minute Guaranteed Hold',
-    'trust.holdDesc': '100% prevention of seat double-booking races',
-    'trust.aiTitle': 'Voice-Powered Reservation',
-    'trust.aiDesc': 'Natural speech recognition in Azerbaijani & English',
+    'trust.secureTitle': 'Secure payment',
+    'trust.secureDesc': 'Your card details are not stored',
+    'trust.holdTitle': 'Your seat is yours for 10 minutes',
+    'trust.holdDesc': 'No one else can take it until you finish paying',
+    'trust.aiTitle': 'Voice search',
+    'trust.aiDesc': 'Speak in Azerbaijani or English',
 
     // Reviews
     'reviews.empty': 'No reviews yet. You can write the first one.',
