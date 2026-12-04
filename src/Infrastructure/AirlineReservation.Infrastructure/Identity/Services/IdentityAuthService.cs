@@ -14,17 +14,20 @@ public sealed class IdentityAuthService : IAuthService
     private const string CustomerRole = "Customer";
 
     private readonly UserManager<AppUser> _userManager;
+    private readonly SignInManager<AppUser> _signInManager;
     private readonly RoleManager<AppRole> _roleManager;
     private readonly ITokenService _tokenService;
     private readonly TimeProvider _timeProvider;
 
     public IdentityAuthService(
         UserManager<AppUser> userManager,
+        SignInManager<AppUser> signInManager,
         RoleManager<AppRole> roleManager,
         ITokenService tokenService,
         TimeProvider timeProvider)
     {
         _userManager = userManager ?? throw new ArgumentNullException(nameof(userManager));
+        _signInManager = signInManager ?? throw new ArgumentNullException(nameof(signInManager));
         _roleManager = roleManager ?? throw new ArgumentNullException(nameof(roleManager));
         _tokenService = tokenService ?? throw new ArgumentNullException(nameof(tokenService));
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
@@ -97,8 +100,15 @@ public sealed class IdentityAuthService : IAuthService
             throw new UnauthorizedException("Invalid email or password.");
         }
 
-        var passwordValid = await _userManager.CheckPasswordAsync(user, password);
-        if (!passwordValid)
+        // Counts failed passwords per account and locks it after Identity:Lockout:MaxFailedAccessAttempts;
+        // a successful sign-in resets the counter. A locked account is refused even with the right password.
+        var signIn = await _signInManager.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);
+        if (signIn.IsLockedOut)
+        {
+            throw new AccountLockedException("Too many failed sign-in attempts. The account is temporarily locked; please try again later.");
+        }
+
+        if (!signIn.Succeeded)
         {
             throw new UnauthorizedException("Invalid email or password.");
         }
