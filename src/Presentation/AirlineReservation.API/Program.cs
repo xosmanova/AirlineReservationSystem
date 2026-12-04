@@ -120,9 +120,10 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("AllowClient");
-app.UseRateLimiter();
 
+// The rate limiter runs after authentication so per-user policies (holds, reviews) can read the user id
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();

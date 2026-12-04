@@ -1,3 +1,5 @@
+using AirlineReservation.API.Extensions;
+using Microsoft.AspNetCore.RateLimiting;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using AirlineReservation.Application.Common.Exceptions;
@@ -24,6 +26,7 @@ public class ReviewsController : BaseApiController
     /// </summary>
     [HttpPost]
     [Authorize(Roles = "Customer")]
+    [EnableRateLimiting(RateLimitingExtensions.ReviewPolicy)]
     [ProducesResponseType(typeof(ApiResponse<ReviewDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]

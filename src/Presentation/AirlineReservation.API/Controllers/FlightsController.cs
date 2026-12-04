@@ -1,4 +1,6 @@
-﻿using System.IdentityModel.Tokens.Jwt;
+﻿using AirlineReservation.API.Extensions;
+using Microsoft.AspNetCore.RateLimiting;
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using AirlineReservation.Application.Common.Exceptions;
 using AirlineReservation.Application.Common.Generators;
@@ -275,6 +277,7 @@ public class FlightsController : BaseApiController
     /// <returns>Standardized ApiResponse containing held seat items and server-computed remaining seconds.</returns>
     [HttpPost("{id:int}/holds")]
     [Authorize(Roles = "Customer")]
+    [EnableRateLimiting(RateLimitingExtensions.SeatHoldPolicy)]
     [ProducesResponseType(typeof(ApiResponse<SeatHoldResultDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]

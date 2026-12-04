@@ -11,6 +11,9 @@ import { speechService } from '../utils/speechSynthesis.js';
 import { speechRecognition, SpeechRecognitionService } from '../utils/speechRecognition.js';
 import { toast } from './toast.js';
 
+// Input maxlength for a question; the API accepts up to 500 characters
+const MAX_MESSAGE_LENGTH = 300;
+
 export class SkyAssistantComponent {
   constructor() {
     this.isOpen = false;
@@ -76,7 +79,7 @@ export class SkyAssistantComponent {
           <button type="button" class="sky-assistant-mic-btn" id="sky-assistant-mic" title="${micLabel}" aria-label="${micLabel}">
             🎙️
           </button>
-          <input type="text" class="sky-assistant-input" id="sky-assistant-input" placeholder="${placeholder}" autocomplete="off" maxlength="300" />
+          <input type="text" class="sky-assistant-input" id="sky-assistant-input" placeholder="${placeholder}" autocomplete="off" maxlength="${MAX_MESSAGE_LENGTH}" />
           <button type="submit" class="sky-assistant-send-btn" id="sky-assistant-send" title="${sendLabel}" aria-label="${sendLabel}">
             ➤
           </button>
@@ -240,8 +243,9 @@ export class SkyAssistantComponent {
       }
     } catch (err) {
       this.hideTypingIndicator();
+      // 429: the API's per-IP limit for the assistant, not a connection problem
       this.addAssistantMessage({
-        answer: i18n.t('assistant.networkError')
+        answer: i18n.t(err?.statusCode === 429 ? 'assistant.rateLimited' : 'assistant.networkError')
       });
     }
   }
@@ -368,7 +372,9 @@ export class SkyAssistantComponent {
         this.isListening = true;
         this.micBtn.classList.add('is-listening');
       },
-      onResult: ({ transcript, isFinal }) => {
+      onResult: ({ transcript: rawTranscript, isFinal }) => {
+        // maxlength does not apply to values set from code; the API refuses questions over 500 characters
+        const transcript = (rawTranscript || '').slice(0, MAX_MESSAGE_LENGTH);
         if (transcript) {
           this.input.value = transcript;
         }
