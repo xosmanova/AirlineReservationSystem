@@ -19,8 +19,9 @@ const PHONE_REGEX = /^\+?[0-9\s\-()]{7,20}$/;
 // Card expiry MM/YY
 const EXPIRY_REGEX = /^(0[1-9]|1[0-2])\/([0-9]{2})$/;
 
-// RFC 5322 compliant practical email regex
-const EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
+// Practical RFC 5322 email regex. Same domain rule as the backend contact validator:
+// labels must not start or end with "-", and the last label (TLD) has at least 2 characters.
+const EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*\.[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9]$/;
 
 /**
  * Normalizes a passport / national ID number by trimming, removing spaces/hyphens, and uppercasing.

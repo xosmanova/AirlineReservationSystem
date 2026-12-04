@@ -633,8 +633,8 @@ export const translations = {
     'terms.m9.badge': 'Maddə 9',
     'terms.m9.title': 'Məxfilik və Fərdi Məlumatların Qorunması',
     'terms.m9.text': 'SkyReserve İstifadəçinin fərdi məlumatlarını yalnız biletin rəsmiləşdirilməsi və PNR kodunun təqdim olunması məqsədilə toplayır. Fərdi məlumatlar üçüncü şəxslərə ötürülmür. Bu, tədris (demo) layihəsidir: platforma "Fərdi məlumatlar haqqında" Azərbaycan Respublikasının Qanununa uyğunluq baxımından rəsmi yoxlamadan keçməyib.',
-    'contactPage.badge': 'Əlaqə (demo)',
-    'contactPage.subtitle': 'Bu səhifə demo məqsədlidir: aşağıdakı əlaqə məlumatları nümunədir və forma mesaj göndərmir.',
+    'contactPage.badge': 'Əlaqə',
+    'contactPage.subtitle': 'Sualınızı və ya təklifinizi aşağıdakı forma ilə göndərin, mesajınız komandamıza çatacaq.',
 
     // Terms Clauses
 
@@ -648,7 +648,7 @@ export const translations = {
     'contact.hoursLabel': 'Xidmət Saatları',
     'contact.hoursValue': 'Demo layihə: canlı dəstək xidməti yoxdur',
     'contact.formTitle': 'Bizə Mesaj Göndərin',
-    'contact.formSubtitle': 'Demo forma: mesajınız heç yerə göndərilmir və saxlanılmır.',
+    'contact.formSubtitle': '* ilə işarələnmiş xanalar mütləqdir. Mesajınızı komandamız oxuyacaq.',
     'contact.nameLabel': 'Ad və Soyad *',
     'contact.namePlaceholder': 'Məs: Əli Əliyev',
     'contact.emailInputLabel': 'E-poçt ünvanınız *',
@@ -657,8 +657,14 @@ export const translations = {
     'contact.messageLabel': 'Mesajınız *',
     'contact.messagePlaceholder': 'Sualınızı və ya rəyinizi ətraflı qeyd edin...',
     'contact.btnSend': 'Mesajı Göndər',
-    'contact.demoNotSent': 'Bu demo formadır: mesajınız göndərilmədi və saxlanılmadı.',
     'contact.warnFields': 'Zəhmət olmasa bütün tələb olunan xanaları doldurun.',
+    'contact.errNameLength': 'Ad və soyad 2–100 simvol olmalıdır.',
+    'contact.errMessageLength': 'Mesaj 10–2000 simvol olmalıdır.',
+    'contact.sending': 'Göndərilir...',
+    'contact.sentSuccess': 'Mesajınız göndərildi. Komandamız onu nəzərdən keçirəcək.',
+    'contact.errValidation': 'Bəzi xanalar düzgün doldurulmayıb. Zəhmət olmasa yoxlayıb yenidən göndərin.',
+    'contact.errRateLimit': 'Qısa müddətdə çox sayda mesaj göndərdiniz. Zəhmət olmasa bir dəqiqə sonra yenidən cəhd edin.',
+    'contact.errServer': 'Mesajı göndərmək mümkün olmadı. Zəhmət olmasa bir az sonra yenidən cəhd edin.',
 
     // Theme Switcher
     'nav.themeLight': 'Ağ Tema',
@@ -1557,8 +1563,8 @@ export const translations = {
     'terms.m9.badge': 'Clause 9',
     'terms.m9.title': 'Privacy & Personal Data Protection',
     'terms.m9.text': 'SkyReserve collects personal information only to issue tickets and PNR codes. Personal data is not shared with third parties. This is an educational (demo) project: the platform has not been formally reviewed for compliance with data protection laws.',
-    'contactPage.badge': 'Contact (demo)',
-    'contactPage.subtitle': 'This page is for demo purposes: the contact details below are samples and the form does not send messages.',
+    'contactPage.badge': 'Contact',
+    'contactPage.subtitle': 'Send us your question or suggestion with the form below; your message goes straight to our team.',
 
     // Terms Clauses
 
@@ -1572,7 +1578,7 @@ export const translations = {
     'contact.hoursLabel': 'Operating Hours',
     'contact.hoursValue': 'Demo project: there is no live support service',
     'contact.formTitle': 'Send Us a Message',
-    'contact.formSubtitle': 'Demo form: your message is not sent or stored anywhere.',
+    'contact.formSubtitle': 'Fields marked with * are required. Our team will read your message.',
     'contact.nameLabel': 'Full Name *',
     'contact.namePlaceholder': 'e.g., John Smith',
     'contact.emailInputLabel': 'Your Email Address *',
@@ -1581,8 +1587,14 @@ export const translations = {
     'contact.messageLabel': 'Your Message *',
     'contact.messagePlaceholder': 'Please describe your request or feedback in detail...',
     'contact.btnSend': 'Send Message',
-    'contact.demoNotSent': 'This is a demo form: your message was not sent or saved.',
     'contact.warnFields': 'Please fill in all required fields.',
+    'contact.errNameLength': 'Full name must be 2–100 characters long.',
+    'contact.errMessageLength': 'Message must be 10–2000 characters long.',
+    'contact.sending': 'Sending...',
+    'contact.sentSuccess': 'Your message has been sent. Our team will review it.',
+    'contact.errValidation': 'Some fields are not filled in correctly. Please check them and send again.',
+    'contact.errRateLimit': 'You have sent too many messages in a short time. Please try again in a minute.',
+    'contact.errServer': 'Your message could not be sent. Please try again a little later.',
 
     // Theme Switcher
     'nav.themeLight': 'Light Mode',

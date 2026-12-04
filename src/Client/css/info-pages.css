@@ -392,6 +392,22 @@
   box-shadow: 0 6px 20px rgba(0, 102, 255, 0.4);
 }
 
+/* While the message is being sent */
+.btn-contact-submit:disabled {
+  opacity: 0.65;
+  cursor: progress;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Field flagged by the form script (both themes) */
+.form-input-contact[aria-invalid="true"],
+.form-textarea-contact[aria-invalid="true"],
+[data-theme="dark"] .form-input-contact[aria-invalid="true"],
+[data-theme="dark"] .form-textarea-contact[aria-invalid="true"] {
+  border-color: var(--color-danger, #dc2626);
+}
+
 /* 6. Terms of Service Numbered List */
 .terms-clause {
   background: #ffffff;
