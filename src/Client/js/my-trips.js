@@ -564,7 +564,7 @@ class MyTripsApp {
 
           <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-4);">
             <div>
-              <div style="font-size: var(--text-xl); font-weight: var(--font-weight-extrabold); color: var(--color-navy);">
+              <div style="font-size: var(--text-xl); font-weight: var(--font-weight-extrabold); color: var(--color-heading);">
                 ${depDate ? formatTimeInTimeZone(depDate, trip.departureTimeZone) : '--:--'}
               </div>
               <div style="font-size: 10.5px; color: var(--color-text-muted); margin-bottom: 2px;">
@@ -590,7 +590,7 @@ class MyTripsApp {
             </div>
 
             <div style="text-align: right;">
-              <div style="font-size: var(--text-xl); font-weight: var(--font-weight-extrabold); color: var(--color-navy);">
+              <div style="font-size: var(--text-xl); font-weight: var(--font-weight-extrabold); color: var(--color-heading);">
                 ${arrDate ? formatTimeInTimeZone(arrDate, trip.arrivalTimeZone) : '--:--'}
               </div>
               <div style="font-size: 10.5px; color: var(--color-text-muted); margin-bottom: 2px;">
@@ -657,7 +657,7 @@ class MyTripsApp {
             <span class="meta-value">${this.escapeHtml(trip.contactPhone || '---')}</span>
           </div>
           <div class="meta-item" style="grid-column: span 2; border-top: 1px dashed var(--color-border); padding-top: var(--space-2); margin-top: 2px; display: flex; flex-direction: row; justify-content: space-between; align-items: center;">
-            <span style="font-weight: var(--font-weight-bold); font-size: var(--text-base); color: var(--color-navy);">${this.escapeHtml(i18n.t('trips.totalLabel'))}</span>
+            <span style="font-weight: var(--font-weight-bold); font-size: var(--text-base); color: var(--color-heading);">${this.escapeHtml(i18n.t('trips.totalLabel'))}</span>
             <span style="font-size: var(--text-xl); font-weight: var(--font-weight-extrabold); color: var(--color-primary);">
               ${Number(trip.totalAmount || 0).toFixed(2)} AZN
             </span>

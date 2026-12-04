@@ -28,7 +28,7 @@
 .trips-title-group h1 {
   font-size: var(--text-3xl);
   font-weight: var(--font-weight-extrabold);
-  color: var(--color-navy);
+  color: var(--color-heading);
   margin-bottom: var(--space-2);
 }
 
@@ -67,7 +67,7 @@
   align-items: center;
   gap: var(--space-3);
   font-size: var(--text-sm);
-  color: var(--color-navy);
+  color: var(--color-heading);
   font-weight: var(--font-weight-medium);
 }
 
@@ -132,7 +132,7 @@
 
 .alert.alert-info .alert-title {
   font-weight: var(--font-weight-bold) !important;
-  color: var(--color-navy) !important;
+  color: var(--color-heading) !important;
   font-size: var(--text-base) !important;
   margin-bottom: var(--space-1) !important;
 }
@@ -258,7 +258,7 @@
 
 .airline-flight-pill {
   font-weight: var(--font-weight-bold);
-  color: var(--color-navy);
+  color: var(--color-heading);
   font-size: var(--text-sm);
   display: flex;
   align-items: center;
@@ -324,7 +324,7 @@
 .route-point-time {
   font-size: var(--text-2xl);
   font-weight: var(--font-weight-extrabold);
-  color: var(--color-navy);
+  color: var(--color-heading);
   line-height: var(--leading-tight);
 }
 
@@ -399,7 +399,7 @@
 .passenger-summary-text {
   font-size: var(--text-sm);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-navy);
+  color: var(--color-heading);
 }
 
 .trip-seats-pill {
@@ -447,7 +447,7 @@
 .empty-state-title {
   font-size: var(--text-xl);
   font-weight: var(--font-weight-bold);
-  color: var(--color-navy);
+  color: var(--color-heading);
   margin-bottom: var(--space-2);
 }
 
@@ -529,7 +529,7 @@
 .modal-section-title {
   font-size: var(--text-sm);
   font-weight: var(--font-weight-bold);
-  color: var(--color-navy);
+  color: var(--color-heading);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin-bottom: var(--space-3);
@@ -601,7 +601,7 @@
 
 .meta-value {
   font-weight: var(--font-weight-semibold);
-  color: var(--color-navy);
+  color: var(--color-heading);
 }
 
 /* Cancellation preview box */

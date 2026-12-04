@@ -18,6 +18,9 @@
   --color-navy-dark: #061727;
   --color-navy-light: #163659;
 
+  /* Headings and emphasised text. Not --color-navy: in the dark theme that is the navbar background */
+  --color-heading: #0a2540;
+
   --color-accent: #00c7e6;
   --color-accent-hover: #00a3be;
   --color-accent-light: #e6fcff;
@@ -188,6 +191,25 @@
   --color-navy: #060b13;
   --color-navy-dark: #03060a;
   --color-navy-light: #162032;
+
+  --color-heading: #f1f5f9;
+
+  /* Lighter brand blue: readable as text on dark cards (4.4:1) and still holds white button text (4:1) */
+  --color-primary: #3a7bec;
+  --color-primary-hover: #2f6bd8;
+  --color-primary-active: #2559bd;
+  --color-primary-light: #13233f;
+  --color-primary-rgb: 58, 123, 236;
+
+  /* Badge and alert backgrounds: dark tints instead of the light-theme pastels */
+  --color-success-bg: #052e1f;
+  --color-success-border: #065f46;
+  --color-warning-bg: #2d1f05;
+  --color-warning-border: #78350f;
+  --color-danger-bg: #2d1015;
+  --color-danger-border: #7f1d1d;
+  --color-info-bg: #13233f;
+  --color-info-border: #1e3a8a;
 
   --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.5);
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.5), 0 2px 4px -2px rgba(0, 0, 0, 0.4);

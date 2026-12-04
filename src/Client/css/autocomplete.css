@@ -81,7 +81,7 @@
 .airport-city {
   font-weight: var(--font-weight-semibold);
   font-size: var(--text-sm);
-  color: var(--color-navy);
+  color: var(--color-heading);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -146,9 +146,9 @@
 .stepper-group {
   display: flex;
   align-items: center;
-  border: 1.5px solid #cbd5e1;
+  border: 1.5px solid var(--color-border-hover);
   border-radius: 10px;
-  background-color: #f8fafc;
+  background-color: var(--color-bg-subtle);
   overflow: hidden;
   height: 48px;
   transition: all var(--transition-fast);
@@ -156,7 +156,7 @@
 
 .stepper-group:focus-within {
   border-color: var(--color-primary);
-  background-color: #ffffff;
+  background-color: var(--color-bg-card);
   box-shadow: 0 0 0 4px rgba(0, 82, 204, 0.12);
 }
 
@@ -176,7 +176,7 @@
 }
 
 .stepper-btn:hover:not(:disabled) {
-  background-color: #ebf3ff;
+  background-color: var(--color-primary-light);
 }
 
 .stepper-btn:disabled {

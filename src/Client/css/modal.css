@@ -56,7 +56,7 @@
 .modal-title {
   font-size: var(--text-lg);
   font-weight: var(--font-weight-bold);
-  color: var(--color-navy);
+  color: var(--color-heading);
 }
 
 .modal-close {

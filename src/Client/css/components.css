@@ -145,7 +145,7 @@
   display: block;
   font-size: var(--text-sm);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-navy);
+  color: var(--color-heading);
   margin-bottom: var(--space-2);
 }
 
@@ -337,7 +337,7 @@
 .auth-header h1 {
   font-size: var(--text-2xl);
   font-weight: var(--font-weight-bold);
-  color: var(--color-navy);
+  color: var(--color-heading);
   margin-bottom: var(--space-2);
 }
 
@@ -463,7 +463,7 @@
   color: var(--color-primary);
 }
 .alert-info .alert-title {
-  color: var(--color-navy);
+  color: var(--color-heading);
 }
 .alert-info .alert-message a {
   color: var(--color-primary);
