@@ -52,47 +52,16 @@ public class FlightsController : Controller
         FlightStatus? status,
         int page = 1)
     {
-        var flightsResponse = await _apiClient.GetAsync<List<FlightItemViewModel>>("/api/v1/flights/all");
+        // Filtering, sorting and paging happen in the API (GET /flights/admin)
+        var (pageData, flightsResponse) = await AdminFlightListLoader.LoadAsync(
+            _apiClient, page, PageSize, search, origin, destination, status);
         this.ShowApiError(flightsResponse, "Uçuşları yükləmək mümkün olmadı.");
-        var allFlights = flightsResponse?.Data ?? [];
         var airports = await GetAirportsAsync();
 
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            var term = search.Trim();
-            allFlights = allFlights.Where(f =>
-                f.FlightNumber.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                f.AirlineName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                f.DepartureCity.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                f.ArrivalCity.Contains(term, StringComparison.OrdinalIgnoreCase)
-            ).ToList();
-        }
-
-        if (!string.IsNullOrWhiteSpace(origin))
-        {
-            allFlights = allFlights.Where(f => f.DepartureAirportIata.Equals(origin.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
-        }
-
-        if (!string.IsNullOrWhiteSpace(destination))
-        {
-            allFlights = allFlights.Where(f => f.ArrivalAirportIata.Equals(destination.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
-        }
-
-        if (status.HasValue)
-        {
-            allFlights = allFlights.Where(f => f.Status == status.Value).ToList();
-        }
-
-        allFlights = FlightSortingHelper.SortUpcomingFirst(allFlights);
-
-        var totalItems = allFlights.Count;
-        var totalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)PageSize));
-        var currentPage = Math.Clamp(page, 1, totalPages);
-
-        var pagedFlights = allFlights
-            .Skip((currentPage - 1) * PageSize)
-            .Take(PageSize)
-            .ToList();
+        var totalItems = pageData.TotalCount;
+        var totalPages = Math.Max(1, pageData.TotalPages);
+        var currentPage = Math.Clamp(pageData.Page, 1, totalPages);
+        var pagedFlights = pageData.Items;
 
         var routeParams = new Dictionary<string, string>();
         if (!string.IsNullOrWhiteSpace(search)) routeParams["search"] = search;

@@ -101,25 +101,28 @@ public class SeatInventoryControllerTests
     [Fact]
     public async Task Index_ReturnsViewWithFlights()
     {
-        // Arrange
-        var flights = new List<FlightItemViewModel>
+        // Arrange: the API returns one already-filtered page
+        var apiPage = new PagedFlightsViewModel
         {
-            new() { Id = 1, FlightNumber = "J2-101", DepartureCity = "Baku", ArrivalCity = "Istanbul", TotalSeats = 180, DepartureTimeUtc = DateTime.UtcNow }
+            Items = [new() { Id = 1, FlightNumber = "J2-101", DepartureCity = "Baku", ArrivalCity = "Istanbul", TotalSeats = 180, DepartureTimeUtc = DateTime.UtcNow }],
+            TotalCount = 1,
+            Page = 1,
+            PageSize = 10
         };
 
         var fakeClient = new FakeApiClient
         {
-            GetResponse = new ApiResponse<List<FlightItemViewModel>>(true, "Success", flights, 200)
+            GetResponse = new ApiResponse<PagedFlightsViewModel>(true, "Success", apiPage, 200)
         };
 
         var controller = CreateController(fakeClient, out _);
 
         // Act
-        var result = await controller.Index(null, 1) as ViewResult;
+        var result = await controller.Index("J2", 1) as ViewResult;
 
-        // Assert
+        // Assert: the paged admin endpoint with the search term, not the full list
         Assert.NotNull(result);
-        Assert.Equal("/api/v1/flights/all", fakeClient.LastEndpoint);
+        Assert.Equal("/api/v1/flights/admin?page=1&pageSize=10&search=J2", fakeClient.LastEndpoint);
         var model = Assert.IsType<FlightsIndexViewModel>(result.Model);
         Assert.Single(model.Flights);
         Assert.Equal("J2-101", model.Flights[0].FlightNumber);
@@ -276,28 +279,5 @@ public class SeatInventoryControllerTests
         Assert.NotNull(model.CateringReport);
         Assert.Equal(3, model.CateringReport.TotalActivePassengers);
         Assert.Equal(33.00m, model.CateringReport.ExtraMealRevenue);
-    }
-
-    [Fact]
-    public async Task Index_SortsUpcomingFlightsSoonestFirst_AndPastFlightsLast()
-    {
-        var flights = new List<FlightItemViewModel>
-        {
-            new() { Id = 1, FlightNumber = "PAST-1", DepartureTimeUtc = DateTime.UtcNow.AddDays(-2) },
-            new() { Id = 2, FlightNumber = "NEXT-5D", DepartureTimeUtc = DateTime.UtcNow.AddDays(5) },
-            new() { Id = 3, FlightNumber = "NEXT-1H", DepartureTimeUtc = DateTime.UtcNow.AddHours(1) }
-        };
-
-        var fakeClient = new FakeApiClient
-        {
-            GetResponse = new ApiResponse<List<FlightItemViewModel>>(true, "OK", flights, 200)
-        };
-
-        var controller = CreateController(fakeClient, out _);
-
-        var result = await controller.Index(null, 1) as ViewResult;
-        var model = Assert.IsType<FlightsIndexViewModel>(result!.Model);
-
-        Assert.Equal(["NEXT-1H", "NEXT-5D", "PAST-1"], model.Flights.Select(f => f.FlightNumber).ToArray());
     }
 }

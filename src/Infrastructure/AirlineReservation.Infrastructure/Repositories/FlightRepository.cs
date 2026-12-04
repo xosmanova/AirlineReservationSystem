@@ -3,6 +3,7 @@ using AirlineReservation.Application.Contracts.Persistence;
 using AirlineReservation.Application.DTOs.Airline;
 using AirlineReservation.Application.DTOs.Airport;
 using AirlineReservation.Application.DTOs.Flight;
+using AirlineReservation.Application.DTOs.Tracking;
 using AirlineReservation.Domain.Entities;
 using AirlineReservation.Domain.Enums;
 using AirlineReservation.Infrastructure.Context;
@@ -275,6 +276,86 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
             .Include(f => f.ArrivalAirport)
             .AsNoTracking()
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<TrackableFlightDto>> GetTrackableFlightsAsync(
+        DateTime departsBeforeUtc,
+        DateTime arrivesAfterUtc,
+        int? includeFlightId,
+        int maxCount,
+        CancellationToken cancellationToken = default)
+    {
+        return await _dbSet
+            .AsNoTracking()
+            .Where(f =>
+                (f.Status != FlightStatus.Cancelled
+                 && f.DepartureTimeUtc <= departsBeforeUtc
+                 && f.ArrivalTimeUtc >= arrivesAfterUtc)
+                || (includeFlightId != null && f.Id == includeFlightId))
+            .OrderBy(f => f.DepartureTimeUtc)
+            .ThenBy(f => f.Id)
+            .Take(maxCount)
+            .Select(f => new TrackableFlightDto(
+                f.Id,
+                f.FlightNumber,
+                f.DepartureAirport.IataCode,
+                f.ArrivalAirport.IataCode,
+                f.DepartureTimeUtc,
+                f.ArrivalTimeUtc))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<(IReadOnlyList<Flight> Items, int TotalCount)> GetAdminFlightsPageAsync(
+        AdminFlightFilter filter,
+        DateTime nowUtc,
+        CancellationToken cancellationToken = default)
+    {
+        var query = _dbSet.AsNoTracking();
+
+        if (!string.IsNullOrWhiteSpace(filter.Search))
+        {
+            var term = filter.Search.Trim();
+            query = query.Where(f =>
+                f.FlightNumber.Contains(term) ||
+                f.Airline.Name.Contains(term) ||
+                f.DepartureAirport.City.Contains(term) ||
+                f.ArrivalAirport.City.Contains(term));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.OriginIata))
+        {
+            var origin = filter.OriginIata.Trim();
+            query = query.Where(f => f.DepartureAirport.IataCode == origin);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.DestinationIata))
+        {
+            var destination = filter.DestinationIata.Trim();
+            query = query.Where(f => f.ArrivalAirport.IataCode == destination);
+        }
+
+        if (filter.Status.HasValue)
+        {
+            query = query.Where(f => f.Status == filter.Status.Value);
+        }
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        // Upcoming first (soonest first), then past (most recent first); same order the admin used in memory
+        var items = await query
+            .OrderBy(f => f.DepartureTimeUtc >= nowUtc ? 0 : 1)
+            .ThenBy(f => f.DepartureTimeUtc >= nowUtc ? f.DepartureTimeUtc : DateTime.MaxValue)
+            .ThenByDescending(f => f.DepartureTimeUtc < nowUtc ? f.DepartureTimeUtc : DateTime.MinValue)
+            .ThenBy(f => f.Id)
+            .Skip((filter.Page - 1) * filter.PageSize)
+            .Take(filter.PageSize)
+            .Include(f => f.Airline)
+            .Include(f => f.Aircraft)
+            .Include(f => f.DepartureAirport)
+            .Include(f => f.ArrivalAirport)
+            .ToListAsync(cancellationToken);
+
+        return (items, totalCount);
     }
 
     public async Task<bool> HasActiveTicketsAsync(int flightId, CancellationToken cancellationToken = default)

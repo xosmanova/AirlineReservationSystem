@@ -99,22 +99,6 @@ function updateMapTheme() {
   }).addTo(map);
 }
 
-// Selector shows flights that are in the air or depart within this window
-const UPCOMING_WINDOW_MS = 3 * 60 * 60 * 1000;
-// Flights that landed this recently are still listed
-const LANDED_GRACE_MS = 30 * 60 * 1000;
-
-/**
- * True when the flight is airborne, departs within UPCOMING_WINDOW_MS or landed within LANDED_GRACE_MS.
- */
-function isTrackableNow(flight, now) {
-  if (flight.status === 'Cancelled') return false;
-  const dep = new Date(flight.departureTimeUtc).getTime();
-  const arr = new Date(flight.arrivalTimeUtc).getTime();
-  if (Number.isNaN(dep) || Number.isNaN(arr)) return false;
-  return dep <= now + UPCOMING_WINDOW_MS && arr >= now - LANDED_GRACE_MS;
-}
-
 function showNoFlightsOption(select, key) {
   select.innerHTML = '';
   const opt = document.createElement('option');
@@ -129,19 +113,22 @@ function showNoFlightsOption(select, key) {
 
 /**
  * Loads flights that can be tracked now into the selector.
- * A flight opened via ?flightId= is kept in the list even outside the time window.
+ * The API applies the time window (airborne, departing within 3 h, landed within 30 min, not cancelled)
+ * and keeps a flight opened via ?flightId= in the list even outside that window.
  */
 async function loadFlightOptions() {
   const select = document.getElementById('flight-select');
   if (!select) return;
 
   try {
-    const res = await http.get(`${API_CONFIG.BASE_URL}/api/v1/flights/all`);
+    // Only a real id is sent: ?flightId=abc gives NaN, which the API would reject
+    const includeParam = Number.isInteger(selectedFlightId) && selectedFlightId > 0
+      ? `?includeFlightId=${selectedFlightId}`
+      : '';
+    const res = await http.get(`${API_CONFIG.ENDPOINTS.TRACKABLE_FLIGHTS}${includeParam}`);
     const rawList = Array.isArray(res) ? res : (res?.items || res?.data || []);
 
-    const now = Date.now();
-    const flights = rawList
-      .filter(f => isTrackableNow(f, now) || f.id === selectedFlightId)
+    const flights = [...rawList]
       .sort((a, b) => {
         // Live demo flight SKY-777 first, then by departure time
         if (a.flightNumber === 'SKY-777' && b.flightNumber !== 'SKY-777') return -1;
@@ -155,7 +142,7 @@ async function loadFlightOptions() {
       flights.forEach(flight => {
         const opt = document.createElement('option');
         opt.value = flight.id;
-        opt.textContent = `${flight.flightNumber} (${flight.departureAirport?.iataCode || 'GYD'} ➔ ${flight.arrivalAirport?.iataCode || 'IST'})`;
+        opt.textContent = `${flight.flightNumber} (${flight.departureAirportCode} ➔ ${flight.arrivalAirportCode})`;
         if (selectedFlightId && flight.id === selectedFlightId) {
           opt.selected = true;
         }

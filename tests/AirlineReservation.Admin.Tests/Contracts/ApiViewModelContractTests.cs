@@ -49,6 +49,9 @@ public class ApiViewModelContractTests
     public Task Flights_List() => AssertContract<IReadOnlyList<FlightDto>, List<FlightItemViewModel>>();
 
     [Fact]
+    public Task Flights_AdminPagedList() => AssertContract<PagedResult<FlightDto>, PagedFlightsViewModel>();
+
+    [Fact]
     public Task Flights_BulkCreateResult() => AssertContract<BulkCreateFlightsResultDto, BulkCreateFlightsResultViewModel>();
 
     [Fact]
