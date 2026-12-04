@@ -45,14 +45,21 @@ export function getMealLabel(code) {
 }
 
 /**
+ * Option text in the current language, e.g. "Extra +20 kg — +25 ₼".
+ * @param {{labelKey: string, price: number}} option
+ * @returns {string}
+ */
+export function getAncillaryOptionText(option) {
+  const priceSuffix = option.price > 0 ? `+${option.price} ₼` : '0 ₼';
+  return `${i18n.t(option.labelKey)} — ${priceSuffix}`;
+}
+
+/**
  * Builds `<option>` markup for the checkout baggage selector.
  */
 export function renderBaggageSelectOptions() {
   return BAGGAGE_OPTIONS
-    .map((o) => {
-      const priceSuffix = o.price > 0 ? `+${o.price} ₼` : '0 ₼';
-      return `<option value="${o.code}" data-price="${o.price}">${i18n.t(o.labelKey)} — ${priceSuffix}</option>`;
-    })
+    .map((o) => `<option value="${o.code}" data-price="${o.price}">${getAncillaryOptionText(o)}</option>`)
     .join('\n              ');
 }
 
@@ -61,9 +68,6 @@ export function renderBaggageSelectOptions() {
  */
 export function renderMealSelectOptions() {
   return MEAL_OPTIONS
-    .map((o) => {
-      const priceSuffix = o.price > 0 ? `+${o.price} ₼` : '0 ₼';
-      return `<option value="${o.code}" data-price="${o.price}">${i18n.t(o.labelKey)} — ${priceSuffix}</option>`;
-    })
+    .map((o) => `<option value="${o.code}" data-price="${o.price}">${getAncillaryOptionText(o)}</option>`)
     .join('\n              ');
 }
