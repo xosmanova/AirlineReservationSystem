@@ -64,6 +64,9 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 ["Jwt:Key"] = TestJwtKey,
                 ["RateLimiting:Login:PermitLimit"] = "100",
                 ["RateLimiting:Login:WindowSeconds"] = "60",
+                // Contact-form tests share one host; the 429 test uses its own host with the real limit.
+                ["RateLimiting:Contact:PermitLimit"] = "100",
+                ["RateLimiting:Contact:WindowSeconds"] = "60",
                 ["Hold:CleanupEnabled"] = "false"
             });
         });
@@ -125,6 +128,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
             DELETE FROM [SeatHolds];
             DELETE FROM [FlightSeatBlocks];
             DELETE FROM [Reviews];
+            DELETE FROM [ContactMessages];
             DELETE FROM [Tickets];
             DELETE FROM [Bookings];
             DELETE FROM [Passengers];
