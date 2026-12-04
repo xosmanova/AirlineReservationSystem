@@ -231,6 +231,10 @@
                             {
                                 <span class="badge bg-info-subtle text-info">Geri qaytarılıb (Refunded)</span>
                             }
+                            else if (Model.Payment.Status == "RefundFailed")
+                            {
+                                <span class="badge bg-danger text-white" title="Ödəniş sistemi qaytarmanı qəbul etmədi. Əl ilə yoxlanmalıdır.">⚠️ Qaytarma uğursuz (RefundFailed)</span>
+                            }
                             else
                             {
                                 <span class="badge bg-secondary-subtle text-secondary">@Model.Payment.Status</span>

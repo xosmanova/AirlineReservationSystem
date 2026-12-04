@@ -356,6 +356,12 @@ public class FlightsController : Controller
         {
             TempData["Error"] = response?.Message ?? "Reys ləğv edilərkən xəta baş verdi.";
         }
+        else if (response.Data is { RefundFailedCount: > 0 })
+        {
+            // Some refunds did not go through: shown as a warning, never as a plain success
+            TempData["Warning"] = response.Message
+                ?? $"Reys ləğv edildi, amma {response.Data.RefundFailedCount} rezervasiyanın ödənişi geri qaytarıla bilmədi.";
+        }
         else
         {
             TempData["Success"] = response.Message ?? "Reys uğurla ləğv edildi və bütün biletlər 100% geri qaytarıldı.";

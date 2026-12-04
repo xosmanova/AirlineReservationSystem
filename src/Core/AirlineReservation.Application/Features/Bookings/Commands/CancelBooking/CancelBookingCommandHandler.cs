@@ -1,7 +1,6 @@
 using AirlineReservation.Application.Common.Exceptions;
 using AirlineReservation.Application.Common.Interfaces;
 using AirlineReservation.Application.Common.Models;
-using AirlineReservation.Application.Common.Services;
 using AirlineReservation.Application.Contracts.Persistence;
 using AirlineReservation.Application.DTOs.Booking;
 using AirlineReservation.Domain.Enums;
@@ -25,14 +24,15 @@ public class CancelBookingCommandHandler : IRequestHandler<CancelBookingCommand,
     public CancelBookingCommandHandler(
         IUnitOfWork unitOfWork,
         ICancellationPolicyService cancellationPolicyService,
-        TimeProvider? timeProvider = null,
-        IPaymentGateway? paymentGateway = null,
+        TimeProvider timeProvider,
+        IPaymentGateway paymentGateway,
         ILogger<CancelBookingCommandHandler>? logger = null)
     {
         _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         _cancellationPolicyService = cancellationPolicyService ?? throw new ArgumentNullException(nameof(cancellationPolicyService));
-        _timeProvider = timeProvider ?? TimeProvider.System;
-        _paymentGateway = paymentGateway ?? new StubPaymentGateway();
+        _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
+        // No silent fallback: a missing gateway must fail at startup, not pretend refunds succeeded
+        _paymentGateway = paymentGateway ?? throw new ArgumentNullException(nameof(paymentGateway));
         _logger = logger;
     }
 

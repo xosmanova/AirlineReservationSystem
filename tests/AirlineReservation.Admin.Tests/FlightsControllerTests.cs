@@ -275,6 +275,31 @@ public class FlightsControllerTests
     }
 
     [Fact]
+    public async Task Cancel_Post_WithFailedRefunds_ShowsWarning_NotSuccess()
+    {
+        var resultDto = new FlightCancellationResultViewModel
+        {
+            FlightId = 10,
+            FlightNumber = "J2-075",
+            CancelledBookingsCount = 3,
+            TotalRefundedAmount = 500m,
+            RefundFailedCount = 1
+        };
+        var fakeClient = new FakeApiClient
+        {
+            PostResponse = new ApiResponse<FlightCancellationResultViewModel>(true, "DİQQƏT: 1 rezervasiyanın ödənişi geri qaytarıla bilmədi.", resultDto, 200)
+        };
+
+        var controller = CreateController(fakeClient, out var tempData);
+
+        var result = await controller.Cancel(10) as RedirectToActionResult;
+
+        Assert.NotNull(result);
+        Assert.False(tempData.ContainsKey("Success"));
+        Assert.Contains("geri qaytarıla bilmədi", tempData["Warning"]!.ToString());
+    }
+
+    [Fact]
     public async Task Cancel_Post_SetsErrorMessage_OnFailure()
     {
         // Arrange

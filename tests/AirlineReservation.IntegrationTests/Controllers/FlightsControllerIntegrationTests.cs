@@ -612,6 +612,48 @@ public class FlightsControllerIntegrationTests : IClassFixture<CustomWebApplicat
     }
 
     [Fact]
+    public async Task StatusCancelled_WithRejectedRefund_MarksPaymentRefundFailed_AndStillCancelsBooking()
+    {
+        // Arrange: TEST01 (Flight 1) gets a payment whose reference the mock gateway does not know -> reversal is rejected
+        int flightId = _factory.TestFlight1Id;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var booking = await context.Bookings.SingleAsync(b => b.PnrCode == "TEST01");
+            context.Payments.Add(new Payment
+            {
+                BookingId = booking.Id,
+                Amount = booking.TotalAmount,
+                Status = PaymentStatus.Success,
+                TransactionReference = "UNKNOWN-REF-001"
+            });
+            await context.SaveChangesAsync();
+        }
+
+        using var adminClient = await CreateAdminClientAsync();
+
+        // Act: the status endpoint now runs the same cancellation (with refund) as /cancel
+        var response = await adminClient.PostAsJsonAsync($"/api/v1/flights/{flightId}/status", new { status = "Cancelled" });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<ApiResponse<FlightDto>>(JsonOptions);
+        Assert.Contains("geri qaytarıla bilmədi", body!.Message);
+
+        using var verifyScope = _factory.Services.CreateScope();
+        var db = verifyScope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var saved = await db.Bookings.AsNoTracking()
+            .Include(b => b.Payment)
+            .Include(b => b.Tickets)
+            .SingleAsync(b => b.PnrCode == "TEST01");
+
+        Assert.Equal(FlightStatus.Cancelled, (await db.Flights.AsNoTracking().SingleAsync(f => f.Id == flightId)).Status);
+        Assert.Equal(BookingStatus.Cancelled, saved.Status);
+        Assert.All(saved.Tickets, t => Assert.True(t.IsCancelled)); // seats are freed
+        Assert.Equal(PaymentStatus.RefundFailed, saved.Payment!.Status); // never reported as Refunded
+    }
+
+    [Fact]
     public async Task CancelFlight_WhenAlreadyCancelled_Returns409Conflict()
     {
         using var adminClient = await CreateAdminClientAsync();

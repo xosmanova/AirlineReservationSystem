@@ -66,4 +66,11 @@ public interface IFlightRepository : IGenericRepository<Flight>
     /// </summary>
     Task<bool> HasActiveTicketsAsync(int flightId, CancellationToken cancellationToken = default)
         => throw new NotSupportedException($"{nameof(HasActiveTicketsAsync)} is not implemented by this repository.");
+
+    /// <summary>
+    /// Conditional update: sets the flight to Cancelled only if it is not cancelled yet.
+    /// Returns the affected row count (0 = someone else cancelled it first). Fails closed by default.
+    /// </summary>
+    Task<int> MarkCancelledAtomicAsync(int flightId, DateTime cancelledAtUtc, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException($"{nameof(MarkCancelledAtomicAsync)} is not implemented by this repository.");
 }

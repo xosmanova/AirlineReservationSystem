@@ -1,24 +1,61 @@
 using System.Linq.Expressions;
 using AirlineReservation.Application.Common.Exceptions;
 using AirlineReservation.Application.Common.Interfaces;
+using AirlineReservation.Application.Common.Services;
 using AirlineReservation.Application.Contracts.Persistence;
 using AirlineReservation.Application.Features.Flights.Commands.CancelFlight;
 using AirlineReservation.Domain.Common;
 using AirlineReservation.Domain.Entities;
 using AirlineReservation.Domain.Enums;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace AirlineReservation.Application.Tests.Features.Flights;
 
 public class CancelFlightCommandHandlerTests
 {
+    // The handler runs against the real FlightCancellationService (only persistence and gateway are faked)
+    private static CancelFlightCommandHandler CreateHandler(FakeUnitOfWork uow, IPaymentGateway? gateway = null) =>
+        new(uow, new FlightCancellationService(
+            uow,
+            gateway ?? new FakePaymentGateway(),
+            TimeProvider.System,
+            NullLogger<FlightCancellationService>.Instance));
+
+    [Fact]
+    public async Task Handle_WhenRefundFails_ReportsRefundFailedCount_AndWarnsInMessage()
+    {
+        var fakeUow = new FakeUnitOfWork
+        {
+            FlightToReturn = new Flight { Id = 42, FlightNumber = "J2-075", Status = FlightStatus.Scheduled }
+        };
+        var booking = new Booking
+        {
+            Id = 100,
+            Status = BookingStatus.Confirmed,
+            TotalAmount = 250m,
+            Tickets = [new Ticket { Id = 1, FlightId = 42, Price = 250m }],
+            Payment = new Payment { Id = 1, Amount = 250m, Status = PaymentStatus.Success, TransactionReference = "TX-1" }
+        };
+        fakeUow.ActiveBookingsToReturn.Add(booking);
+
+        var result = await CreateHandler(fakeUow, new FakePaymentGateway { ReversalSucceeds = false })
+            .Handle(new CancelFlightCommand(42), CancellationToken.None);
+
+        Assert.True(result.Success);
+        Assert.Equal(1, result.Data!.RefundFailedCount);
+        Assert.Equal(0m, result.Data.TotalRefundedAmount);
+        Assert.Equal(PaymentStatus.RefundFailed, booking.Payment.Status);
+        Assert.Contains("geri qaytarıla bilmədi", result.Message);
+    }
+
     [Fact]
     public async Task Handle_WhenFlightHasActiveBookings_CancelsFlightAndIssues100PercentRefund()
     {
         // Arrange
         var fakeUow = new FakeUnitOfWork();
         var fakeGateway = new FakePaymentGateway();
-        var handler = new CancelFlightCommandHandler(fakeUow, fakeGateway);
+        var handler = CreateHandler(fakeUow, fakeGateway);
 
         var flight = new Flight
         {
@@ -93,7 +130,7 @@ public class CancelFlightCommandHandlerTests
         };
         fakeUow.FlightToReturn = flight;
 
-        var handler = new CancelFlightCommandHandler(fakeUow);
+        var handler = CreateHandler(fakeUow);
 
         // Act & Assert
         var ex = await Assert.ThrowsAsync<ConflictException>(() =>
@@ -107,7 +144,7 @@ public class CancelFlightCommandHandlerTests
     {
         // Arrange
         var fakeUow = new FakeUnitOfWork { FlightToReturn = null };
-        var handler = new CancelFlightCommandHandler(fakeUow);
+        var handler = CreateHandler(fakeUow);
 
         // Act & Assert
         await Assert.ThrowsAsync<NotFoundException>(() =>
@@ -153,6 +190,9 @@ public class CancelFlightCommandHandlerTests
 
     private sealed class FakeFlightRepo(FakeUnitOfWork uow) : FakeGenericRepo<Flight>, IFlightRepository
     {
+        public Task<int> MarkCancelledAtomicAsync(int flightId, DateTime cancelledAtUtc, CancellationToken cancellationToken = default)
+            => Task.FromResult(uow.FlightToReturn?.Status == FlightStatus.Cancelled ? 0 : 1);
+
         public Task<Flight?> GetFlightWithDetailsAsync(int flightId, CancellationToken cancellationToken = default)
         {
             return Task.FromResult(uow.FlightToReturn?.Id == flightId ? uow.FlightToReturn : null);
@@ -180,6 +220,7 @@ public class CancelFlightCommandHandlerTests
 
     private sealed class FakePaymentGateway : IPaymentGateway
     {
+        public bool ReversalSucceeds { get; init; } = true;
         public bool ReverseWasCalled { get; private set; }
         public PaymentReversalRequest? LastReversalRequest { get; private set; }
 
@@ -192,7 +233,7 @@ public class CancelFlightCommandHandlerTests
         {
             ReverseWasCalled = true;
             LastReversalRequest = request;
-            return Task.FromResult(new PaymentReversalResult(true, null));
+            return Task.FromResult(new PaymentReversalResult(ReversalSucceeds, ReversalSucceeds ? null : "rejected"));
         }
     }
 }
