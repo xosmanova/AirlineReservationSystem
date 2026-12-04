@@ -277,6 +277,14 @@ public class FlightRepository : GenericRepository<Flight>, IFlightRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<bool> HasActiveTicketsAsync(int flightId, CancellationToken cancellationToken = default)
+    {
+        return await _context.Tickets
+            .AsNoTracking()
+            .Where(TicketSpecifications.IsActive)
+            .AnyAsync(t => t.FlightId == flightId, cancellationToken);
+    }
+
     public async Task<Flight?> GetConflictingFlightAsync(
         int aircraftId,
         DateTime departureTimeUtc,

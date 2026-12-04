@@ -11,11 +11,13 @@ public class UpdateFlightCommandHandler : IRequestHandler<UpdateFlightCommand, A
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly AirlineMappingProfile _mapper;
+    private readonly TimeProvider _timeProvider;
 
-    public UpdateFlightCommandHandler(IUnitOfWork unitOfWork, AirlineMappingProfile mapper)
+    public UpdateFlightCommandHandler(IUnitOfWork unitOfWork, AirlineMappingProfile mapper, TimeProvider timeProvider)
     {
         _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
+        _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
     }
 
     public async Task<ApiResponse<FlightDto>> Handle(UpdateFlightCommand request, CancellationToken cancellationToken)
@@ -30,6 +32,25 @@ public class UpdateFlightCommandHandler : IRequestHandler<UpdateFlightCommand, A
         if (aircraft == null || aircraft.IsDeleted)
         {
             throw new NotFoundException($"ID {request.AircraftId} olan təyyarə tapılmadı.");
+        }
+
+        // Tickets and holds point at the current aircraft's seats. Swapping the aircraft would orphan them
+        // and show the same physical seats as free on the new aircraft (double sale), so it is refused.
+        if (request.AircraftId != flight.AircraftId)
+        {
+            if (await _unitOfWork.Flights.HasActiveTicketsAsync(flight.Id, cancellationToken))
+            {
+                throw new ConflictException(
+                    $"'{flight.FlightNumber}' reysinin aktiv biletləri var, təyyarəni dəyişmək olmaz: biletlər hazırkı təyyarənin oturacaqlarına bağlıdır.");
+            }
+
+            var utcNow = _timeProvider.GetUtcNow().UtcDateTime;
+            var heldSeatIds = await _unitOfWork.SeatHolds.GetActiveHeldSeatIdsForFlightAsync(flight.Id, utcNow, cancellationToken);
+            if (heldSeatIds.Count > 0)
+            {
+                throw new ConflictException(
+                    $"'{flight.FlightNumber}' reysində hazırda saxlanılan (hold) oturacaqlar var, təyyarəni dəyişmək olmaz. Saxlama müddəti bitdikdən sonra yenidən cəhd edin.");
+            }
         }
 
         // A cancelled flight no longer occupies its aircraft, so its schedule cannot clash

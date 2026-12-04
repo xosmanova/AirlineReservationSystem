@@ -492,6 +492,89 @@ public class FlightsControllerIntegrationTests : IClassFixture<CustomWebApplicat
         Assert.Contains("toqquşması", err.Message);
     }
 
+    private async Task<(int A320Id, int B738Id)> GetAircraftIdsAsync()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var a320 = await context.Aircrafts.SingleAsync(a => a.TailNumber == "TEST-A320-1");
+        var b738 = await context.Aircrafts.SingleAsync(a => a.TailNumber == "TEST-B738-1");
+        return (a320.Id, b738.Id);
+    }
+
+    private async Task<int> GetFlightAircraftIdAsync(int flightId)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return (await context.Flights.AsNoTracking().SingleAsync(f => f.Id == flightId)).AircraftId;
+    }
+
+    [Fact]
+    public async Task UpdateFlight_AircraftChange_WithActiveTicket_Returns409_AndKeepsAircraft()
+    {
+        // Flight 1 (A320) has an active ticket on seat 1A
+        using var adminClient = await CreateAdminClientAsync();
+        var (a320Id, b738Id) = await GetAircraftIdsAsync();
+        int flightId = _factory.TestFlight1Id;
+
+        var response = await adminClient.PutAsJsonAsync($"/api/v1/flights/{flightId}", new
+        {
+            aircraftId = b738Id,
+            departureTimeUtc = new DateTime(2026, 11, 12, 8, 0, 0, DateTimeKind.Utc),
+            arrivalTimeUtc = new DateTime(2026, 11, 12, 11, 0, 0, DateTimeKind.Utc),
+            basePrice = 150m
+        });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var err = await response.Content.ReadFromJsonAsync<ApiResponse>(JsonOptions);
+        Assert.Contains("aktiv biletləri var", err!.Message);
+        Assert.Equal(a320Id, await GetFlightAircraftIdAsync(flightId));
+    }
+
+    [Fact]
+    public async Task UpdateFlight_AircraftChange_WithActiveHold_Returns409_ButExpiredHoldDoesNotBlock()
+    {
+        using var adminClient = await CreateAdminClientAsync();
+        var (a320Id, b738Id) = await GetAircraftIdsAsync();
+        int flightId = _factory.TestFlight2DelayedId; // B738, no tickets
+
+        // Arrange: one active hold on Flight 2 (only the FKs matter for this check)
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var seatId = (await context.Seats.FirstAsync()).Id;
+            var userId = (await context.Users.SingleAsync(u => u.Email == "customer@airline.test")).Id;
+            var nowUtc = _factory.Clock.GetUtcNow().UtcDateTime;
+            context.SeatHolds.Add(new SeatHold
+            {
+                FlightId = flightId,
+                SeatId = seatId,
+                UserId = userId,
+                CreatedAtUtc = nowUtc,
+                ExpiresAtUtc = nowUtc.AddMinutes(10)
+            });
+            await context.SaveChangesAsync();
+        }
+
+        var payload = new
+        {
+            aircraftId = a320Id,
+            departureTimeUtc = new DateTime(2026, 11, 12, 8, 0, 0, DateTimeKind.Utc),
+            arrivalTimeUtc = new DateTime(2026, 11, 12, 11, 0, 0, DateTimeKind.Utc),
+            basePrice = 200m
+        };
+
+        // Act 1: hold still active -> refused
+        var blocked = await adminClient.PutAsJsonAsync($"/api/v1/flights/{flightId}", payload);
+        Assert.Equal(HttpStatusCode.Conflict, blocked.StatusCode);
+        Assert.Equal(b738Id, await GetFlightAircraftIdAsync(flightId));
+
+        // Act 2: once the hold has expired, the swap is allowed
+        _factory.Clock.Advance(TimeSpan.FromMinutes(11));
+        var allowed = await adminClient.PutAsJsonAsync($"/api/v1/flights/{flightId}", payload);
+        Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
+        Assert.Equal(a320Id, await GetFlightAircraftIdAsync(flightId));
+    }
+
     [Fact]
     public async Task CancelFlight_WithActiveBookings_CancelsBookingsAndReturns100PercentRefund()
     {

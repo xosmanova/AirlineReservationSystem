@@ -13,10 +13,18 @@ namespace AirlineReservation.Application.Tests.Features.Flights;
 
 public class UpdateFlightCommandHandlerTests
 {
-    // Fixed reference date: the handler does not read the clock, so no real "now" is needed
+    // Fixed reference date; "now" (for hold expiry) is one day before the flights
     private static readonly DateTime BaseUtc = new(2026, 12, 10, 8, 0, 0, DateTimeKind.Utc);
 
     private readonly AirlineMappingProfile _mapper = new();
+
+    private sealed class FakeClock(DateTimeOffset utcNow) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => utcNow;
+    }
+
+    private UpdateFlightCommandHandler CreateHandler(FakeUnitOfWork uow) =>
+        new(uow, _mapper, new FakeClock(new DateTimeOffset(BaseUtc)));
 
     private static Flight CreateFlight(FlightStatus status = FlightStatus.Scheduled) => new()
     {
@@ -48,7 +56,7 @@ public class UpdateFlightCommandHandlerTests
     {
         // Arrange
         var fakeUow = new FakeUnitOfWork { ExistingFlight = CreateFlight() };
-        var handler = new UpdateFlightCommandHandler(fakeUow, _mapper);
+        var handler = CreateHandler(fakeUow);
         var command = CreateCommand();
 
         // Act
@@ -77,7 +85,7 @@ public class UpdateFlightCommandHandlerTests
                 Status = FlightStatus.Scheduled
             }
         };
-        var handler = new UpdateFlightCommandHandler(fakeUow, _mapper);
+        var handler = CreateHandler(fakeUow);
 
         // Act & Assert
         var ex = await Assert.ThrowsAsync<ConflictException>(() =>
@@ -95,7 +103,7 @@ public class UpdateFlightCommandHandlerTests
     {
         // Arrange
         var fakeUow = new FakeUnitOfWork { ExistingFlight = CreateFlight(currentStatus) };
-        var handler = new UpdateFlightCommandHandler(fakeUow, _mapper);
+        var handler = CreateHandler(fakeUow);
 
         // Act
         var result = await handler.Handle(CreateCommand(), CancellationToken.None);
@@ -115,7 +123,7 @@ public class UpdateFlightCommandHandlerTests
             ExistingFlight = CreateFlight(FlightStatus.Cancelled),
             ConflictingFlightToReturn = new Flight { Id = 99, FlightNumber = "CONFLICT-99" }
         };
-        var handler = new UpdateFlightCommandHandler(fakeUow, _mapper);
+        var handler = CreateHandler(fakeUow);
 
         // Act
         var result = await handler.Handle(CreateCommand(), CancellationToken.None);
@@ -123,6 +131,73 @@ public class UpdateFlightCommandHandlerTests
         // Assert
         Assert.True(result.Success);
         Assert.Equal(FlightStatus.Cancelled, fakeUow.ExistingFlight.Status);
+    }
+
+    [Fact]
+    public async Task Handle_AircraftChange_WithActiveTickets_ThrowsConflict_AndKeepsAircraft()
+    {
+        // Arrange
+        var fakeUow = new FakeUnitOfWork { ExistingFlight = CreateFlight(), HasActiveTickets = true };
+        var handler = CreateHandler(fakeUow);
+
+        // Act
+        var ex = await Assert.ThrowsAsync<ConflictException>(() =>
+            handler.Handle(CreateCommand(aircraftId: 2), CancellationToken.None));
+
+        // Assert
+        Assert.Contains("aktiv biletləri var", ex.Message);
+        Assert.Equal(1, fakeUow.ExistingFlight.AircraftId);
+        Assert.Equal(150m, fakeUow.ExistingFlight.BasePrice);
+        Assert.Equal(0, fakeUow.SaveCount);
+    }
+
+    [Fact]
+    public async Task Handle_AircraftChange_WithActiveHolds_ThrowsConflict()
+    {
+        // Arrange
+        var fakeUow = new FakeUnitOfWork { ExistingFlight = CreateFlight(), ActiveHeldSeatIds = [7] };
+        var handler = CreateHandler(fakeUow);
+
+        // Act
+        var ex = await Assert.ThrowsAsync<ConflictException>(() =>
+            handler.Handle(CreateCommand(aircraftId: 2), CancellationToken.None));
+
+        // Assert: holds are checked against the injected clock
+        Assert.Contains("hold", ex.Message);
+        Assert.Equal(BaseUtc, fakeUow.HoldCheckUtcNow);
+        Assert.Equal(1, fakeUow.ExistingFlight.AircraftId);
+        Assert.Equal(0, fakeUow.SaveCount);
+    }
+
+    [Fact]
+    public async Task Handle_AircraftChange_WithoutTicketsOrHolds_Succeeds()
+    {
+        // Arrange
+        var fakeUow = new FakeUnitOfWork { ExistingFlight = CreateFlight() };
+        var handler = CreateHandler(fakeUow);
+
+        // Act
+        var result = await handler.Handle(CreateCommand(aircraftId: 2), CancellationToken.None);
+
+        // Assert
+        Assert.True(result.Success);
+        Assert.Equal(2, fakeUow.ExistingFlight.AircraftId);
+        Assert.Equal(1, fakeUow.SaveCount);
+    }
+
+    [Fact]
+    public async Task Handle_SameAircraft_WithActiveTickets_AllowsScheduleAndPriceChange()
+    {
+        // Arrange: tickets only block an aircraft swap, not time or price changes
+        var fakeUow = new FakeUnitOfWork { ExistingFlight = CreateFlight(), HasActiveTickets = true, ActiveHeldSeatIds = [7] };
+        var handler = CreateHandler(fakeUow);
+
+        // Act
+        var result = await handler.Handle(CreateCommand(aircraftId: 1, basePrice: 210m), CancellationToken.None);
+
+        // Assert
+        Assert.True(result.Success);
+        Assert.Equal(210m, fakeUow.ExistingFlight.BasePrice);
     }
 
     [Fact]
@@ -152,6 +227,10 @@ public class UpdateFlightCommandHandlerTests
     {
         public Flight ExistingFlight { get; set; } = null!;
         public Flight? ConflictingFlightToReturn { get; set; }
+        public bool HasActiveTickets { get; set; }
+        public HashSet<int> ActiveHeldSeatIds { get; set; } = [];
+        public DateTime? HoldCheckUtcNow { get; set; }
+        public int SaveCount { get; private set; }
 
         public IFlightRepository Flights => new FakeFlightRepo(this);
         public IAircraftRepository Aircrafts => new FakeAircraftRepo();
@@ -159,10 +238,14 @@ public class UpdateFlightCommandHandlerTests
         public IAirportRepository Airports => throw new NotImplementedException();
         public IBookingRepository Bookings => throw new NotImplementedException();
         public ISeatRepository Seats => throw new NotImplementedException();
-        public ISeatHoldRepository SeatHolds => throw new NotImplementedException();
+        public ISeatHoldRepository SeatHolds => new FakeSeatHoldRepo(this);
 
         public IGenericRepository<T> Repository<T>() where T : BaseEntity => throw new NotImplementedException();
-        public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) => Task.FromResult(1);
+        public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            SaveCount++;
+            return Task.FromResult(1);
+        }
         public Task BeginTransactionAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task CommitTransactionAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task RollbackTransactionAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
@@ -186,6 +269,25 @@ public class UpdateFlightCommandHandlerTests
         public Task<FlightSeatMapData?> GetFlightSeatMapDataAsync(int flightId, CancellationToken cancellationToken = default) => Task.FromResult<FlightSeatMapData?>(null);
         public Task<IReadOnlyList<Flight>> GetUpcomingFlightsAsync(int count = 10, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<Flight>>([]);
         public Task<IReadOnlyList<Flight>> GetAllWithDetailsAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<Flight>>([]);
+        public Task<bool> HasActiveTicketsAsync(int flightId, CancellationToken cancellationToken = default) => Task.FromResult(uow.HasActiveTickets);
+    }
+
+    private sealed class FakeSeatHoldRepo(FakeUnitOfWork uow) : ISeatHoldRepository
+    {
+        public Task<IReadOnlySet<int>> GetActiveHeldSeatIdsForFlightAsync(int flightId, DateTime utcNow, CancellationToken cancellationToken = default)
+        {
+            uow.HoldCheckUtcNow = utcNow;
+            return Task.FromResult<IReadOnlySet<int>>(uow.ActiveHeldSeatIds);
+        }
+
+        public Task<IReadOnlyList<SeatHold>> GetActiveHoldsByFlightIdAsync(int flightId, DateTime utcNow, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<IReadOnlyList<SeatHold>> GetUserActiveHoldsForFlightAsync(int flightId, Guid userId, DateTime utcNow, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<IReadOnlyList<SeatHold>> GetUserActiveHoldsAsync(Guid userId, DateTime utcNow, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<int> ReleaseUserHoldsForFlightAsync(int flightId, Guid userId, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<int> ReleaseOtherFlightHoldsForUserAsync(int currentFlightId, Guid userId, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<int> DeleteExpiredHoldsForSeatsAsync(int flightId, IReadOnlyCollection<int> seatIds, DateTime utcNow, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<int> DeleteAllExpiredHoldsAsync(DateTime utcNow, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task AddRangeAsync(IEnumerable<SeatHold> holds, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     }
 
     private sealed class FakeAircraftRepo : FakeGenericRepo<Aircraft>, IAircraftRepository

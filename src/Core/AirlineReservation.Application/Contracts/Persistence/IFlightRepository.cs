@@ -59,4 +59,11 @@ public interface IFlightRepository : IGenericRepository<Flight>
     Task<FlightCateringSummaryData?> GetFlightCateringSummaryAsync(
         int flightId,
         CancellationToken cancellationToken = default) => Task.FromResult<FlightCateringSummaryData?>(null);
+
+    /// <summary>
+    /// True when the flight has at least one active ticket (TicketSpecifications.IsActive).
+    /// The default implementation fails closed: a guard must never silently report "no tickets".
+    /// </summary>
+    Task<bool> HasActiveTicketsAsync(int flightId, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException($"{nameof(HasActiveTicketsAsync)} is not implemented by this repository.");
 }
