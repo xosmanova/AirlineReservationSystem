@@ -324,7 +324,6 @@ export const translations = {
     'demo.noticeAria': 'Demo xəbərdarlığı',
     'hero.micAria': 'Səslə axtar',
     'hero.micTitle': 'Səslə axtarışa başla',
-    'chips.aria': 'Nümunə axtarışlar',
     'voice.redirecting': 'Axtarışa keçid edilir: {from} ➔ {to}',
     'common.adminRestrictionTitle': 'Admin Məhdudiyyəti',
     'reviews.badge': '⭐ SƏRNİŞİN TƏƏSSÜRATLARI',
@@ -349,12 +348,10 @@ export const translations = {
     'reviews.toastTitle': 'Rəy',
     'reviews.submitted': 'Rəyiniz uğurla göndərildi və administrator təsdiqindən sonra dərc olunacaq!',
     'reviews.submitError': 'Rəy göndərilərkən xəta baş verdi.',
-    'chips.title': 'Nümunə axtarışlar:',
     'chips.bakuIstanbul': 'Bakı → İstanbul',
     'chips.bakuDubai': 'Bakı → Dubay',
     'chips.bakuFrankfurt': 'Bakı → Frankfurt',
     'chips.bakuLondon': 'Bakı → London',
-    'chips.istanbulLondon': 'İstanbul → London',
 
     // How It Works
     'howItWorks.tag': 'Proses',
@@ -1255,7 +1252,6 @@ export const translations = {
     'demo.noticeAria': 'Demo notice',
     'hero.micAria': 'Search by voice',
     'hero.micTitle': 'Start voice search',
-    'chips.aria': 'Sample searches',
     'voice.redirecting': 'Opening search: {from} ➔ {to}',
     'common.adminRestrictionTitle': 'Admin restriction',
     'reviews.badge': '⭐ PASSENGER REVIEWS',
@@ -1280,12 +1276,10 @@ export const translations = {
     'reviews.toastTitle': 'Review',
     'reviews.submitted': 'Your review has been sent and will be published after admin approval!',
     'reviews.submitError': 'The review could not be sent.',
-    'chips.title': 'Sample searches:',
     'chips.bakuIstanbul': 'Baku → Istanbul',
     'chips.bakuDubai': 'Baku → Dubai',
     'chips.bakuFrankfurt': 'Baku → Frankfurt',
     'chips.bakuLondon': 'Baku → London',
-    'chips.istanbulLondon': 'Istanbul → London',
 
     // How It Works
     'howItWorks.tag': 'Workflow',

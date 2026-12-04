@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="css/toast.css?v=0.5">
   <link rel="stylesheet" href="css/autocomplete.css?v=0.2">
   <link rel="stylesheet" href="css/voice.css?v=0.2">
-  <link rel="stylesheet" href="css/landing.css?v=0.12">
+  <link rel="stylesheet" href="css/landing.css?v=0.13">
   <script>
     (function() {
       try {
@@ -63,23 +63,6 @@
 
         <button type="button" class="hero-console-search-btn" id="hero-submit-search" aria-label="Uçuşları Axtar" data-i18n-aria="hero.btnSearchFlights">
           <span>✈️</span> <span data-i18n="hero.btnSearchFlights">Uçuşları Axtar</span>
-        </button>
-      </div>
-
-      <!-- Sample Search Chips (Plan B / Quick access with keyboard support) -->
-      <div class="hero-sample-chips" aria-label="Nümunə axtarışlar" data-i18n-aria="chips.aria">
-        <span class="chips-label" data-i18n="chips.title">Nümunə axtarışlar:</span>
-        <button type="button" class="sample-chip-btn" data-from-id="1" data-from-code="GYD" data-to-id="2" data-to-code="IST" data-trip="oneway">
-          <span>✈️</span> <span data-i18n="chips.bakuIstanbul">Bakı → İstanbul</span>
-        </button>
-        <button type="button" class="sample-chip-btn" data-from-id="1" data-from-code="GYD" data-to-id="4" data-to-code="DXB" data-trip="oneway">
-          <span>✈️</span> <span data-i18n="chips.bakuDubai">Bakı → Dubay</span>
-        </button>
-        <button type="button" class="sample-chip-btn" data-from-id="1" data-from-code="GYD" data-to-id="7" data-to-code="FRA" data-trip="oneway">
-          <span>✈️</span> <span data-i18n="chips.bakuFrankfurt">Bakı → Frankfurt</span>
-        </button>
-        <button type="button" class="sample-chip-btn" data-from-id="2" data-from-code="IST" data-to-id="6" data-to-code="LHR" data-trip="oneway">
-          <span>✈️</span> <span data-i18n="chips.istanbulLondon">İstanbul → London</span>
         </button>
       </div>
     </div>
@@ -568,29 +551,6 @@
         day: '2-digit'
       }).format(target);
     }
-
-    // Wire Sample Search Chips (Plan B / Keyboard & Click Accessible)
-    document.querySelectorAll('.sample-chip-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const fromId = btn.dataset.fromId;
-        const fromCode = btn.dataset.fromCode;
-        const toId = btn.dataset.toId;
-        const toCode = btn.dataset.toCode;
-        const tomorrow = getTomorrowBakuStr();
-
-        const params = new URLSearchParams({
-          departureAirportId: fromId,
-          arrivalAirportId: toId,
-          originCode: fromCode,
-          destCode: toCode,
-          departureDate: tomorrow,
-          passengersCount: '1',
-          tripType: 'oneway'
-        });
-
-        window.location.href = `flights.html?${params.toString()}`;
-      });
-    });
 
     // Helper: tomorrow's date fallback
     function getTomorrowStr() {
