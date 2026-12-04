@@ -95,16 +95,15 @@ class ConfirmationApp {
     initNavbar('#navbar-container');
     i18n.init();
     window.addEventListener('languagechange', () => {
-      i18n.applyTranslations();
-      // Status badges are filled from booking data, not data-i18n, so redraw them in the new language
-      if (this.bookingData) this.renderStatusBadges(this.bookingData);
+      // setLanguage has already applied data-i18n; texts built from booking data are redrawn here (without reading the PNR aloud again)
+      if (this.bookingData) this.renderBooking({ speak: false });
     });
 
     const params = new URLSearchParams(window.location.search);
     this.pnrCode = (params.get('pnr') || '').trim().toUpperCase();
 
     if (!this.pnrCode) {
-      toast.error('PNR kodu tapılmadı. Ana səhifəyə yönləndirilirsiniz.');
+      toast.error(i18n.t('confirm.pnrNotFound'));
       setTimeout(() => {
         window.location.href = 'index.html';
       }, 2000);
@@ -126,7 +125,7 @@ class ConfirmationApp {
       this.btnSpeakPnrEl.addEventListener('click', () => {
         if (this.pnrCode) {
           speechService.speakSpellOut(this.pnrCode, { force: true });
-          toast.info(`PNR səsləndirilir: ${this.pnrCode.split('').join(' ')}`, 'Səsli Köməkçi');
+          toast.info(i18n.tf('confirm.speakingToast', { code: this.pnrCode.split('').join(' ') }), i18n.t('flights.voiceAssistantTitle'));
         }
       });
     }
@@ -144,7 +143,7 @@ class ConfirmationApp {
         if (this.bookingData && this.bookingData.id) {
           this.downloadBoardingPass(this.bookingData.id, this.btnDownloadBoardingPassEl);
         } else {
-          toast.error('Rezervasiya məlumatları tam yüklənməyib.');
+          toast.error(i18n.t('confirm.dataIncomplete'));
         }
       });
     }
@@ -245,7 +244,7 @@ class ConfirmationApp {
     const lastName = this.lookupLastNameEl.value.trim();
 
     if (!lastName) {
-      this.showLookupError('Zəhmət olmasa sərnişinin soyadını daxil edin.');
+      this.showLookupError(i18n.t('confirm.lookupEmpty'));
       return;
     }
 
@@ -253,7 +252,7 @@ class ConfirmationApp {
     const submitBtn = document.getElementById('btn-lookup-submit');
     if (submitBtn) {
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Yoxlanılır...';
+      submitBtn.textContent = i18n.t('confirm.lookupChecking');
     }
 
     try {
@@ -265,22 +264,25 @@ class ConfirmationApp {
         this.bookingData = response;
         this.showLookupFallback(false);
         this.renderBooking();
-        toast.success('Bilet məlumatları tapıldı.');
+        toast.success(i18n.t('confirm.lookupFound'));
       } else {
-        this.showLookupError('Qeyd olunan PNR və soyada uyğun aktiv rezervasiya tapılmadı.');
+        this.showLookupError(i18n.t('confirm.lookupNotFound'));
       }
     } catch (err) {
       console.error('Lookup failed:', err);
-      this.showLookupError(err.message || 'PNR və ya soyad uyğun gəlmir. Zəhmət olmasa təkrar yoxlayın.');
+      this.showLookupError(err.message || i18n.t('confirm.lookupMismatch'));
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Bax';
+        submitBtn.textContent = i18n.t('confirm.lookupSubmit');
       }
     }
   }
 
-  renderBooking() {
+  /**
+   * @param {{speak?: boolean}} [options] speak: false on a language switch, so the PNR is not read out again
+   */
+  renderBooking({ speak = true } = {}) {
     if (!this.bookingData) return;
 
     const b = this.bookingData;
@@ -289,7 +291,7 @@ class ConfirmationApp {
     if (this.pnrCodeDisplayEl) this.pnrCodeDisplayEl.textContent = b.pnrCode;
 
     // Automatically spell out PNR if voice assistant is active; the intro follows the booking status
-    if (speechService.isEnabled() && b.pnrCode) {
+    if (speak && speechService.isEnabled() && b.pnrCode) {
       const status = BOOKING_STATUS_VIEW[b.status];
       const isEnglish = i18n.getLanguage() === 'en';
       speechService.speakSpellOut(b.pnrCode, {
@@ -300,13 +302,13 @@ class ConfirmationApp {
 
     const createdDate = parseUtcDate(b.createdAtUtc);
     if (this.pnrCreatedDateEl) {
-      this.pnrCreatedDateEl.textContent = createdDate ? `Sifariş tarixi: ${this.formatDateTime(createdDate)}` : '';
+      this.pnrCreatedDateEl.textContent = createdDate ? i18n.tf('confirm.orderDate', { date: this.formatDateTime(createdDate) }) : '';
     }
 
     // 2. Flight / Itinerary
     if (this.itineraryAirlineEl) this.itineraryAirlineEl.textContent = b.airlineName || 'SkyReserve Airlines';
     if (this.itineraryFlightNumberEl) this.itineraryFlightNumberEl.textContent = b.flightNumber || '---';
-    if (this.itineraryAircraftEl) this.itineraryAircraftEl.textContent = b.aircraftModel ? `Təyyarə: ${b.aircraftModel}` : '';
+    if (this.itineraryAircraftEl) this.itineraryAircraftEl.textContent = b.aircraftModel ? i18n.tf('confirm.aircraft', { model: b.aircraftModel }) : '';
 
     const depDate = parseUtcDate(b.departureTimeUtc);
     const arrDate = parseUtcDate(b.arrivalTimeUtc);
@@ -333,7 +335,7 @@ class ConfirmationApp {
       const totalMinutes = Math.max(0, Math.floor(diffMs / (1000 * 60)));
       const hours = Math.floor(totalMinutes / 60);
       const minutes = totalMinutes % 60;
-      this.itineraryDurationEl.textContent = `${hours} saat ${minutes} dəq`;
+      this.itineraryDurationEl.textContent = i18n.tf('confirm.duration', { h: hours, m: minutes });
     }
 
     // Ticket actions follow the backend rules: boarding passes only for Confirmed bookings and a signed-in
@@ -352,7 +354,8 @@ class ConfirmationApp {
       const tickets = b.tickets || [];
       tickets.forEach((ticket, idx) => {
         const tr = document.createElement('tr');
-        const classAz = ticket.seatClass === 'Business' ? 'Biznes' : ticket.seatClass === 'Economy' ? 'Ekonom' : '---';
+        const classLabel = ticket.seatClass === 'Business' ? i18n.t('seatmap.classBusiness')
+          : ticket.seatClass === 'Economy' ? i18n.t('seatmap.classEconomy') : '---';
         const priceStr = ticket.price == null ? '—' : `${Number(ticket.price).toFixed(2)} AZN`;
 
         tr.innerHTML = `
@@ -368,7 +371,7 @@ class ConfirmationApp {
           <td>
             <span class="seat-pill">${this.escapeHtml(ticket.seatNumber)}</span>
           </td>
-          <td>${classAz}</td>
+          <td>${this.escapeHtml(classLabel)}</td>
           <td style="font-family: var(--font-mono, monospace); font-size: var(--text-xs); color: var(--color-text-muted);">
             ${this.escapeHtml(ticket.ticketNumber || '—')}
           </td>
@@ -389,8 +392,11 @@ class ConfirmationApp {
     this.renderStatusBadges(b);
 
     if (this.paymentMethodDisplayEl) {
-      const method = b.payment?.paymentMethod || 'Bank Kartı (Visa/Mastercard)';
-      this.paymentMethodDisplayEl.textContent = method;
+      // Backend stores the method as a code ("CreditCard"); unknown values are shown as they are
+      const method = b.payment?.paymentMethod;
+      this.paymentMethodDisplayEl.textContent = !method || method === 'CreditCard'
+        ? i18n.t('confirm.paymentMethodCard')
+        : method;
     }
 
     if (this.paymentRefDisplayEl) {
@@ -546,7 +552,7 @@ class ConfirmationApp {
         };
       }),
       payment: {
-        paymentMethod: 'Bank Kartı',
+        paymentMethod: 'CreditCard',
         status: 'Success'
       }
     };
@@ -561,14 +567,14 @@ class ConfirmationApp {
       .writeText(this.pnrCode)
       .then(() => {
         if (this.copyTextEl) this.copyTextEl.textContent = i18n.t('confirm.copied');
-        toast.success(`PNR kodu kopyalandı: ${this.pnrCode}`);
+        toast.success(i18n.tf('confirm.copiedToast', { code: this.pnrCode }));
         setTimeout(() => {
           if (this.copyTextEl) this.copyTextEl.textContent = i18n.t('confirm.copyText');
         }, 2000);
       })
       .catch((err) => {
         console.error('Clipboard copy failed:', err);
-        toast.error('Kopyalama uğursuz oldu. Kodu əllə seçin: ' + this.pnrCode);
+        toast.error(i18n.tf('confirm.copyFailed', { code: this.pnrCode }));
       });
   }
 
@@ -625,9 +631,9 @@ class ConfirmationApp {
     const originalContent = buttonEl ? buttonEl.innerHTML : '';
     if (buttonEl) {
       buttonEl.disabled = true;
-      buttonEl.innerHTML = '<span>⏳ Yüklənir...</span>';
+      buttonEl.innerHTML = `<span>⏳ ${this.escapeHtml(i18n.t('common.loading'))}</span>`;
     }
-    toast.info('Boarding Pass hazırlanır və yüklənir...', 'PDF İxrac');
+    toast.info(i18n.t('confirm.bpPreparing'), i18n.t('confirm.bpExportTitle'));
 
     try {
       const url = API_CONFIG.ENDPOINTS.BOARDING_PASS(bookingId, ticketId);
@@ -635,10 +641,10 @@ class ConfirmationApp {
         ? `boarding-pass-${this.pnrCode}-ticket-${ticketId}.pdf`
         : `boarding-pass-${this.pnrCode}.pdf`;
       await downloadFile(url, fileName);
-      toast.success('Boarding Pass uğurla yükləndi!');
+      toast.success(i18n.t('confirm.bpSuccess'));
     } catch (err) {
       console.error('Boarding pass download failed:', err);
-      toast.error(err.message || 'Boarding Pass yüklənərkən xəta baş verdi.');
+      toast.error(err.message || i18n.t('confirm.bpError'));
     } finally {
       if (buttonEl) {
         buttonEl.disabled = false;
