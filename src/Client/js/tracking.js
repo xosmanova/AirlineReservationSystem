@@ -28,6 +28,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   initNavbar('#navbar-container');
   // Applies data-i18n texts and the tab title for the saved language on first load
   i18n.init();
+  // setLanguage has already applied data-i18n; the HUD values are built in JS, so redraw them
+  window.addEventListener('languagechange', () => {
+    if (currentTelemetry) updateHud(currentTelemetry);
+  });
 
   const urlParams = new URLSearchParams(window.location.search);
   const flightIdParam = urlParams.get('flightId');
@@ -111,11 +115,13 @@ function isTrackableNow(flight, now) {
   return dep <= now + UPCOMING_WINDOW_MS && arr >= now - LANDED_GRACE_MS;
 }
 
-function showNoFlightsOption(select, text) {
+function showNoFlightsOption(select, key) {
   select.innerHTML = '';
   const opt = document.createElement('option');
   opt.value = '';
-  opt.textContent = text;
+  // data-i18n keeps the message in step with a language switch
+  opt.setAttribute('data-i18n', key);
+  opt.textContent = i18n.t(key);
   opt.disabled = true;
   opt.selected = true;
   select.appendChild(opt);
@@ -156,12 +162,12 @@ async function loadFlightOptions() {
         select.appendChild(opt);
       });
     } else {
-      showNoFlightsOption(select, 'Hazırda izlənə bilən uçuş yoxdur');
+      showNoFlightsOption(select, 'tracking.noFlights');
     }
   } catch (err) {
     console.warn('[Tracking] Failed to load flight list:', err);
-    showNoFlightsOption(select, 'Uçuş siyahısı yüklənmədi');
-    toast.error('Uçuş siyahısını yükləmək mümkün olmadı. Səhifəni yeniləyin.');
+    showNoFlightsOption(select, 'tracking.listFailed');
+    toast.error(i18n.t('tracking.listFailedToast'));
   }
 }
 
@@ -317,16 +323,16 @@ function updateHud(data) {
     statusEl.className = 'tracking-status-badge';
     if (data.status === 'EnRoute') {
       statusEl.classList.add('status-enroute');
-      statusEl.textContent = '✈️ Havada (En Route)';
+      statusEl.textContent = i18n.t('tracking.statusEnRoute');
     } else if (data.status === 'Scheduled') {
       statusEl.classList.add('status-scheduled');
-      statusEl.textContent = '⏱️ Gözləyir (Scheduled)';
+      statusEl.textContent = i18n.t('tracking.statusScheduled');
     } else if (data.status === 'Landed') {
       statusEl.classList.add('status-landed');
-      statusEl.textContent = '✅ Eniş Edib (Landed)';
+      statusEl.textContent = i18n.t('tracking.statusLanded');
     } else {
       statusEl.classList.add('status-cancelled');
-      statusEl.textContent = '❌ Ləğv Edilib';
+      statusEl.textContent = i18n.t('tracking.statusCancelled');
     }
   }
 
@@ -339,12 +345,14 @@ function updateHud(data) {
   if (progressTextEl) progressTextEl.textContent = `${data.progressPercentage}%`;
 
   if (altitudeEl) altitudeEl.textContent = `${Math.round(data.altitudeMeters).toLocaleString()} m`;
-  if (speedEl) speedEl.textContent = `${Math.round(data.speedKmh)} km/s`;
+  if (speedEl) speedEl.textContent = i18n.tf('tracking.speedValue', { speed: Math.round(data.speedKmh) });
 
   if (remainingTimeEl) {
     const hours = Math.floor(data.remainingMinutes / 60);
     const mins = data.remainingMinutes % 60;
-    remainingTimeEl.textContent = hours > 0 ? `${hours}s ${mins}d` : `${mins} dəqiqə`;
+    remainingTimeEl.textContent = hours > 0
+      ? i18n.tf('tracking.hoursMinutes', { h: hours, m: mins })
+      : i18n.tf('tracking.minutesOnly', { m: mins });
   }
 
   if (remainingDistEl) remainingDistEl.textContent = `${Math.round(data.remainingDistanceKm).toLocaleString()} km`;
@@ -359,7 +367,7 @@ function bindControls() {
     btnRecenter.addEventListener('click', () => {
       if (currentTelemetry && map) {
         map.setView([currentTelemetry.currentLatitude, currentTelemetry.currentLongitude], 7, { animate: true });
-        toast.info('Xəritə təyyarənin mövqeyinə fokuslandı.');
+        toast.info(i18n.t('tracking.recentered'));
       }
     });
   }
@@ -383,11 +391,11 @@ function bindControls() {
 }
 
 /**
- * Speaks current flight status via Web Speech API (az-AZ).
+ * Speaks current flight status via Web Speech API in the current language.
  */
 function speakCurrentTelemetry() {
   if (!currentTelemetry) {
-    toast.warning('Telemetriya məlumatı yüklənməyib.');
+    toast.warning(i18n.t('tracking.noTelemetry'));
     return;
   }
 
@@ -395,20 +403,27 @@ function speakCurrentTelemetry() {
   let text = '';
 
   if (t.status === 'EnRoute') {
-    text = `${t.flightNumber} reysi havada. ${t.arrivalCity} hava limanına çatmağa ${t.remainingMinutes} dəqiqə qalıb. Uçuş hündürlüyü ${Math.round(t.altitudeMeters)} metr, sürət saatda ${Math.round(t.speedKmh)} kilometr.`;
+    text = i18n.tf('tracking.voiceEnRoute', {
+      flight: t.flightNumber,
+      city: t.arrivalCity,
+      minutes: t.remainingMinutes,
+      altitude: Math.round(t.altitudeMeters),
+      speed: Math.round(t.speedKmh)
+    });
   } else if (t.status === 'Scheduled') {
-    text = `${t.flightNumber} reysi hazırda ${t.departureCity} hava limanında uçuşa hazırlaşır.`;
+    text = i18n.tf('tracking.voiceScheduled', { flight: t.flightNumber, city: t.departureCity });
   } else if (t.status === 'Landed') {
-    text = `${t.flightNumber} reysi ${t.arrivalCity} hava limanına uğurla eniş etmişdir.`;
+    text = i18n.tf('tracking.voiceLanded', { flight: t.flightNumber, city: t.arrivalCity });
   } else {
-    text = `${t.flightNumber} reysi ləğv edilmişdir.`;
+    text = i18n.tf('tracking.voiceCancelled', { flight: t.flightNumber });
   }
 
-  const spoke = speechService.speak(text, { lang: 'az-AZ', force: true });
+  const lang = i18n.getLanguage() === 'en' ? 'en-US' : 'az-AZ';
+  const spoke = speechService.speak(text, { lang, force: true });
   if (spoke) {
-    toast.success('Status səslə oxunur 🔊');
+    toast.success(i18n.t('tracking.speaking'));
   } else {
-    toast.warning('Brauzerinizdə səsli oxuma dəstəklənmir.');
+    toast.warning(i18n.t('tracking.speechUnsupported'));
   }
 }
 

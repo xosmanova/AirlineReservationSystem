@@ -35,24 +35,24 @@
   <div id="navbar-container"></div>
 
   <!-- Map and Live HUD Container -->
-  <main class="tracking-map-container" aria-label="Canlı uçuş izləmə xəritəsi">
+  <main class="tracking-map-container" aria-label="Canlı uçuş izləmə xəritəsi" data-i18n-aria="tracking.mapAria">
     <!-- Map Surface -->
     <div id="tracking-map"></div>
 
     <!-- Flight Selector Pill (Floating Top-Right) -->
     <div class="flight-selector-bar">
       <span aria-hidden="true">✈️</span>
-      <select id="flight-select" class="flight-selector-select" aria-label="İzlənəcək uçuşu seçin">
-        <option value="">Uçuşlar yüklənir...</option>
+      <select id="flight-select" class="flight-selector-select" aria-label="İzlənəcək uçuşu seçin" data-i18n-aria="tracking.selectAria">
+        <option value="" data-i18n="tracking.loadingFlights">Uçuşlar yüklənir...</option>
       </select>
-      <div class="polling-indicator" title="Canlı yenilənmə aktivdir (5 saniyə)">
+      <div class="polling-indicator" title="Canlı yenilənmə aktivdir (5 saniyə)" data-i18n-title="tracking.liveTitle">
         <span class="pulse-dot"></span>
-        <span class="d-none d-sm-inline">Canlı</span>
+        <span class="d-none d-sm-inline" data-i18n="tracking.live">Canlı</span>
       </div>
     </div>
 
     <!-- Telemetry HUD Card (Floating Glassmorphism Overlay) -->
-    <aside class="tracking-hud" aria-label="Uçuş telemetriyası">
+    <aside class="tracking-hud" aria-label="Uçuş telemetriyası" data-i18n-aria="tracking.hudAria">
       <div class="tracking-hud-header">
         <div class="flight-badge-pill">
           <span id="hud-flight-number">—</span>
@@ -76,42 +76,42 @@
       </div>
 
       <!-- Progress bar -->
-      <div class="flight-progress-bar-wrap" title="Uçuşun tamamlanma faizi">
+      <div class="flight-progress-bar-wrap" title="Uçuşun tamamlanma faizi" data-i18n-title="tracking.progressTitle">
         <div class="flight-progress-bar-fill" id="hud-progress-fill" style="width: 0%;"></div>
       </div>
 
       <!-- Telemetry Metrics Grid -->
       <div class="telemetry-grid">
         <div class="telemetry-card">
-          <div class="telemetry-label">Hündürlük</div>
+          <div class="telemetry-label" data-i18n="tracking.altitude">Hündürlük</div>
           <div class="telemetry-value" id="hud-altitude">—</div>
         </div>
         <div class="telemetry-card">
-          <div class="telemetry-label">Sürət</div>
+          <div class="telemetry-label" data-i18n="tracking.speed">Sürət</div>
           <div class="telemetry-value" id="hud-speed">—</div>
         </div>
         <div class="telemetry-card">
-          <div class="telemetry-label">Qalan Vaxt</div>
+          <div class="telemetry-label" data-i18n="tracking.remainingTime">Qalan Vaxt</div>
           <div class="telemetry-value" id="hud-remaining-time">—</div>
         </div>
         <div class="telemetry-card">
-          <div class="telemetry-label">Qalan Məsafə</div>
+          <div class="telemetry-label" data-i18n="tracking.remainingDistance">Qalan Məsafə</div>
           <div class="telemetry-value" id="hud-remaining-dist">—</div>
         </div>
       </div>
 
       <!-- Control Actions -->
       <div class="tracking-actions">
-        <button type="button" class="btn-track-action primary" id="btn-recenter" title="Təyyarənin mövqeyinə fokuslan">
-          <span>🎯</span> <span>Fokuslan</span>
+        <button type="button" class="btn-track-action primary" id="btn-recenter" title="Təyyarənin mövqeyinə fokuslan" data-i18n-title="tracking.recenterTitle">
+          <span>🎯</span> <span data-i18n="tracking.recenter">Fokuslan</span>
         </button>
-        <button type="button" class="btn-track-action" id="btn-speak-telemetry" title="Statusu səslə oxu">
-          <span>🔊</span> <span>Səslə Oxu</span>
+        <button type="button" class="btn-track-action" id="btn-speak-telemetry" title="Statusu səslə oxu" data-i18n-title="tracking.speakTitle">
+          <span>🔊</span> <span data-i18n="tracking.speak">Səslə Oxu</span>
         </button>
       </div>
     </aside>
   </main>
 
-  <script type="module" src="js/tracking.js?v=0.4"></script>
+  <script type="module" src="js/tracking.js?v=0.5"></script>
 </body>
 </html>

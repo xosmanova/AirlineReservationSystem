@@ -242,7 +242,10 @@
       btn.addEventListener('click', () => {
         const isPassword = input.type === 'password';
         input.type = isPassword ? 'text' : 'password';
-        btn.setAttribute('aria-label', isPassword ? 'Şifrəni gizlət' : 'Şifrəni göstər');
+        // data-i18n-aria is switched too, so a language change keeps the right action
+        const ariaKey = isPassword ? 'auth.hidePasswordAria' : 'auth.showPasswordAria';
+        btn.setAttribute('data-i18n-aria', ariaKey);
+        btn.setAttribute('aria-label', i18n.t(ariaKey));
         btn.textContent = isPassword ? '🔒' : '👁';
       });
     };
@@ -350,7 +353,7 @@
           password: passwordInput.value
         });
 
-        toast.success('Qeydiyyat uğurla tamamlandı! Xoş gəlmisiniz.', 'Uğurlu');
+        toast.success(i18n.t('auth.registerSuccess'), i18n.t('auth.successTitle'));
 
         setTimeout(() => {
           // Only same-origin relative paths; anything else goes to index.html
@@ -362,16 +365,16 @@
 
         if (err.statusCode === 409) {
           emailInput.classList.add('is-invalid');
-          emailError.textContent = 'Bu e-poçt ünvanı ilə artıq qeydiyyatdan keçilib.';
+          emailError.textContent = i18n.t('auth.emailTaken');
           emailError.classList.add('is-visible');
-          toast.error('Bu e-poçt ünvanı ilə artıq qeydiyyatdan keçilib.', 'Qeydiyyat xətası');
+          toast.error(i18n.t('auth.emailTaken'), i18n.t('auth.registerErrorTitle'));
         } else if (err.errors && typeof err.errors === 'object') {
           // Display validation errors returned from backend
           const firstKey = Object.keys(err.errors)[0];
           const firstMsg = Array.isArray(err.errors[firstKey]) ? err.errors[firstKey][0] : err.errors[firstKey];
-          toast.error(firstMsg || err.message, 'Validasiya xətası');
+          toast.error(firstMsg || err.message, i18n.t('auth.validationErrorTitle'));
         } else {
-          toast.error(err.message || 'Qeydiyyat zamanı xəta baş verdi.');
+          toast.error(err.message || i18n.t('auth.registerError'));
         }
       }
     });

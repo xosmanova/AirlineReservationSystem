@@ -118,7 +118,7 @@
     const urlParams = new URLSearchParams(window.location.search);
     const returnUrl = urlParams.get('returnUrl');
     if (returnUrl) {
-      toast.info('Davam etmək üçün zəhmət olmasa hesabınıza daxil olun.', 'Giriş Tələb Olunur');
+      toast.info(i18n.t('auth.loginRequired'), i18n.t('auth.loginRequiredTitle'));
       const registerLink = document.querySelector('.auth-footer a');
       if (registerLink) {
         registerLink.href = `register.html?returnUrl=${encodeURIComponent(returnUrl)}`;
@@ -138,7 +138,10 @@
     togglePasswordBtn.addEventListener('click', () => {
       const isPassword = passwordInput.type === 'password';
       passwordInput.type = isPassword ? 'text' : 'password';
-      togglePasswordBtn.setAttribute('aria-label', isPassword ? 'Şifrəni gizlət' : 'Şifrəni göstər');
+      // data-i18n-aria is switched too, so a language change keeps the right action
+      const ariaKey = isPassword ? 'auth.hidePasswordAria' : 'auth.showPasswordAria';
+      togglePasswordBtn.setAttribute('data-i18n-aria', ariaKey);
+      togglePasswordBtn.setAttribute('aria-label', i18n.t(ariaKey));
       togglePasswordBtn.textContent = isPassword ? '🔒' : '👁';
     });
 
@@ -173,7 +176,7 @@
       // Validate Password presence
       if (!passwordInput.value) {
         passwordInput.classList.add('is-invalid');
-        passwordError.textContent = 'Şifrə mütləqdir.';
+        passwordError.textContent = i18n.t('validation.passwordRequired');
         passwordError.classList.add('is-visible');
         hasError = true;
       }
@@ -186,7 +189,7 @@
 
       try {
         await auth.login(emailInput.value, passwordInput.value);
-        toast.success('Uğurla daxil oldunuz!');
+        toast.success(i18n.t('auth.loginSuccess'));
 
         setTimeout(() => {
           // Only same-origin relative paths; anything else goes to index.html
@@ -198,13 +201,13 @@
 
         if (err.statusCode === 401) {
           passwordInput.classList.add('is-invalid');
-          passwordError.textContent = 'E-poçt ünvanı və ya şifrə yanlışdır.';
+          passwordError.textContent = i18n.t('auth.invalidCredentials');
           passwordError.classList.add('is-visible');
-          toast.error('E-poçt ünvanı və ya şifrə yanlışdır.', 'Giriş xətası');
+          toast.error(i18n.t('auth.invalidCredentials'), i18n.t('auth.loginErrorTitle'));
         } else if (err.statusCode === 429) {
-          toast.warning('Çox sayda cəhd edildi. Zəhmət olmasa bir qədər sonra yenidən cəhd edin.', 'Limit aşıldı');
+          toast.warning(i18n.t('auth.tooManyAttempts'), i18n.t('auth.rateLimitTitle'));
         } else {
-          toast.error(err.message || 'Daxil olarkən xəta baş verdi.');
+          toast.error(err.message || i18n.t('auth.loginError'));
         }
       }
     });
