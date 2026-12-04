@@ -13,5 +13,8 @@ public class CancelBookingPreviewDto
     public decimal PenaltyAmount { get; set; }
     public bool CanCancel { get; set; }
     public string Reason { get; set; } = string.Empty;
+
+    /// <summary>Machine-readable refund tier or refusal (ApiCodes.RefundTier*, CANCELLATION_NOT_ALLOWED).</summary>
+    public string ReasonCode { get; set; } = string.Empty;
     public DateTime DepartureTimeUtc { get; set; }
 }

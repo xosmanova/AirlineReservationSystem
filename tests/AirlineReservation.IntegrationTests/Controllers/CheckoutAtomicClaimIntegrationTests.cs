@@ -350,6 +350,7 @@ public class CheckoutAtomicClaimIntegrationTests : IClassFixture<CustomWebApplic
         var body = await resp.Content.ReadFromJsonAsync<ApiResponse>(JsonOptions);
         Assert.NotNull(body);
         Assert.Contains("PriceChanged", body.Message);
+        Assert.Equal(ApiCodes.PriceChanged, body.Code); // B-06: machine-readable; message kept for current clients
 
         // 3. Assert: Payment gateway was NEVER called
         Assert.Equal(0, countingGateway.ChargeCount);
@@ -712,5 +713,68 @@ public class CheckoutAtomicClaimIntegrationTests : IClassFixture<CustomWebApplic
         var myHolds = await myHoldsResp.Content.ReadFromJsonAsync<ApiResponse<SeatHoldResultDto>>(JsonOptions);
         Assert.NotNull(myHolds?.Data);
         Assert.Contains(seat.Id, myHolds.Data.HeldSeats.Select(s => s.SeatId));
+    }
+
+    [Theory]
+    [InlineData("Lobster", "Standard", "Unknown baggage option")]
+    [InlineData("Standard", "LobsterThermidorWithExtraButterSauce", "Unknown meal option")]
+    public async Task Checkout_UnknownAncillaryOption_Returns400_BeforeAnyCharge(string baggage, string meal, string expectedError)
+    {
+        var countingGateway = new CountingPaymentGateway(_factory.Clock, delayMs: 0);
+        using var customFactory = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IPaymentGateway>();
+                services.AddSingleton<IPaymentGateway>(countingGateway);
+            });
+        });
+
+        var (_, token) = await CreateUserAndTokenAsync($"ancillary_{Guid.NewGuid():N}@airline.test");
+        var client = customFactory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        var seat = _testSeats[4];
+        var holdResp = await client.PostAsJsonAsync($"/api/v1/flights/{_testFlightId}/holds", new SeatHoldRequestDto([seat.Id]));
+        Assert.Equal(HttpStatusCode.OK, holdResp.StatusCode);
+
+        var cmd = CreateCheckoutCommand(_testFlightId, [seat.Id]);
+        cmd.Passengers[0].BaggageOption = baggage;
+        cmd.Passengers[0].MealOption = meal;
+
+        var resp = await client.PostAsJsonAsync("/api/v1/bookings/checkout", cmd);
+
+        Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
+        Assert.Contains(expectedError, await resp.Content.ReadAsStringAsync());
+        Assert.Equal(0, countingGateway.ChargeCount);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.False(await db.Tickets.AnyAsync(t => t.SeatId == seat.Id));
+    }
+
+    [Fact]
+    public async Task Checkout_AncillaryOptions_AreStoredInCanonicalForm()
+    {
+        var (_, token) = await CreateUserAndTokenAsync($"canonical_{Guid.NewGuid():N}@airline.test");
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        var seat = _testSeats[5];
+        var holdResp = await client.PostAsJsonAsync($"/api/v1/flights/{_testFlightId}/holds", new SeatHoldRequestDto([seat.Id]));
+        Assert.Equal(HttpStatusCode.OK, holdResp.StatusCode);
+
+        var cmd = CreateCheckoutCommand(_testFlightId, [seat.Id]);
+        cmd.Passengers[0].BaggageOption = " heavy20 ";
+        cmd.Passengers[0].MealOption = "HALAL";
+
+        var resp = await client.PostAsJsonAsync("/api/v1/bookings/checkout", cmd);
+        Assert.Equal(HttpStatusCode.Created, resp.StatusCode);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var ticket = await db.Tickets.AsNoTracking().SingleAsync(t => t.SeatId == seat.Id && !t.IsCancelled);
+        Assert.Equal("Heavy20", ticket.BaggageOption);
+        Assert.Equal("Halal", ticket.MealOption);
     }
 }

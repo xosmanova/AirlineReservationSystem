@@ -134,6 +134,7 @@ public class AuthControllerIntegrationTests : IClassFixture<CustomWebApplication
         Assert.NotNull(payload);
         Assert.False(payload.Success);
         Assert.Equal(409, payload.StatusCode);
+        Assert.Equal(ApiCodes.EmailTaken, payload.Code);
     }
 
     [Fact]
@@ -211,12 +212,15 @@ public class AuthControllerIntegrationTests : IClassFixture<CustomWebApplication
             new LoginRequestDto(CustomWebApplicationFactory.TestAdminEmail, wrongInput));
 
         Assert.Equal(HttpStatusCode.Unauthorized, wrongPassResp.StatusCode);
+        Assert.Equal(ApiCodes.InvalidCredentials, (await wrongPassResp.Content.ReadFromJsonAsync<ApiResponse>())!.Code);
 
         var unknownUserResp = await _client.PostAsJsonAsync(
             "/api/v1/auth/login",
             new LoginRequestDto("unknown@airline.test", wrongInput));
 
         Assert.Equal(HttpStatusCode.Unauthorized, unknownUserResp.StatusCode);
+        // Same code for an unknown e-mail: the code does not reveal which part was wrong
+        Assert.Equal(ApiCodes.InvalidCredentials, (await unknownUserResp.Content.ReadFromJsonAsync<ApiResponse>())!.Code);
     }
 
     [Fact]

@@ -23,7 +23,9 @@ builder.Services.AddControllers()
     {
         // Enums only by name: a number such as "status": 99 is rejected instead of being stored as "99"
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
-    });
+    })
+    // Model binding errors (bad JSON, wrong types) use the same ApiResponse shape as validation errors
+    .AddApiResponseModelValidation();
 
 // Configure CORS for Client Web App
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()

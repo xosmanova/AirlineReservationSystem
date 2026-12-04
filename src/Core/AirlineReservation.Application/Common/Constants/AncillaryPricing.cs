@@ -34,6 +34,29 @@ public static class AncillaryPricing
         Heavy32BaggageOption
     ];
 
+    /// <summary>
+    /// Canonical baggage option ("heavy20" -> "Heavy20"); empty -> Standard; unknown -> null.
+    /// </summary>
+    public static string? NormalizeBaggageOption(string? baggageOption) =>
+        Normalize(baggageOption, OrderedBaggageOptions);
+
+    /// <summary>
+    /// Canonical meal option ("halal" -> "Halal"); empty -> Standard; unknown -> null.
+    /// </summary>
+    public static string? NormalizeMealOption(string? mealOption) =>
+        Normalize(mealOption, OrderedMealOptions);
+
+    private static string? Normalize(string? value, string[] allowed)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return StandardOption;
+        }
+
+        var trimmed = value.Trim();
+        return Array.Find(allowed, option => string.Equals(option, trimmed, StringComparison.OrdinalIgnoreCase));
+    }
+
     public static decimal GetBaggageFee(string? baggageOption)
     {
         if (string.Equals(baggageOption, Heavy20BaggageOption, StringComparison.OrdinalIgnoreCase))

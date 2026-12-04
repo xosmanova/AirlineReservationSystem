@@ -157,6 +157,7 @@ public class ReviewsIntegrationTests : IClassFixture<CustomWebApplicationFactory
         Assert.True(result.Success);
         Assert.NotNull(result.Data);
         Assert.Equal("Pending", result.Data.Status);
+        Assert.Equal(ApiCodes.ReviewSubmitted, result.Code);
         Assert.Equal("Murad Ismayilov", result.Data.PassengerName);
     }
 

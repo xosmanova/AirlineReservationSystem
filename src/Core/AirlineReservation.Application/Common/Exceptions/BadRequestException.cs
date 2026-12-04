@@ -4,7 +4,7 @@ namespace AirlineReservation.Application.Common.Exceptions;
 /// Exception thrown when an incoming request contains invalid or malformed data.
 /// Maps to HTTP 400 Bad Request.
 /// </summary>
-public class BadRequestException : Exception
+public class BadRequestException : AppException
 {
     public BadRequestException(string message) : base(message)
     {

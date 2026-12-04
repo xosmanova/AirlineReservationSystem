@@ -1,4 +1,5 @@
 using AirlineReservation.Application.Common.Interfaces;
+using AirlineReservation.Application.Common.Models;
 
 namespace AirlineReservation.Application.Common.Services;
 
@@ -34,42 +35,50 @@ public class CancellationPolicyService : ICancellationPolicyService
                 RefundPercentage: 0m,
                 RefundAmount: 0m,
                 PenaltyAmount: totalAmount,
-                Reason: "Flight has already departed or departure time has passed. Cancellation is no longer permitted.");
+                Reason: "Flight has already departed or departure time has passed. Cancellation is no longer permitted.",
+                ReasonCode: ApiCodes.CancellationNotAllowed);
         }
 
         decimal refundPercentage;
         string reason;
+        string reasonCode;
 
         if (timeUntilDeparture > TimeSpan.FromDays(30))
         {
             refundPercentage = 100m;
             reason = "Cancelled more than 30 days before departure: Full refund (100%) granted.";
+            reasonCode = ApiCodes.RefundTierOver30Days;
         }
         else if (timeUntilDeparture > TimeSpan.FromDays(20))
         {
             refundPercentage = 80m;
             reason = "Cancelled between 20 and 30 days before departure: 80% refund granted (20% cancellation fee).";
+            reasonCode = ApiCodes.RefundTier20To30Days;
         }
         else if (timeUntilDeparture > TimeSpan.FromDays(14))
         {
             refundPercentage = 60m;
             reason = "Cancelled between 14 and 20 days before departure: 60% refund granted (40% cancellation fee).";
+            reasonCode = ApiCodes.RefundTier14To20Days;
         }
         else if (timeUntilDeparture > TimeSpan.FromDays(7))
         {
             refundPercentage = 50m;
             reason = "Cancelled between 7 and 14 days before departure: 50% refund granted (50% cancellation fee).";
+            reasonCode = ApiCodes.RefundTier7To14Days;
         }
         else if (timeUntilDeparture > TimeSpan.FromHours(24))
         {
             refundPercentage = 40m;
             reason = "Cancelled between 1 and 7 days before departure: 40% refund granted (60% cancellation fee).";
+            reasonCode = ApiCodes.RefundTier1To7Days;
         }
         else
         {
             // Within 24 hours
             refundPercentage = 20m;
             reason = "Cancelled 24 hours or less before departure: 20% refund granted (80% cancellation fee).";
+            reasonCode = ApiCodes.RefundTierWithin24Hours;
         }
 
         var refundAmount = Math.Round(totalAmount * (refundPercentage / 100m), 2, MidpointRounding.AwayFromZero);
@@ -80,6 +89,7 @@ public class CancellationPolicyService : ICancellationPolicyService
             RefundPercentage: refundPercentage,
             RefundAmount: refundAmount,
             PenaltyAmount: penaltyAmount,
-            Reason: reason);
+            Reason: reason,
+            ReasonCode: reasonCode);
     }
 }

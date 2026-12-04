@@ -5,7 +5,7 @@ namespace AirlineReservation.Application.Common.Exceptions;
 /// (e.g. concurrent seat hold collision, duplicate ticket insertion, or PNR collision).
 /// Contains the optional parsed database constraint or index name to distinguish specific violation causes.
 /// </summary>
-public class UniqueConstraintViolationException : Exception
+public class UniqueConstraintViolationException : AppException
 {
     /// <summary>
     /// The name of the violated unique index or constraint, if extracted from the underlying database error.

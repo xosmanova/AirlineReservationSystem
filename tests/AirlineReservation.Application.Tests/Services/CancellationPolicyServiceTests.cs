@@ -1,3 +1,4 @@
+using AirlineReservation.Application.Common.Models;
 using AirlineReservation.Application.Common.Interfaces;
 using AirlineReservation.Application.Common.Services;
 using AirlineReservation.Application.Extensions;
@@ -27,6 +28,7 @@ public class CancellationPolicyServiceTests
         Assert.Equal(200.00m, result.RefundAmount);
         Assert.Equal(0m, result.PenaltyAmount);
         Assert.Contains("100%", result.Reason);
+        Assert.Equal(ApiCodes.RefundTierOver30Days, result.ReasonCode);
     }
 
     [Theory]
@@ -45,6 +47,7 @@ public class CancellationPolicyServiceTests
         Assert.Equal(160.00m, result.RefundAmount);
         Assert.Equal(40.00m, result.PenaltyAmount);
         Assert.Contains("80%", result.Reason);
+        Assert.Equal(ApiCodes.RefundTier20To30Days, result.ReasonCode);
     }
 
     [Theory]
@@ -63,6 +66,7 @@ public class CancellationPolicyServiceTests
         Assert.Equal(120.00m, result.RefundAmount);
         Assert.Equal(80.00m, result.PenaltyAmount);
         Assert.Contains("60%", result.Reason);
+        Assert.Equal(ApiCodes.RefundTier14To20Days, result.ReasonCode);
     }
 
     [Theory]
@@ -81,6 +85,7 @@ public class CancellationPolicyServiceTests
         Assert.Equal(100.00m, result.RefundAmount);
         Assert.Equal(100.00m, result.PenaltyAmount);
         Assert.Contains("50%", result.Reason);
+        Assert.Equal(ApiCodes.RefundTier7To14Days, result.ReasonCode);
     }
 
     [Theory]
@@ -99,6 +104,7 @@ public class CancellationPolicyServiceTests
         Assert.Equal(80.00m, result.RefundAmount);
         Assert.Equal(120.00m, result.PenaltyAmount);
         Assert.Contains("40%", result.Reason);
+        Assert.Equal(ApiCodes.RefundTier1To7Days, result.ReasonCode);
     }
 
     [Theory]
@@ -118,6 +124,7 @@ public class CancellationPolicyServiceTests
         Assert.Equal(60.00m, result.RefundAmount);
         Assert.Equal(240.00m, result.PenaltyAmount);
         Assert.Contains("20%", result.Reason);
+        Assert.Equal(ApiCodes.RefundTierWithin24Hours, result.ReasonCode);
     }
 
     [Fact]
@@ -133,6 +140,7 @@ public class CancellationPolicyServiceTests
         Assert.Equal(0m, result.RefundAmount);
         Assert.Equal(250.00m, result.PenaltyAmount);
         Assert.Contains("passed", result.Reason);
+        Assert.Equal(ApiCodes.CancellationNotAllowed, result.ReasonCode);
     }
 
     [Fact]

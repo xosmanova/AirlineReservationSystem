@@ -8,7 +8,8 @@ public sealed record CancellationCalculationResult(
     decimal RefundPercentage,
     decimal RefundAmount,
     decimal PenaltyAmount,
-    string? Reason);
+    string? Reason,
+    string ReasonCode);
 
 /// <summary>
 /// Policy evaluator determining refund amounts and cancellation penalties based on departure lead time.

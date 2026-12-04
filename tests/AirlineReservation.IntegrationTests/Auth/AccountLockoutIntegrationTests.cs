@@ -71,6 +71,7 @@ public class AccountLockoutIntegrationTests : IClassFixture<CustomWebApplication
         Assert.False(body!.Success);
         Assert.Equal(429, body.StatusCode);
         Assert.Contains("locked", body.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(ApiCodes.AccountLocked, body.Code);
     }
 
     [Fact]

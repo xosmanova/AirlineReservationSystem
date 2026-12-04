@@ -1,3 +1,4 @@
+using AirlineReservation.Application.Common.Helpers;
 using AirlineReservation.Domain.Entities;
 using AirlineReservation.Domain.Enums;
 using AirlineReservation.Infrastructure.Context;
@@ -307,7 +308,7 @@ public static class DemoDataSeeder
                 {
                     if (await userManager.IsInRoleAsync(existing, AdminRole))
                     {
-                        logger?.LogWarning("DemoDataSeeder: User {Email} has Admin role; refusing to attach demo bookings to an Admin account.", demoEmail);
+                        logger?.LogWarning("DemoDataSeeder: User {Email} has Admin role; refusing to attach demo bookings to an Admin account.", ContactMaskHelper.MaskEmail(demoEmail));
                         return null;
                     }
 
@@ -340,12 +341,12 @@ public static class DemoDataSeeder
                 if (createResult.Succeeded)
                 {
                     await userManager.AddToRoleAsync(demoUser, CustomerRole);
-                    logger?.LogInformation("DemoDataSeeder: Demo customer user {Email} created successfully with Customer role.", demoEmail);
+                    logger?.LogInformation("DemoDataSeeder: Demo customer user {Email} created successfully with Customer role.", ContactMaskHelper.MaskEmail(demoEmail));
                     return demoUser.Id;
                 }
 
                 var errorCodes = string.Join(", ", createResult.Errors.Select(e => e.Code));
-                logger?.LogWarning("DemoDataSeeder: Failed to create demo customer {Email} ({ErrorCodes}).", demoEmail, errorCodes);
+                logger?.LogWarning("DemoDataSeeder: Failed to create demo customer {Email} ({ErrorCodes}).", ContactMaskHelper.MaskEmail(demoEmail), errorCodes);
                 return null;
             }
         }

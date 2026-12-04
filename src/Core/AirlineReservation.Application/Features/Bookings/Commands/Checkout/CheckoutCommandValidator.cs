@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using AirlineReservation.Application.Common.Constants;
 using AirlineReservation.Application.Common.Helpers;
 using AirlineReservation.Application.Common.Interfaces;
 using AirlineReservation.Application.DTOs.Booking;
@@ -50,7 +51,7 @@ public class CheckoutCommandValidator : AbstractValidator<CheckoutCommand>
         {
             if (passenger == null)
             {
-                context.AddFailure("Passengers", "Passenger details cannot be null.");
+                context.AddFailure("Passenger details cannot be null.");
                 return;
             }
 
@@ -68,11 +69,26 @@ public class CheckoutCommandValidator : AbstractValidator<CheckoutCommand>
             var passengerResult = _passengerValidator.Validate(passengerDto);
             if (!passengerResult.IsValid)
             {
-                var index = context.InstanceToValidate.Passengers?.IndexOf(passenger) ?? 0;
                 foreach (var error in passengerResult.Errors)
                 {
-                    context.AddFailure($"Passengers[{index}].{error.PropertyName}", error.ErrorMessage);
+                    // RuleForEach already prefixes "Passengers[i]."; adding it here doubled the path
+                    context.AddFailure(error.PropertyName, error.ErrorMessage);
                 }
+            }
+
+            // Only priced options are accepted (case-insensitive); rejected here, before any payment
+            if (AncillaryPricing.NormalizeBaggageOption(passenger.BaggageOption) == null)
+            {
+                context.AddFailure(
+                    nameof(CheckoutPassengerDto.BaggageOption), // RuleForEach adds the "Passengers[i]." prefix
+                    $"Unknown baggage option. Allowed: {string.Join(", ", AncillaryPricing.OrderedBaggageOptions)}.");
+            }
+
+            if (AncillaryPricing.NormalizeMealOption(passenger.MealOption) == null)
+            {
+                context.AddFailure(
+                    nameof(CheckoutPassengerDto.MealOption),
+                    $"Unknown meal option. Allowed: {string.Join(", ", AncillaryPricing.OrderedMealOptions)}.");
             }
         });
 

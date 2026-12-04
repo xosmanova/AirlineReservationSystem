@@ -59,6 +59,9 @@ public class CreateReviewCommandHandler : IRequestHandler<CreateReviewCommand, A
             CreatedAt = review.CreatedAt
         };
 
-        return ApiResponse<ReviewDto>.SuccessResult(dto, "Rəyiniz qəbul edildi və administrator yoxlamasından sonra saytda dərc olunacaq.");
+        return ApiResponse<ReviewDto>.SuccessResult(
+            dto,
+            "Rəyiniz qəbul edildi və administrator yoxlamasından sonra saytda dərc olunacaq.",
+            code: ApiCodes.ReviewSubmitted);
     }
 }
