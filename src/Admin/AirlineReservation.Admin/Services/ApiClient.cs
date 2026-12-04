@@ -14,18 +14,20 @@ public class ApiClient : IApiClient
     private const string ConnectionErrorMessage = "API servisi ilə əlaqə qurularkən xəta baş verdi. Zəhmət olmasa bir az sonra yenidən cəhd edin.";
     private const string SessionExpiredMessage = "Sessiya müddətiniz bitib. Zəhmət olmasa yenidən daxil olun.";
 
+    /// <summary>API ilə mübadilədə istifadə olunan JSON parametrləri (müqavilə testləri də bunu istifadə edir).</summary>
+    public static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
     private readonly HttpClient _httpClient;
-    private readonly JsonSerializerOptions _jsonOptions;
+    private readonly JsonSerializerOptions _jsonOptions = JsonOptions;
 
     public ApiClient(HttpClient httpClient)
     {
         _httpClient = httpClient;
-        _jsonOptions = new JsonSerializerOptions
-        {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            PropertyNameCaseInsensitive = true,
-            Converters = { new JsonStringEnumConverter() }
-        };
     }
 
     public async Task<ApiResponse<T>?> GetAsync<T>(string endpoint, CancellationToken cancellationToken = default)
