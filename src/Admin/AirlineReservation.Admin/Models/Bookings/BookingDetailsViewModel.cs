@@ -68,15 +68,16 @@ public class BookingPaymentItemViewModel
     public string Status { get; set; } = string.Empty;
 }
 
+/// <summary>GET /api/v1/bookings/{id}/cancel-preview cavabı (API: CancelBookingPreviewDto).</summary>
 public class CancelBookingPreviewViewModel
 {
     public int BookingId { get; set; }
+    public string PnrCode { get; set; } = string.Empty;
     public decimal TotalAmount { get; set; }
     public decimal RefundAmount { get; set; }
     public decimal PenaltyAmount { get; set; }
     public decimal RefundPercentage { get; set; }
-    public DateTime FlightDepartureUtc { get; set; }
-    public string FlightNumber { get; set; } = string.Empty;
+    public DateTime DepartureTimeUtc { get; set; }
     public bool CanCancel { get; set; }
     public string? Reason { get; set; }
 }
