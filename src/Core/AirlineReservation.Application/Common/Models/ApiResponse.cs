@@ -18,6 +18,13 @@ public class ApiResponse<T>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Code { get; set; }
 
+    /// <summary>
+    /// Validation errors per request field (camelCase JSON path, e.g. "passengers[0].firstName"), so a client can
+    /// show each message next to its input. Null unless validation failed; <c>errors</c> keeps the flat list.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyDictionary<string, string[]>? FieldErrors { get; set; }
+
     public ApiResponse()
     {
     }
@@ -60,6 +67,13 @@ public class ApiResponse
     /// <summary>Machine-readable code (see <see cref="ApiCodes"/>); null when none applies. Message stays the human-readable text.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Code { get; set; }
+
+    /// <summary>
+    /// Validation errors per request field (camelCase JSON path, e.g. "passengers[0].firstName"), so a client can
+    /// show each message next to its input. Null unless validation failed; <c>errors</c> keeps the flat list.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyDictionary<string, string[]>? FieldErrors { get; set; }
 
     public ApiResponse()
     {

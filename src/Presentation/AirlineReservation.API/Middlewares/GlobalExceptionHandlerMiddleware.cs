@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using AirlineReservation.API.Extensions;
 using AirlineReservation.Application.Common.Exceptions;
 using AirlineReservation.Application.Common.Models;
 
@@ -109,10 +110,8 @@ public class GlobalExceptionHandlerMiddleware
         var code = (int)statusCode;
         var response = exception switch
         {
-            AppValidationException validationEx => ApiResponse.FailureResult(
-                validationEx.Errors.Values.SelectMany(errs => errs).ToList(),
-                "Validation errors occurred.",
-                code),
+            // Same shape as model binding errors, with the failing field names kept
+            AppValidationException validationEx => ValidationResponseExtensions.FromFieldErrors(validationEx.Errors),
 
             // Internal details never reach the client
             _ when statusCode == HttpStatusCode.InternalServerError => ApiResponse.FailureResult(

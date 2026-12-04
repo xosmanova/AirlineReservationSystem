@@ -51,7 +51,7 @@ public class CheckoutCommandValidator : AbstractValidator<CheckoutCommand>
         {
             if (passenger == null)
             {
-                context.AddFailure("Passengers", "Passenger details cannot be null.");
+                context.AddFailure("Passenger details cannot be null.");
                 return;
             }
 
@@ -66,14 +66,13 @@ public class CheckoutCommandValidator : AbstractValidator<CheckoutCommand>
                 PhoneNumber = !string.IsNullOrWhiteSpace(passenger.PhoneNumber) ? passenger.PhoneNumber : (context.InstanceToValidate.Contact?.PhoneNumber ?? string.Empty)
             };
 
-            var index = context.InstanceToValidate.Passengers?.IndexOf(passenger) ?? 0;
-
             var passengerResult = _passengerValidator.Validate(passengerDto);
             if (!passengerResult.IsValid)
             {
                 foreach (var error in passengerResult.Errors)
                 {
-                    context.AddFailure($"Passengers[{index}].{error.PropertyName}", error.ErrorMessage);
+                    // RuleForEach already prefixes "Passengers[i]."; adding it here doubled the path
+                    context.AddFailure(error.PropertyName, error.ErrorMessage);
                 }
             }
 
