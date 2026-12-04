@@ -8,6 +8,7 @@ import { http } from '../api/http.js';
 import { speechService } from '../utils/speechSynthesis.js';
 import { toast } from './toast.js';
 import { i18n } from '../utils/i18n.js';
+import { markActiveLinks } from '../utils/activeLinks.js';
 
 export class NavbarComponent {
   constructor(containerSelector = '#navbar-container') {
@@ -137,6 +138,8 @@ export class NavbarComponent {
     `;
 
     this.bindEvents();
+    // The navbar is rebuilt on login, logout and language change, so the active link is marked after every render
+    markActiveLinks();
   }
 
   bindEvents() {

@@ -9,9 +9,9 @@
   <link rel="stylesheet" href="css/tokens.css?v=0.2">
   <link rel="stylesheet" href="css/base.css?v=0.2">
   <link rel="stylesheet" href="css/components.css?v=0.2">
-  <link rel="stylesheet" href="css/navbar.css?v=0.6">
+  <link rel="stylesheet" href="css/navbar.css?v=0.7">
   <link rel="stylesheet" href="css/toast.css?v=0.5">
-  <link rel="stylesheet" href="css/landing.css?v=0.10">
+  <link rel="stylesheet" href="css/landing.css?v=0.11">
   <link rel="stylesheet" href="css/info-pages.css?v=0.1">
   <script>
     (function() {
@@ -67,7 +67,8 @@
       </div>
     </nav>
 
-    <div class="info-container">
+    <!-- id="faq" keeps old faq.html#faq links working -->
+    <div class="info-container" id="faq">
       <section class="info-section-block" id="booking">
         <div class="info-section-header">
           <div class="info-section-icon" aria-hidden="true">🔎</div>
@@ -268,14 +269,14 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-col footer-col-brand">
-          <a href="index.html" class="footer-brand" aria-label="SkyReserve Ana Səhifə" data-i18n-aria="footer.homeAria">
-            <span class="footer-logo-plane" aria-hidden="true">✈️</span>
-            <div class="footer-brand-title">
-              <span class="brand-name">SkyReserve</span>
-              <span class="brand-tagline" data-i18n="footer.tagline">AVİASİYA REZERVASİYA PLATFORMASI</span>
+          <a href="index.html" class="footer-brand-logo" aria-label="SkyReserve Ana Səhifə" data-i18n-aria="footer.homeAria">
+            <span class="footer-logo-icon" aria-hidden="true">✈️</span>
+            <div class="footer-logo-content">
+              <span class="footer-logo-title">SkyReserve</span>
+              <span class="footer-logo-tagline" data-i18n="footer.tagline">Aviasiya Rezervasiya Platforması</span>
             </div>
           </a>
-          <p class="footer-desc" data-i18n="footer.desc">
+          <p class="footer-brand-desc" data-i18n="footer.desc">
             Web Speech API ilə səsli axtarış imkanı olan aviabilet rezervasiya platforması (tədris layihəsi).
           </p>
         </div>

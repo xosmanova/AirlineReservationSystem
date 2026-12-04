@@ -64,6 +64,10 @@
   text-decoration: none;
 }
 
+.nav-link.active {
+  font-weight: var(--font-weight-bold);
+}
+
 .nav-link.active::after {
   content: "";
   position: absolute;
@@ -167,6 +171,15 @@
   padding: var(--space-3) 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   display: block;
+}
+
+/* In the drawer the active link uses the accent colour instead of the underline */
+.navbar-drawer .nav-link.active {
+  color: var(--color-accent) !important;
+}
+
+.navbar-drawer .nav-link.active::after {
+  display: none;
 }
 
 .navbar-drawer .drawer-auth {

@@ -977,6 +977,12 @@ body.landing-page .navbar {
   transform: translateX(3px);
 }
 
+/* Link to the page being viewed (set by markActiveLinks) */
+.footer-nav-link.active {
+  color: #0284c7;
+  font-weight: 700;
+}
+
 /* Col 4: Newsletter */
 .footer-col-newsletter {
   display: flex;
@@ -1302,11 +1308,12 @@ body.landing-page .navbar {
   color: #f8fafc;
 }
 
-[data-theme="dark"] .footer-brand-title .brand-name {
+[data-theme="dark"] .footer-brand-logo,
+[data-theme="dark"] .footer-logo-title {
   color: #f8fafc;
 }
 
-[data-theme="dark"] .footer-desc {
+[data-theme="dark"] .footer-brand-desc {
   color: #94a3b8;
 }
 
@@ -1316,6 +1323,10 @@ body.landing-page .navbar {
 
 [data-theme="dark"] .footer-nav-link:hover {
   color: #f8fafc;
+}
+
+[data-theme="dark"] .footer-nav-link.active {
+  color: #38bdf8;
 }
 
 [data-theme="dark"] .footer-newsletter-text {
