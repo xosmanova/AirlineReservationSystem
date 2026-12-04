@@ -212,7 +212,7 @@ public class ReviewsIntegrationTests : IClassFixture<CustomWebApplicationFactory
             Status = ReviewStatus.Approved,
             ModeratorNotes = "Uyğundur."
         };
-        var modRes = await adminClient.PutAsJsonAsync($"/api/v1/reviews/{reviewId}/moderate", moderatePayload);
+        var modRes = await adminClient.PutAsJsonAsync($"/api/v1/reviews/{reviewId}/moderate", moderatePayload, JsonOptions);
         Assert.Equal(HttpStatusCode.OK, modRes.StatusCode);
 
         // 4. After approval: MUST be in approved list

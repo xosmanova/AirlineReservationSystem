@@ -55,7 +55,8 @@ public class ReviewsController : Controller
         bool isApprove = string.Equals(actionType, "Approve", StringComparison.OrdinalIgnoreCase);
         var payload = new
         {
-            status = isApprove ? 1 : 2, // 1 = Approved, 2 = Rejected
+            // By name: the API accepts enums only as strings
+            status = isApprove ? "Approved" : "Rejected",
             moderatorNotes = notes
         };
 

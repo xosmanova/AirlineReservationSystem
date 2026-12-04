@@ -47,6 +47,7 @@ public class ReviewsController : BaseApiController
 
     /// <summary>
     /// Retrieves approved reviews to display as testimonials on the public landing page.
+    /// <paramref name="limit"/> is clamped to 1-50 (default 6).
     /// </summary>
     [HttpGet("approved")]
     [AllowAnonymous]

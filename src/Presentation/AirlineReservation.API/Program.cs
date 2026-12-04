@@ -21,7 +21,8 @@ TimeZoneHelper.GetRequiredTimeZone(configuredTimeZone);
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
-        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        // Enums only by name: a number such as "status": 99 is rejected instead of being stored as "99"
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
     });
 
 // Configure CORS for Client Web App
