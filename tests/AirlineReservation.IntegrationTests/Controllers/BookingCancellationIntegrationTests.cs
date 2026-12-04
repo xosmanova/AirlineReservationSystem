@@ -316,7 +316,7 @@ public class BookingCancellationIntegrationTests : IClassFixture<CustomWebApplic
     }
 
     [Fact]
-    public async Task CancelBooking_NonOwnerNonAdmin_Returns403Forbidden()
+    public async Task CancelBooking_NonOwnerNonAdmin_Returns404_LikeAMissingBooking()
     {
         var targetSeat = _testSeats[3];
         var (_, tokenA) = await CreateUserAndTokenAsync("user_owner@airline.test");
@@ -333,11 +333,25 @@ public class BookingCancellationIntegrationTests : IClassFixture<CustomWebApplic
 
         // User B tries to view preview
         var previewResp = await clientB.GetAsync($"/api/v1/bookings/{bookingId}/cancel-preview");
-        Assert.Equal(HttpStatusCode.Forbidden, previewResp.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, previewResp.StatusCode);
 
         // User B tries to cancel User A's booking
         var cancelResp = await clientB.PostAsync($"/api/v1/bookings/{bookingId}/cancel", null);
-        Assert.Equal(HttpStatusCode.Forbidden, cancelResp.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, cancelResp.StatusCode);
+
+        // Details: same status and message as an id that does not exist, so ids cannot be probed
+        var detailsResp = await clientB.GetAsync($"/api/v1/bookings/{bookingId}");
+        var missingResp = await clientB.GetAsync("/api/v1/bookings/999999");
+        Assert.Equal(HttpStatusCode.NotFound, detailsResp.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, missingResp.StatusCode);
+        var detailsBody = await detailsResp.Content.ReadAsStringAsync();
+        var missingBody = await missingResp.Content.ReadAsStringAsync();
+        Assert.Equal(missingBody.Replace("999999", "{id}"), detailsBody.Replace(bookingId.ToString(), "{id}"));
+
+        // The owner's booking is untouched
+        var ownerView = await clientA.GetAsync($"/api/v1/bookings/{bookingId}");
+        Assert.Equal(HttpStatusCode.OK, ownerView.StatusCode);
+        Assert.DoesNotContain("\"Cancelled\"", await ownerView.Content.ReadAsStringAsync());
     }
 
     [Fact]

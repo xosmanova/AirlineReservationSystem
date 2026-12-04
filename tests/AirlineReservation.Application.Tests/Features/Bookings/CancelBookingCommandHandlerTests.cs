@@ -155,7 +155,7 @@ public class CancelBookingCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_NonOwnerNonAdmin_ThrowsForbiddenException()
+    public async Task Handle_NonOwnerNonAdmin_ThrowsNotFound_SoTheBookingIdIsNotRevealed()
     {
         var departureTime = _timeProvider.GetUtcNow().UtcDateTime.AddHours(30);
         var booking = CreateTestBooking(4, OwnerUserId, BookingStatus.Confirmed, 120.00m, departureTime);
@@ -165,7 +165,7 @@ public class CancelBookingCommandHandlerTests
 
         var command = new CancelBookingCommand(4, OtherUserId, IsAdmin: false);
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => handler.Handle(command, CancellationToken.None));
+        await Assert.ThrowsAsync<NotFoundException>(() => handler.Handle(command, CancellationToken.None));
         Assert.False(uow.TransactionCommitted);
     }
 
