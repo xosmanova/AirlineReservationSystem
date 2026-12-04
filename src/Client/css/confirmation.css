@@ -324,7 +324,7 @@
 
 .flight-type-badge {
   font-size: var(--text-xs);
-  color: var(--color-success);
+  color: var(--color-success-text);
   font-weight: var(--font-weight-semibold);
   margin-top: var(--space-1);
 }

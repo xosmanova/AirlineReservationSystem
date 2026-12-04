@@ -547,7 +547,7 @@ class CheckoutApp {
       this.discountPercentage = 10; // percent
       if (this.promoStatusMsgEl) {
         this.promoStatusMsgEl.style.display = 'block';
-        this.promoStatusMsgEl.style.color = '#10b981';
+        this.promoStatusMsgEl.style.color = 'var(--color-success-text)';
         this.promoStatusMsgEl.setAttribute('data-i18n', 'checkout.promoApplied');
         this.promoStatusMsgEl.textContent = i18n.t('checkout.promoApplied');
       }
@@ -619,7 +619,7 @@ class CheckoutApp {
       if (this.discountPercentage > 0) {
         this.summaryTotalAmountEl.innerHTML = `
           <span style="text-decoration: line-through; opacity: 0.6; font-size: 0.8em; margin-right: 6px;">${subTotal.toFixed(2)} ₼</span>
-          <span style="color: #10b981; font-weight: 700;">${this.expectedTotalAmount.toFixed(2)} ₼</span>
+          <span style="color: var(--color-success-text); font-weight: 700;">${this.expectedTotalAmount.toFixed(2)} ₼</span>
         `;
       } else {
         this.summaryTotalAmountEl.textContent = `${this.expectedTotalAmount.toFixed(2)} ₼`;

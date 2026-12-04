@@ -295,7 +295,7 @@
 
 .trip-status-confirmed {
   background-color: var(--color-success-bg);
-  color: var(--color-success);
+  color: var(--color-success-text);
 }
 
 .trip-status-completed {

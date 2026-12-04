@@ -309,12 +309,12 @@
 .stops-label {
   font-size: var(--text-xs);
   margin-top: var(--space-1);
-  color: var(--color-success);
+  color: var(--color-success-text);
   font-weight: var(--font-weight-semibold);
 }
 
 .stops-label.has-stops {
-  color: var(--color-warning);
+  color: var(--color-warning-text);
 }
 
 /* Price & Booking CTA */

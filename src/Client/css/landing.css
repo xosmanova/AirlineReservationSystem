@@ -933,7 +933,7 @@ body.landing-page .navbar {
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #94a3b8;
+  color: #64748b;
   font-weight: 600;
   margin-top: 2px;
 }
@@ -1212,6 +1212,10 @@ body.landing-page .navbar {
 [data-theme="dark"] .footer-brand-logo,
 [data-theme="dark"] .footer-logo-title {
   color: #f8fafc;
+}
+
+[data-theme="dark"] .footer-logo-tagline {
+  color: #94a3b8;
 }
 
 [data-theme="dark"] .footer-nav-link {
@@ -1577,7 +1581,7 @@ body.landing-page .navbar {
   gap: 4px;
   font-size: 11px;
   font-weight: 600;
-  color: var(--color-success);
+  color: var(--color-success-text);
   background: var(--color-success-bg);
   padding: 3px 8px;
   border-radius: 9999px;

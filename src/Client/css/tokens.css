@@ -52,11 +52,14 @@
   --color-success-hover: #059669;
   --color-success-bg: #ecfdf5;
   --color-success-border: #a7f3d0;
+  /* Success and warning as text colours: the base tones are too light for text on white or pastel badges */
+  --color-success-text: #047857;
 
   --color-warning: #f59e0b;
   --color-warning-hover: #d97706;
   --color-warning-bg: #fffbeb;
   --color-warning-border: #fde68a;
+  --color-warning-text: #b45309;
 
   --color-danger: #ef4444;
   --color-danger-hover: #dc2626;
@@ -204,8 +207,10 @@
   /* Badge and alert backgrounds: dark tints instead of the light-theme pastels */
   --color-success-bg: #052e1f;
   --color-success-border: #065f46;
+  --color-success-text: #10b981;
   --color-warning-bg: #2d1f05;
   --color-warning-border: #78350f;
+  --color-warning-text: #f59e0b;
   --color-danger-bg: #2d1015;
   --color-danger-border: #7f1d1d;
   --color-info-bg: #13233f;

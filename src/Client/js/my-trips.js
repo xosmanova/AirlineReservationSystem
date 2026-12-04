@@ -262,7 +262,7 @@ class MyTripsApp {
     const text = count === 0
       ? i18n.t('trips.direct')
       : (count === 1 ? i18n.t('trips.stopsOne') : i18n.tf('trips.stopsMany', { count }));
-    const color = count === 0 ? 'var(--color-success)' : 'var(--color-warning)';
+    const color = count === 0 ? 'var(--color-success-text)' : 'var(--color-warning-text)';
     return `<div style="${style} color: ${color};">${this.escapeHtml(text)}</div>`;
   }
 
