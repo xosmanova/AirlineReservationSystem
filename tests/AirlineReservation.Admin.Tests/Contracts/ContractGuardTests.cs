@@ -49,7 +49,7 @@ public class ContractGuardTests
     [Fact]
     public async Task Kit_Fails_When_Types_Are_Incompatible()
     {
-        // API string göndərir, ViewModel DateTime gözləyir → deserializasiya uğursuz olur.
+        // API string göndərir, ViewModel DateTime gözləyir → ApiClient uğursuz cavab qaytarır, alət testi düşürür.
         var payload = new { date = "15 mart" };
 
         await Assert.ThrowsAnyAsync<Exception>(() => RoundTripAsync<DateHolder>(payload));

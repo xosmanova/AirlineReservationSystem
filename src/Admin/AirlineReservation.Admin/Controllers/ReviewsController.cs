@@ -1,3 +1,4 @@
+using AirlineReservation.Admin.Helpers;
 using AirlineReservation.Admin.Models.Reviews;
 using AirlineReservation.Admin.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -27,10 +28,12 @@ public class ReviewsController : Controller
         }
 
         var response = await _apiClient.GetAsync<List<ReviewAdminViewModel>>(endpoint);
+        this.ShowApiError(response, "Rəyləri yükləmək mümkün olmadı.");
         var reviews = response?.Data ?? [];
 
         // Count all statuses for tabs
         var allResponse = await _apiClient.GetAsync<List<ReviewAdminViewModel>>("/api/v1/reviews");
+        this.ShowApiError(allResponse, "Rəyləri yükləmək mümkün olmadı.");
         var allList = allResponse?.Data ?? [];
 
         var viewModel = new ReviewListViewModel

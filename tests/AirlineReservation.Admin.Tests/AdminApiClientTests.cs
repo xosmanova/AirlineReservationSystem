@@ -3,6 +3,7 @@ using System.Security.Claims;
 using AirlineReservation.Admin.Handlers;
 using AirlineReservation.Admin.Services;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AirlineReservation.Admin.Tests;
 
@@ -109,7 +110,7 @@ public class AdminApiClientTests
             BaseAddress = new Uri("http://localhost:5000")
         };
 
-        var apiClient = new ApiClient(httpClient);
+        var apiClient = new ApiClient(httpClient, NullLogger<ApiClient>.Instance);
 
         // Act
         var result = await apiClient.GetAsync<DemoFlightModel>("/api/v1/flights/101");

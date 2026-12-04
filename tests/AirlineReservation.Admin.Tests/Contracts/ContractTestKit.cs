@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using AirlineReservation.Admin.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AirlineReservation.Admin.Tests.Contracts;
 
@@ -34,11 +35,7 @@ internal static class ContractTestKit
         var client = new ApiClient(new HttpClient(new StaticJsonHandler(json))
         {
             BaseAddress = new Uri("http://localhost")
-        });
-
-        // ApiClient tip uyğunsuzluğunda sakitcə boş obyekt qaytara bilir (fallback) — ona görə əvvəlcə
-        // eyni parametrlərlə ciddi deserializasiya: uyğunsuz tip burada JsonException atır.
-        JsonSerializer.Deserialize<Admin.Models.Common.ApiResponse<TViewModel>>(json, ApiClient.JsonOptions);
+        }, NullLogger<ApiClient>.Instance);
 
         var response = await client.GetAsync<TViewModel>("/contract");
         Assert.NotNull(response);

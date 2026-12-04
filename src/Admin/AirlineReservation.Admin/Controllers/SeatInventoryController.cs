@@ -25,6 +25,7 @@ public class SeatInventoryController : Controller
     public async Task<IActionResult> Index(string? search, int page = 1)
     {
         var flightsResponse = await _apiClient.GetAsync<List<FlightItemViewModel>>("/api/v1/flights/all");
+        this.ShowApiError(flightsResponse, "Uçuşları yükləmək mümkün olmadı.");
         var allFlights = flightsResponse?.Data ?? [];
 
         if (!string.IsNullOrWhiteSpace(search))
