@@ -44,7 +44,7 @@
 .navbar-nav {
   display: none; /* hidden on mobile, shown on desktop */
   align-items: center;
-  gap: var(--space-6);
+  gap: var(--space-4);
   list-style: none;
 }
 
@@ -189,8 +189,10 @@
   margin-top: var(--space-4);
 }
 
-/* Desktop Breakpoint */
-@media (min-width: 768px) {
+/* Desktop Breakpoint: below 1024px the links, language, theme, voice and account
+   controls do not fit on one row (with a signed-in user the logout button was cut off at 768px),
+   so tablets use the hamburger menu as well */
+@media (min-width: 1024px) {
   .navbar-toggle {
     display: none;
   }

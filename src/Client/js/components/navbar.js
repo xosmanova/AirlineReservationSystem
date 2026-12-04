@@ -97,7 +97,7 @@ export class NavbarComponent {
               <span>SkyReserve</span>
             </a>
 
-            <nav class="navbar-nav d-none d-md-flex" style="display: flex; gap: var(--space-4); align-items: center;">
+            <nav class="navbar-nav">
               <a href="flights.html" class="nav-link">${i18n.t('nav.flights')}</a>
               <a href="tracking.html" class="nav-link">${i18n.t('nav.tracking')}</a>
               <a href="my-trips.html" class="nav-link">${i18n.t('nav.myTrips')}</a>
