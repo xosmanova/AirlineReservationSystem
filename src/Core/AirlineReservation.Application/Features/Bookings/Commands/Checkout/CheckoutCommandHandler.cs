@@ -285,7 +285,14 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, ApiRespon
                 var dateText = bakuDeparture.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture);
 
                 throw new ConflictException(
-                    $"{passengerFullName} üçün göstərilən şəxsiyyət vəsiqəsi ilə bu vaxt aralığında artıq aktiv bilet var ({passportConflict.FlightNumber}, {dateText}).") { Code = ApiCodes.PassportConflict };
+                    $"{passengerFullName} üçün göstərilən şəxsiyyət vəsiqəsi ilə bu vaxt aralığında artıq aktiv bilet var ({passportConflict.FlightNumber}, {dateText}).")
+                {
+                    Code = ApiCodes.PassportConflict,
+                    // The message names the passenger for the user; the log gets the facts without the name
+                    LogMessage = conflictingPassenger != null
+                        ? $"Passenger {request.Passengers.IndexOf(conflictingPassenger) + 1}: document already has an active ticket in this time window ({passportConflict.FlightNumber}, {dateText})."
+                        : $"A passenger document already has an active ticket in this time window ({passportConflict.FlightNumber}, {dateText})."
+                };
             }
 
             // Step 7: Choose the PNR (AnyAsync, at most 5 attempts) BEFORE payment

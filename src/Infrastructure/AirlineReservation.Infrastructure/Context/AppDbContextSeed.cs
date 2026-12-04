@@ -1,3 +1,4 @@
+using AirlineReservation.Application.Common.Helpers;
 using System.Diagnostics;
 using AirlineReservation.Application.Common.Generators;
 using AirlineReservation.Domain.Entities;
@@ -468,13 +469,13 @@ public static class AppDbContextSeed
             if (createResult.Succeeded)
             {
                 await userManager.AddToRoleAsync(adminUser, "Admin");
-                logger?.LogInformation("Admin user {AdminEmail} seeded successfully with Admin role.", adminEmail);
-                Console.WriteLine($"[IDENTITY SEED] Admin user '{adminEmail}' seeded successfully.");
+                logger?.LogInformation("Admin user {AdminEmail} seeded successfully with Admin role.", ContactMaskHelper.MaskEmail(adminEmail));
+                Console.WriteLine($"[IDENTITY SEED] Admin user '{ContactMaskHelper.MaskEmail(adminEmail)}' seeded successfully.");
             }
             else
             {
                 var errorCodes = string.Join(", ", createResult.Errors.Select(e => e.Code));
-                logger?.LogWarning("Failed to seed admin user {AdminEmail}. Validation error codes: {ErrorCodes}. Skipping.", adminEmail, errorCodes);
+                logger?.LogWarning("Failed to seed admin user {AdminEmail}. Validation error codes: {ErrorCodes}. Skipping.", ContactMaskHelper.MaskEmail(adminEmail), errorCodes);
                 Console.WriteLine($"[IDENTITY SEED WARNING] Failed to seed admin user ({errorCodes}). Skipping.");
             }
         }
@@ -483,7 +484,7 @@ public static class AppDbContextSeed
             if (!await userManager.IsInRoleAsync(existingAdmin, "Admin"))
             {
                 await userManager.AddToRoleAsync(existingAdmin, "Admin");
-                logger?.LogInformation("Admin user {AdminEmail} already existed; added missing Admin role.", adminEmail);
+                logger?.LogInformation("Admin user {AdminEmail} already existed; added missing Admin role.", ContactMaskHelper.MaskEmail(adminEmail));
             }
         }
     }

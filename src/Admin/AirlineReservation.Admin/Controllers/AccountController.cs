@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using AirlineReservation.Admin.Helpers;
 using AirlineReservation.Admin.Models.Auth;
 using AirlineReservation.Admin.Services;
 using Microsoft.AspNetCore.Authentication;
@@ -72,7 +73,7 @@ public class AccountController : Controller
         // Strict Admin Role Verification
         if (!userRoles.Contains("Admin", StringComparer.OrdinalIgnoreCase))
         {
-            _logger.LogWarning("Qeyri-admin istifadəçi admin panelə daxil olmağa cəhd etdi: {Email}", model.Email);
+            _logger.LogWarning("Qeyri-admin istifadəçi admin panelə daxil olmağa cəhd etdi: {Email}", LogMask.Email(model.Email));
             ModelState.AddModelError(string.Empty, "Bu hesabın Admin panelinə daxil olmaq hüququ yoxdur. Yalnız Admin heyəti daxil ola bilər.");
             return View(model);
         }
@@ -106,7 +107,7 @@ public class AccountController : Controller
             new ClaimsPrincipal(claimsIdentity),
             authProperties);
 
-        _logger.LogInformation("Admin uğurla daxil oldu: {Email}", model.Email);
+        _logger.LogInformation("Admin uğurla daxil oldu: {Email}", LogMask.Email(model.Email));
         TempData["Success"] = $"Xoş gəlmisiniz, {authData.User.FirstName}!";
 
         return RedirectToLocal(model.ReturnUrl);

@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using AirlineReservation.API.Extensions;
 using AirlineReservation.Application.Common.Exceptions;
+using AirlineReservation.Application.Common.Helpers;
 using AirlineReservation.Application.Common.Models;
 
 namespace AirlineReservation.API.Middlewares;
@@ -79,7 +80,8 @@ public class GlobalExceptionHandlerMiddleware
                 exception.GetType().Name,
                 context.Request.Method,
                 context.Request.Path,
-                exception.Message);
+                // Messages can name a passenger or echo an e-mail: log the thrower's log-safe text, else a masked copy
+                (exception as AppException)?.LogMessage ?? LogSanitizer.Mask(exception.Message));
             return;
         }
 

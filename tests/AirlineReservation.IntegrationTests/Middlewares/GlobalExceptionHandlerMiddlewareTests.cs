@@ -164,4 +164,37 @@ public class GlobalExceptionHandlerMiddlewareTests
         Assert.Equal("PRICE_CHANGED", body.GetProperty("code").GetString());
         Assert.Equal("PriceChanged: The flight price has changed.", body.GetProperty("message").GetString());
     }
+
+    [Fact]
+    public async Task WarningLog_MasksPersonalDataInTheMessage_ButTheResponseKeepsIt()
+    {
+        const string message = "User ali.aliyev@example.com (+994 50 123 45 67, passport C12345678) already exists.";
+        var (context, logger) = await RunAsync(new ConflictException(message));
+
+        var logged = Assert.Single(logger.Entries).Message;
+        Assert.DoesNotContain("ali.aliyev@example.com", logged);
+        Assert.DoesNotContain("123 45 67", logged);
+        Assert.DoesNotContain("C12345678", logged);
+        Assert.Contains("a***@example.com", logged);
+
+        // The user still sees the full text
+        Assert.Equal(message, (await ReadBodyAsync(context)).GetProperty("message").GetString());
+    }
+
+    [Fact]
+    public async Task WarningLog_PrefersTheThrowersLogSafeMessage()
+    {
+        var exception = new ConflictException("Ali Aliyev üçün aktiv bilet var (J2-101).")
+        {
+            Code = ApiCodes.PassportConflict,
+            LogMessage = "Passenger 1: document already has an active ticket (J2-101)."
+        };
+
+        var (context, logger) = await RunAsync(exception);
+
+        var logged = Assert.Single(logger.Entries).Message;
+        Assert.DoesNotContain("Ali Aliyev", logged);
+        Assert.Contains("Passenger 1", logged);
+        Assert.Contains("Ali Aliyev", (await ReadBodyAsync(context)).GetProperty("message").GetString());
+    }
 }

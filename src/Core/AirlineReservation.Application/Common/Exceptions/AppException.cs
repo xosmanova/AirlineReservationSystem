@@ -17,4 +17,11 @@ public abstract class AppException : Exception
     }
 
     public string? Code { get; init; }
+
+    /// <summary>
+    /// Log-safe text for when <see cref="Exception.Message"/> carries personal data meant for the user
+    /// (e.g. a passenger name). When null, the API logs the message with e-mails, phones and
+    /// document numbers masked.
+    /// </summary>
+    public string? LogMessage { get; init; }
 }
