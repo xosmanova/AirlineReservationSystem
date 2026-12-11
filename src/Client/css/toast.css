@@ -35,7 +35,7 @@
   align-items: flex-start;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  background-color: #ffffff;
+  background-color: var(--color-bg-card);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
   box-shadow: var(--shadow-lg);
@@ -64,7 +64,7 @@
 .toast-title {
   font-size: var(--text-sm);
   font-weight: var(--font-weight-bold);
-  color: var(--color-navy);
+  color: var(--color-heading);
   margin-bottom: 2px;
 }
 
@@ -96,27 +96,35 @@
   border-left: 4px solid var(--color-success);
 }
 .toast-success .toast-icon {
-  color: var(--color-success);
+  color: var(--color-success-text);
 }
 
 .toast-error {
   border-left: 4px solid var(--color-danger);
 }
 .toast-error .toast-icon {
-  color: var(--color-danger);
+  color: var(--color-danger-hover);
 }
 
 .toast-warning {
   border-left: 4px solid var(--color-warning);
 }
 .toast-warning .toast-icon {
-  color: var(--color-warning);
+  color: var(--color-warning-text);
 }
 
 .toast-info {
   border-left: 4px solid var(--color-info);
 }
 .toast-info .toast-icon {
+  color: var(--color-info-hover);
+}
+
+/* The darker icon tones above are for white; on the dark card the base tones are the readable ones */
+[data-theme="dark"] .toast-error .toast-icon {
+  color: var(--color-danger);
+}
+[data-theme="dark"] .toast-info .toast-icon {
   color: var(--color-info);
 }
 
