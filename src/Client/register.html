@@ -8,9 +8,9 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="css/tokens.css?v=0.4">
   <link rel="stylesheet" href="css/base.css?v=0.3">
-  <link rel="stylesheet" href="css/components.css?v=0.4">
+  <link rel="stylesheet" href="css/components.css?v=0.7">
   <link rel="stylesheet" href="css/navbar.css?v=0.9">
-  <link rel="stylesheet" href="css/toast.css?v=0.5">
+  <link rel="stylesheet" href="css/toast.css?v=0.6">
   <script>
     (function() {
       try {
@@ -122,9 +122,9 @@
               id="toggle-password"
               aria-label="Şifrəni göstər"
               data-i18n-aria="auth.showPasswordAria"
-              tabindex="-1"
             >
-              👁
+              <svg class="icon-eye" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="icon-eye-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><line x1="3" y1="3" x2="21" y2="21"/></svg>
             </button>
           </div>
           <div class="form-error" id="password-error" role="alert"></div>
@@ -172,9 +172,9 @@
               id="toggle-confirm-password"
               aria-label="Şifrəni göstər"
               data-i18n-aria="auth.showPasswordAria"
-              tabindex="-1"
             >
-              👁
+              <svg class="icon-eye" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="icon-eye-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><line x1="3" y1="3" x2="21" y2="21"/></svg>
             </button>
           </div>
           <div class="form-error" id="confirm-password-error" role="alert"></div>
@@ -246,7 +246,7 @@
         const ariaKey = isPassword ? 'auth.hidePasswordAria' : 'auth.showPasswordAria';
         btn.setAttribute('data-i18n-aria', ariaKey);
         btn.setAttribute('aria-label', i18n.t(ariaKey));
-        btn.textContent = isPassword ? '🔒' : '👁';
+        btn.classList.toggle('is-revealed', isPassword);
       });
     };
     setupToggle(togglePasswordBtn, passwordInput);

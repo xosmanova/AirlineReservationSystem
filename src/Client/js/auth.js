@@ -131,7 +131,7 @@ export const auth = {
   renderAdminRestrictionNotice(containerEl, message = this.ADMIN_BOOKING_RESTRICTION_MSG) {
     if (!containerEl) return;
 
-    const adminUrl = API_CONFIG.ADMIN_URL || 'http://localhost:5068';
+    const adminUrl = API_CONFIG.ADMIN_URL;
     containerEl.innerHTML = '';
     containerEl.classList.remove('hidden');
     containerEl.style.cssText =

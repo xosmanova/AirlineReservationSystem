@@ -3,11 +3,20 @@
  * Centralized API endpoints and base URL.
  */
 
-const API_BASE_URL = window.APP_CONFIG?.API_BASE_URL || 'http://localhost:5000';
+// Local development keeps the localhost services; every other host uses production.
+// window.APP_CONFIG still overrides either value when it is defined.
+const IS_LOCAL = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
+const DEFAULT_URLS = IS_LOCAL
+  ? { API_BASE_URL: 'http://localhost:5000', ADMIN_URL: 'http://localhost:5068' }
+  : { API_BASE_URL: 'https://skyreserve-api.flyasp.net', ADMIN_URL: 'https://skyreserve-admin.flyasp.net' };
+
+const API_BASE_URL = window.APP_CONFIG?.API_BASE_URL || DEFAULT_URLS.API_BASE_URL;
+const ADMIN_URL = window.APP_CONFIG?.ADMIN_URL || DEFAULT_URLS.ADMIN_URL;
 
 export const API_CONFIG = {
   BASE_URL: API_BASE_URL,
-  ADMIN_URL: window.APP_CONFIG?.ADMIN_URL || 'http://localhost:5068',
+  ADMIN_URL,
   ENDPOINTS: {
     // Auth
     LOGIN: `${API_BASE_URL}/api/v1/auth/login`,

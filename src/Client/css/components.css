@@ -367,13 +367,13 @@
 
 .password-toggle-btn {
   position: absolute;
-  right: 12px;
+  right: 6px;
   background: none;
   border: none;
   color: var(--color-text-muted);
   font-size: var(--text-base);
   cursor: pointer;
-  padding: 4px;
+  padding: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -382,6 +382,25 @@
 
 .password-toggle-btn:hover {
   color: var(--color-text-main);
+}
+
+.password-toggle-btn:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 0;
+}
+
+/* The eye shows the hidden state, the crossed-out eye the revealed one */
+.password-toggle-btn svg {
+  display: block;
+}
+.password-toggle-btn:not(.is-revealed) .icon-eye-off,
+.password-toggle-btn.is-revealed .icon-eye {
+  display: none;
+}
+
+/* Edge draws its own reveal eye; without this there would be two */
+.input-password-wrapper input::-ms-reveal {
+  display: none;
 }
 
 .password-requirements {

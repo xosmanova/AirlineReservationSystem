@@ -41,3 +41,7 @@ $RECYCLE.BIN/
 *~
 *.bak
 *.tmp
+
+# Visual Studio publish profiles
+*.pubxml
+*.pubxml.user

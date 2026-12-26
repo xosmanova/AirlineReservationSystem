@@ -9,6 +9,16 @@ SkyReserve is a full-stack airline booking platform built as the final project f
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES6%2B-F7DF1E?logo=javascript&logoColor=black)
 ![Tests](https://img.shields.io/badge/tests-1150%2B%20passing-brightgreen)
 
+## 🌐 Live Demo
+
+| | URL |
+|---|---|
+| Client | https://skyreserve-seven.vercel.app |
+| Admin panel | https://skyreserve-admin.flyasp.net |
+| API docs (Scalar) | https://skyreserve-api.flyasp.net/scalar/v1 |
+
+The client is hosted on Vercel, the API and admin panel on MonsterASP.NET (IIS), and the database is SQL Server.
+
 ---
 
 ## 📑 Table of contents
