@@ -111,7 +111,8 @@ if (app.Environment.IsDevelopment())
 }
 
 // Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+// API docs: always on in Development, elsewhere only when Scalar:Enabled is true.
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Scalar:Enabled"))
 {
     app.MapOpenApi();
     app.MapScalarApiReference(options =>
